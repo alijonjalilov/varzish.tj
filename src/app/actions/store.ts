@@ -93,6 +93,7 @@ const OrderSchema = z.object({
   locale: z.string(),
   name: z.string().trim().min(2).max(80),
   phone: z.string().trim().min(7).max(25),
+  phone2: z.string().trim().max(25).optional().default(""),
   city: z.string().trim().max(80).optional().default(""), // not asked for pickup
   address: z.string().trim().max(300).optional().default(""),
   comment: z.string().trim().max(1000).optional().default(""),
@@ -129,6 +130,8 @@ export async function placeOrder(input: z.input<typeof OrderSchema>): Promise<Pl
   const locale: Locale = isLocale(o.locale) ? o.locale : "ru";
   const phone = normalizePhone(o.phone);
   if (!phone) return { ok: false, error: "validation", fields: ["phone"] };
+  const phone2 = o.phone2 ? normalizePhone(o.phone2) : null;
+  if (o.phone2 && !phone2) return { ok: false, error: "validation", fields: ["phone2"] };
   if (o.method !== "PICKUP" && o.address.length < 3) return { ok: false, error: "validation", fields: ["address"] };
   if (o.method !== "PICKUP" && o.city.length < 2) return { ok: false, error: "validation", fields: ["city"] };
   if (await limited("order", 8, 60 * 60_000)) return { ok: false, error: "rate" };
@@ -168,7 +171,7 @@ export async function placeOrder(input: z.input<typeof OrderSchema>): Promise<Pl
         .onConflictDoUpdate({ target: s.customers.phone, set: { name: o.name, ...(city ? { city } : {}) } }).returning();
       const token = randomBytes(18).toString("base64url");
       const [order] = await tx.insert(s.orders).values({
-        number: `TMP-${token.slice(0, 10)}`, publicToken: token, customerId: cust.id, name: o.name, phone, city, paymentMethod: o.payment,
+        number: `TMP-${token.slice(0, 10)}`, publicToken: token, customerId: cust.id, name: o.name, phone, phone2: phone2 && phone2 !== phone ? phone2 : null, city, paymentMethod: o.payment,
         address: o.method === "PICKUP" ? null : o.address, comment: o.comment || null, locale,
         deliveryMethod: o.method, deliveryFeeStatus: feeStatus, deliveryFee: fee, subtotal, consentAt: new Date(),
       }).returning();

@@ -44,6 +44,7 @@ export default async function CourierHome() {
               <div className="mt-3 space-y-1.5 rounded-xl bg-zinc-50 p-3 text-sm">
                 <p className="font-semibold">{o.name}</p>
                 <a href={`tel:${o.phone}`} className="flex items-center gap-2 font-semibold text-brand"><Phone className="size-4" />{o.phone}</a>
+                {o.phone2 && <a href={`tel:${o.phone2}`} className="flex items-center gap-2 font-semibold text-brand"><Phone className="size-4" />{o.phone2} <span className="text-xs font-normal text-zinc-500">доп.</span></a>}
                 <p className="flex items-start gap-2"><MapPin className="mt-0.5 size-4 shrink-0 text-zinc-400" />{[o.city, o.address].filter(Boolean).join(", ") || "—"}{o.deliveryMethod === "REGIONS" && <span className="text-zinc-500"> (до такси/перевозчика)</span>}</p>
                 {o.comment && <p className="flex items-start gap-2 text-zinc-600"><MessageSquare className="mt-0.5 size-4 shrink-0 text-zinc-400" />{o.comment}</p>}
               </div>

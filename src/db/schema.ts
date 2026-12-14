@@ -253,6 +253,8 @@ export const orders = pgTable("orders", {
   customerId: integer("customer_id").references(() => customers.id, { onDelete: "set null" }),
   name: text("name").notNull(),
   phone: varchar("phone", { length: 32 }).notNull(),
+  /** optional second contact number */
+  phone2: varchar("phone2", { length: 25 }),
   city: text("city").notNull(),
   address: text("address"),
   comment: text("comment"),

@@ -52,7 +52,7 @@ const en: Dict = {
   },
   checkout: {
     title: "Checkout", contact: "Contact details", name: "Name", phone: "Phone number",
-    phoneHint: "For example: +992 90 123 45 67", city: "City or district", address: "Delivery address",
+    phoneHint: "For example: +992 90 123 45 67", phone2: "Second phone number", phone2Hint: "Optional — in case we can’t reach the main one", city: "City or district", address: "Delivery address",
     addressHint: "Street, building, apartment, landmark", comment: "Order comment", method: "Delivery method",
     payment: "Payment", cod: "Cash on delivery", codText: "Cash or transfer when you receive the order.",
     payOnline: "Pay online", payOnlineText: "Transfer to Alif or Dushanbe City", payAlif: "Alif", payDc: "Dushanbe City",

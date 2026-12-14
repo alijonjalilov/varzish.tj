@@ -29,7 +29,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const task = [
     `Заказ ${o.number}`,
     ...o.items.map((it) => `• ${it.name}${it.colorName ? `, ${it.colorName}` : ""}${it.size ? `, р. ${it.size}` : ""} × ${it.quantity}`),
-    `Покупатель: ${o.name}, ${o.phone}`,
+    `Покупатель: ${o.name}, ${o.phone}${o.phone2 ? `, доп. ${o.phone2}` : ""}`,
     `Адрес: ${[o.city, o.address].filter(Boolean).join(", ") || "—"}`,
     o.comment ? `Комментарий покупателя: ${o.comment}` : "",
     o.paymentMethod !== "COD" ? `Оплата: онлайн (${o.paymentMethod === "ALIF" ? "Алиф" : "Душанбе Сити"}) — проверьте поступление перевода перед выдачей` : "",
@@ -77,6 +77,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           <Card title="Покупатель">
             <p className="font-semibold">{o.name}</p>
             <a href={`tel:${o.phone}`} className="mt-1 flex items-center gap-2 text-sm text-brand"><Phone className="size-4" />{o.phone}</a>
+            {o.phone2 && <a href={`tel:${o.phone2}`} className="mt-1 flex items-center gap-2 text-sm text-brand"><Phone className="size-4" />{o.phone2} <span className="text-xs text-zinc-400">доп.</span></a>}
             <p className="mt-2 flex items-start gap-2 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-zinc-400" />{METHOD[o.deliveryMethod]}<br />{[o.city, o.address].filter(Boolean).join(", ")}</p>
             {o.comment && <p className="mt-2 flex items-start gap-2 rounded-lg bg-zinc-50 p-2 text-sm"><MessageSquare className="mt-0.5 size-4 shrink-0 text-zinc-400" />{o.comment}</p>}
             {o.customerReceived != null && <p className={`mt-3 rounded-lg p-2 text-sm font-medium ${o.customerReceived ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>Покупатель ответил, что {o.customerReceived ? "получил заказ" : "НЕ получил заказ"} · {dt(o.customerReceivedAt!)}</p>}

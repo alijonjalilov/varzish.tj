@@ -153,13 +153,14 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
     const errs: string[] = [];
     if (v("name").length < 2) errs.push("name");
     if (v("phone").replace(/\D/g, "").length < 9) errs.push("phone");
+    if (v("phone2") && v("phone2").replace(/\D/g, "").length < 9) errs.push("phone2");
     if (method !== "PICKUP" && v("city").length < 2) errs.push("city");
     if (method !== "PICKUP" && v("address").length < 3) errs.push("address");
     if (f.get("consent") !== "on") errs.push("consent");
     setErrors(errs); setGeneral(null);
     if (errs.length) { document.querySelector<HTMLInputElement>(`[name="${errs[0]}"]`)?.focus(); return; }
     start(async () => {
-      const r = await placeOrder({ locale, name: v("name"), phone: v("phone"), city: v("city"), address: v("address"), comment: v("comment"), method, payment: pay, lines: raw, consent: true, website: v("website") });
+      const r = await placeOrder({ locale, name: v("name"), phone: v("phone"), phone2: v("phone2"), city: v("city"), address: v("address"), comment: v("comment"), method, payment: pay, lines: raw, consent: true, website: v("website") });
       if (r.ok) { if (isNow) buyNow.clear(); else cart.clear(); router.push(`/${locale}/order/${r.token}?new=1`); }
       else if (r.error === "validation") setErrors(r.fields ?? []);
       else if (r.error === "unavailable") { setGeneral(tc.errorUnavailable); router.push(`/${locale}/cart`); }
@@ -171,7 +172,7 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
     <label className="block">
       <span className="mb-1.5 block text-sm font-semibold">{label}{props.required && <span className="text-brand"> *</span>}</span>
       <input key={k} name={name} {...props} className={clsx("h-13 w-full rounded-2xl border bg-sand px-4 py-3.5 outline-none transition focus:border-brand focus:bg-white", errors.includes(name) ? "border-red-400 bg-red-50" : "border-transparent")} aria-invalid={errors.includes(name)} />
-      {errors.includes(name) ? <span className="mt-1 block text-xs text-red-600">{name === "phone" ? tc.invalidPhone : tc.required}</span> : hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
+      {errors.includes(name) ? <span className="mt-1 block text-xs text-red-600">{name === "phone" || name === "phone2" ? tc.invalidPhone : tc.required}</span> : hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
     </label>
   );
 
@@ -183,6 +184,7 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
           <div className="grid gap-4 sm:grid-cols-2">
             {field("name", tc.name, { required: true, autoComplete: "name", maxLength: 80 })}
             {field("phone", tc.phone, { required: true, type: "tel", autoComplete: "tel", inputMode: "tel", placeholder: "+992 ", maxLength: 25 }, tc.phoneHint)}
+            {field("phone2", tc.phone2, { type: "tel", inputMode: "tel", placeholder: "+992 ", maxLength: 25 }, tc.phone2Hint)}
           </div>
         </section>
         <section className="rounded-[28px] bg-white p-6 shadow-soft">
