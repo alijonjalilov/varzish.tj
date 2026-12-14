@@ -21,6 +21,7 @@ const ProductInput = z.object({
   productType: z.string().max(64).nullable(),
   price: z.number().int().min(0).max(1_000_000_000),
   oldPrice: z.number().int().min(0).max(1_000_000_000).nullable(),
+  costPrice: z.number().int().min(0).max(1_000_000_000).nullable().optional(),
   status: z.enum(["DRAFT", "PUBLISHED", "HIDDEN", "ARCHIVED"]),
   inStock: z.boolean(),
   isBestseller: z.boolean(), isNew: z.boolean(), isPopular: z.boolean(), isDiscount: z.boolean(), showOnHome: z.boolean(), isOversized: z.boolean(),
@@ -113,7 +114,7 @@ export async function saveProduct(payload: ProductPayload): Promise<SaveResult> 
   const removedKeys: string[] = [];
   const id = await db.transaction(async (tx) => {
     const base = {
-      slug, sku: p.sku || null, brandId: p.brandId, productType: p.productType, price: p.price, oldPrice: p.oldPrice, status: p.status,
+      slug, sku: p.sku || null, brandId: p.brandId, productType: p.productType, price: p.price, oldPrice: p.oldPrice, costPrice: p.costPrice ?? null, status: p.status,
       inStock: p.inStock, isBestseller: p.isBestseller, isNew: p.isNew, isPopular: p.isPopular, isDiscount: p.isDiscount || (p.oldPrice != null),
       showOnHome: p.showOnHome, isOversized: p.isOversized, bgPreset: p.bgPreset ?? null, bgAuto, updatedAt: new Date(),
     };

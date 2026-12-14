@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
+import { OrderLive, ReceivedPrompt } from "@/components/store/OrderLive";
 import { CheckCircle2, Clock, Truck, Store, MapPin } from "lucide-react";
 import clsx from "clsx";
 import { db, schema as s } from "@/db";
@@ -25,6 +26,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const MI = { DUSHANBE: Truck, REGIONS: MapPin, PICKUP: Store }[o.deliveryMethod];
   const fee = o.deliveryFeeStatus === "PENDING" ? null : o.deliveryFee ?? 0;
   const step = FLOW.indexOf(o.status as (typeof FLOW)[number]);
+  const version = [o.status, o.deliveryFee ?? "", o.deliveryFeeStatus, o.updatedAt.getTime(), o.customerReceived ?? ""].join("|");
+  const pids = [...new Set(o.items.map((i) => i.productId).filter((x): x is number => x != null))];
+  const slugs = o.status === "DELIVERED" && pids.length
+    ? new Map((await db.select({ id: s.products.id, slug: s.products.slug }).from(s.products).where(inArray(s.products.id, pids))).map((r) => [r.id, r.slug]))
+    : new Map<number, string>();
   return (
     <div className="mx-auto max-w-3xl px-4 pb-10 pt-4 md:px-6">
       <div className="stage stage-noise relative overflow-hidden rounded-[32px] p-8 text-white shadow-lift" style={{ ["--g-from" as string]: o.status === "CANCELLED" ? "#6b6460" : "#FF5A1F", ["--g-to" as string]: o.status === "CANCELLED" ? "#2a2420" : "#A82300" }}>
@@ -36,7 +42,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       </div>
 
       <section className="mt-6 rounded-[28px] bg-white p-6 shadow-soft">
-        <h2 className="font-display text-lg font-bold">{t.order.status}: <span className={o.status === "CANCELLED" ? "text-red-600" : "text-brand"}>{t.order.statuses[o.status]}</span></h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-lg font-bold">{t.order.status}: <span className={o.status === "CANCELLED" ? "text-red-600" : "text-brand"}>{t.order.statuses[o.status]}</span></h2>
+          {!["DELIVERED", "CANCELLED"].includes(o.status) || o.customerReceived == null ? <OrderLive token={token} version={version} label={t.order.live} /> : null}
+        </div>
         {o.status !== "CANCELLED" && (
           <ol className="mt-5 grid grid-cols-5 gap-1">
             {FLOW.map((st, i) => (
@@ -48,6 +57,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           </ol>
         )}
       </section>
+
+      {o.status === "DELIVERED" && (
+        <ReceivedPrompt token={token} answered={o.customerReceived} locale={locale} t={t.order}
+          items={[...new Map(o.items.map((i) => [i.productId, { productSlug: i.productId ? slugs.get(i.productId) ?? null : null, name: i.name, imageUrl: i.imageUrl }])).values()]} />
+      )}
 
       <section className="mt-6 rounded-[28px] bg-white p-6 shadow-soft">
         <h2 className="mb-4 font-display text-lg font-bold">{t.order.items}</h2>

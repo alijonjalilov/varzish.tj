@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
  * Browser-side persistence for guests: cart lines & favorites (localStorage).
  * Only ids/quantities are stored — prices and availability are always re-validated on the server.
  */
-export type CartLine = { productId: number; variantId: number | null; colorId: number | null; qty: number };
+export type CartLine = { productId: number; variantId: number | null; colorId: number | null; qty: number; /** category slug the product was found through */ src?: string | null };
 
 const KEYS = { cart: "vz_cart_v1", fav: "vz_fav_v1" } as const;
 type Key = keyof typeof KEYS;
@@ -52,7 +52,7 @@ export const cart = {
     const cur = read<CartLine[]>("cart", []);
     const i = cur.findIndex((l) => l.productId === line.productId && l.variantId === line.variantId && l.colorId === line.colorId);
     const next = [...cur];
-    if (i > -1) next[i] = { ...next[i], qty: Math.min(99, next[i].qty + qty) };
+    if (i > -1) next[i] = { ...next[i], qty: Math.min(99, next[i].qty + qty), src: next[i].src ?? line.src ?? null };
     else next.push({ ...line, qty });
     write("cart", next);
   },

@@ -41,8 +41,8 @@ export function FavButton({ id, t, className }: { id: number; t: CardT; classNam
   );
 }
 
-export default function ProductCard({ p, locale, t, view = "grid", priority }: { p: ProductCardDTO; locale: Locale; t: CardT; view?: "grid" | "list"; priority?: boolean }) {
-  const href = `/${locale}/p/${p.slug}`;
+export default function ProductCard({ p, locale, t, view = "grid", priority, from }: { p: ProductCardDTO; locale: Locale; t: CardT; view?: "grid" | "list"; priority?: boolean; from?: string }) {
+  const href = `/${locale}/p/${p.slug}${from ? `?c=${from}` : ""}`;
   if (view === "list") {
     return (
       <Link href={href} className="group flex gap-4 rounded-[24px] bg-white p-3 shadow-soft transition hover:-translate-y-0.5 hover:shadow-lift sm:gap-6 sm:p-4">

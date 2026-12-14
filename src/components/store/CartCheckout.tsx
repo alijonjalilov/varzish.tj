@@ -15,7 +15,7 @@ type Delivery = NonNullable<Awaited<ReturnType<typeof getCartLines>>["delivery"]
 
 function useResolved(locale: Locale) {
   const lines = useCart();
-  const [data, setData] = useState<{ lines: ResolvedLine[]; delivery: Delivery | null } | null>(null);
+  const [data, setData] = useState<{ lines: Omit<ResolvedLine, "costPrice">[]; delivery: Delivery | null } | null>(null);
   const key = JSON.stringify(lines);
   useEffect(() => {
     let alive = true;
@@ -34,7 +34,7 @@ function useResolved(locale: Locale) {
   return { raw: lines, data, loading: data === null };
 }
 
-const idx = (raw: CartLine[], l: ResolvedLine) => raw.findIndex((x) => x.productId === l.productId && x.variantId === l.variantId && x.colorId === l.colorId);
+const idx = (raw: CartLine[], l: Omit<ResolvedLine, "costPrice">) => raw.findIndex((x) => x.productId === l.productId && x.variantId === l.variantId && x.colorId === l.colorId);
 
 export function CartView({ locale, t }: { locale: Locale; t: Dict }) {
   const { raw, data, loading } = useResolved(locale);
@@ -146,10 +146,11 @@ export function CheckoutForm({ locale, t }: { locale: Locale; t: Dict }) {
     if (v("phone").replace(/\D/g, "").length < 9) errs.push("phone");
     if (v("city").length < 2) errs.push("city");
     if (method !== "PICKUP" && v("address").length < 3) errs.push("address");
+    if (f.get("consent") !== "on") errs.push("consent");
     setErrors(errs); setGeneral(null);
     if (errs.length) { document.querySelector<HTMLInputElement>(`[name="${errs[0]}"]`)?.focus(); return; }
     start(async () => {
-      const r = await placeOrder({ locale, name: v("name"), phone: v("phone"), city: v("city"), address: v("address"), comment: v("comment"), method, lines: raw, website: v("website") });
+      const r = await placeOrder({ locale, name: v("name"), phone: v("phone"), city: v("city"), address: v("address"), comment: v("comment"), method, lines: raw, consent: true, website: v("website") });
       if (r.ok) { cart.clear(); router.push(`/${locale}/order/${r.token}?new=1`); }
       else if (r.error === "validation") setErrors(r.fields ?? []);
       else if (r.error === "unavailable") { setGeneral(tc.errorUnavailable); router.push(`/${locale}/cart`); }
@@ -218,6 +219,11 @@ export function CheckoutForm({ locale, t }: { locale: Locale; t: Dict }) {
           <Row k={t.cart.delivery} v={fee == null ? <span className="font-semibold text-amber-700">{tc.feePending}</span> : fee === 0 ? tc.free : formatPrice(fee, locale)} />
           <div className="border-t border-line pt-3"><Row k={<b>{t.cart.total}</b>} v={<b className="font-display text-2xl">{formatPrice(subtotal + (fee ?? 0), locale)}{fee == null && " +"}</b>} /></div>
         </div>
+        <label className={clsx("mt-4 flex cursor-pointer items-start gap-3 rounded-2xl p-3 text-sm transition", errors.includes("consent") ? "bg-red-50 ring-1 ring-red-300" : "bg-sand")}>
+          <input type="checkbox" name="consent" onChange={(e) => e.target.checked && setErrors((x) => x.filter((k) => k !== "consent"))} className="mt-0.5 size-5 shrink-0 accent-[var(--color-brand)]" aria-invalid={errors.includes("consent")} />
+          <span>{tc.consent}. <a href={`/${locale}/info/privacy`} target="_blank" rel="noopener" className="font-semibold text-brand underline-offset-2 hover:underline">{tc.privacyLink}</a>
+            {errors.includes("consent") && <span className="mt-1 block text-xs text-red-600">{tc.consentRequired}</span>}</span>
+        </label>
         {general && <p className="mt-4 rounded-2xl bg-red-50 p-3 text-sm text-red-700">{general}</p>}
         <button disabled={pending || lines.some((l) => !l.available)} className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand font-bold text-white shadow-lg shadow-brand/30 transition hover:bg-brand-600 disabled:opacity-60">
           {pending ? <><Loader2 className="size-5 animate-spin" />{tc.placing}</> : tc.placeOrder}

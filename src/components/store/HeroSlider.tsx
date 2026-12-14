@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import clsx from "clsx";
 import { formatPrice } from "@/lib/format";
@@ -14,6 +14,7 @@ export type Banner = { id: number; imageUrl: string | null; link: string | null;
 export default function HeroSlider({ banners, locale, cta, socials, tagline }: { banners: Banner[]; locale: Locale; cta: string; socials?: React.ReactNode; tagline?: string }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
+  const touch = useRef<number | null>(null);
   const n = banners.length;
   const go = useCallback((d: number) => setI((x) => (x + d + n) % n), [n]);
   useEffect(() => {
@@ -29,7 +30,9 @@ export default function HeroSlider({ banners, locale, cta, socials, tagline }: {
   const link = b.link ? (b.link.startsWith("/") && !b.link.startsWith(`/${locale}`) ? `/${locale}${b.link}` : b.link) : b.product ? `/${locale}/p/${b.product.slug}` : `/${locale}/catalog`;
 
   return (
-    <section className="mx-auto max-w-[1400px] px-0 sm:px-4 md:px-6" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+    <section className="mx-auto max-w-[1400px] touch-pan-y px-0 sm:px-4 md:px-6" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+      onTouchStart={(e) => { touch.current = e.touches[0].clientX; setPaused(true); }}
+      onTouchEnd={(e) => { const s = touch.current; touch.current = null; setPaused(false); if (s == null) return; const dx = e.changedTouches[0].clientX - s; if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1); }}>
       <div className={clsx("stage stage-noise relative overflow-hidden shadow-lift sm:rounded-[var(--radius-panel)]", light ? "text-white" : "text-ink")}
         style={{ ["--g-from" as string]: b.bgFrom, ["--g-to" as string]: b.bgTo }}>
         {/* oversized brand mark watermark */}

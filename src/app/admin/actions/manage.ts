@@ -91,11 +91,14 @@ export async function setOrderStatus(id: number, status: (typeof STATUSES)[numbe
     const o = await db.query.orders.findFirst({ where: eq(s.orders.id, id) });
     if (!o) return { ok: false, error: "Заказ не найден" };
     if (o.status === st) return { ok: true };
-    if (["CONFIRMED", "PREPARING", "SHIPPED", "DELIVERED"].includes(st) && o.deliveryFeeStatus === "PENDING" && o.deliveryMethod !== "PICKUP" && st !== "CONFIRMED") {
+    if (["PREPARING", "SHIPPED", "DELIVERED"].includes(st) && o.deliveryFeeStatus === "PENDING" && o.deliveryMethod !== "PICKUP") {
       return { ok: false, error: "Сначала укажите стоимость доставки" };
     }
+    if (["SHIPPED", "DELIVERED"].includes(st) && o.deliveryMethod !== "PICKUP" && !o.courierId) {
+      return { ok: false, error: "Сначала назначьте доставщика (блок «Доставка»)" };
+    }
     await db.transaction(async (tx) => {
-      await tx.update(s.orders).set({ status: st, updatedAt: new Date() }).where(eq(s.orders.id, id));
+      await tx.update(s.orders).set({ status: st, updatedAt: new Date(), deliveredAt: st === "DELIVERED" ? new Date() : o.status === "DELIVERED" ? null : o.deliveredAt }).where(eq(s.orders.id, id));
       await tx.insert(s.orderEvents).values({ orderId: id, userId: u.id, type: "STATUS", fromValue: o.status, toValue: st });
     });
     await audit(u.id, "order.status", "order", id, { from: o.status, to: st });
@@ -334,5 +337,54 @@ export async function deleteStaff(userId: number): Promise<R> {
     if (!target || target.role.key === "OWNER") return { ok: false, error: "Нельзя удалить владельца" };
     await db.delete(s.users).where(eq(s.users.id, userId));
     await audit(u.id, "user.delete", "user", userId, { email: target.email }); revalidatePath("/admin/users"); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/* ============================== Couriers ============================== */
+const CourierIn = z.object({
+  id: z.number().int().positive().optional(), name: z.string().trim().min(2).max(80), phone: z.string().trim().max(32).optional().default(""),
+  telegram: z.string().trim().max(64).optional().default(""), note: z.string().trim().max(500).optional().default(""), isActive: z.boolean().default(true),
+});
+export async function saveCourier(input: z.input<typeof CourierIn>): Promise<R> {
+  try {
+    const u = await requireAction("orders.manage");
+    const c = CourierIn.parse(input);
+    const vals = { name: c.name, phone: c.phone || null, telegram: c.telegram.replace(/^@/, "") || null, note: c.note || null, isActive: c.isActive };
+    if (c.id) await db.update(s.couriers).set(vals).where(eq(s.couriers.id, c.id));
+    else await db.insert(s.couriers).values(vals);
+    await audit(u.id, c.id ? "courier.update" : "courier.create", "courier", c.id, { name: c.name });
+    revalidatePath("/admin/couriers"); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+export async function recordPayout(courierId: number, amount: number, note: string): Promise<R> {
+  try {
+    const u = await requireAction("finance.view");
+    const a = z.number().int().positive().max(100_000_000).parse(amount);
+    await db.insert(s.courierPayouts).values({ courierId, amount: a, note: z.string().trim().max(300).parse(note) || null, userId: u.id });
+    await audit(u.id, "courier.payout", "courier", courierId, { amount: a });
+    revalidatePath("/admin/couriers"); revalidatePath("/admin/finance"); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+/** Hand an approved order to a courier with a deadline and instructions. The delivery fee is credited to that courier. */
+export async function assignCourier(orderId: number, input: { courierId: number | null; deadline: string | null; note: string }): Promise<R> {
+  try {
+    const u = await requireAction("orders.manage");
+    const d = z.object({ courierId: z.number().int().positive().nullable(), deadline: z.string().max(40).nullable(), note: z.string().trim().max(1000) }).parse(input);
+    const o = await db.query.orders.findFirst({ where: eq(s.orders.id, orderId) });
+    if (!o) return { ok: false, error: "Заказ не найден" };
+    let deadline: Date | null = null;
+    if (d.deadline) { deadline = new Date(d.deadline); if (isNaN(deadline.getTime())) return { ok: false, error: "Неверный срок доставки" }; }
+    let courierName: string | null = null;
+    if (d.courierId) {
+      const c = await db.query.couriers.findFirst({ where: eq(s.couriers.id, d.courierId) });
+      if (!c || !c.isActive) return { ok: false, error: "Доставщик не найден или отключён" };
+      courierName = c.name;
+    }
+    await db.transaction(async (tx) => {
+      await tx.update(s.orders).set({ courierId: d.courierId, deliveryDeadline: deadline, courierNote: d.note || null, updatedAt: new Date() }).where(eq(s.orders.id, orderId));
+      if (o.courierId !== d.courierId) await tx.insert(s.orderEvents).values({ orderId, userId: u.id, type: "COURIER", toValue: courierName ?? "—" });
+    });
+    await audit(u.id, "order.courier", "order", orderId, { courierId: d.courierId, deadline: d.deadline });
+    revalidatePath(`/admin/orders/${orderId}`); return { ok: true };
   } catch (e) { return fail(e); }
 }

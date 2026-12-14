@@ -1,6 +1,6 @@
 "use server";
-import { and, eq, inArray } from "drizzle-orm";
-import { randomBytes } from "crypto";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { randomBytes, randomInt } from "crypto";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { db, schema as s } from "@/db";
@@ -25,11 +25,13 @@ const LineSchema = z.object({
   variantId: z.number().int().positive().nullable(),
   colorId: z.number().int().positive().nullable(),
   qty: z.number().int().min(1).max(99),
+  /** slug of the category the customer came from (only used for stats) */
+  src: z.string().max(80).regex(/^[a-z0-9-]+$/).nullable().optional(),
 });
 type LineIn = z.infer<typeof LineSchema>;
 
 export type ResolvedLine = LineIn & {
-  slug: string; name: string; image: string | null; price: number; oldPrice: number | null;
+  slug: string; name: string; image: string | null; price: number; oldPrice: number | null; costPrice: number | null;
   colorName: string | null; size: string | null; available: boolean; oversized: boolean;
   colors: { id: number; name: string; hex: string }[]; sizes: { variantId: number; size: string; inStock: boolean }[];
 };
@@ -57,7 +59,7 @@ async function resolveLines(input: LineIn[], locale: Locale): Promise<ResolvedLi
     const img = (color && p.images.find((i) => i.colorId === color.id)) ?? p.images[0];
     const cname = color ? ({ tg: color.nameTg, ru: color.nameRu, en: color.nameEn } as const)[locale] : null;
     out.push({
-      ...l, slug: p.slug, name: tr?.name ?? "", image: img?.url ?? null, price: p.price, oldPrice: p.oldPrice,
+      ...l, slug: p.slug, name: tr?.name ?? "", image: img?.url ?? null, price: p.price, oldPrice: p.oldPrice, costPrice: p.costPrice,
       colorName: cname, size: variant?.size ?? null, available: p.inStock && variantOk && (!l.colorId || !!color), oversized: p.isOversized,
       colors: p.colors.map((c) => ({ id: c.id, name: ({ tg: c.nameTg, ru: c.nameRu, en: c.nameEn } as const)[locale], hex: c.hex })),
       sizes: colorVariants.filter((v) => v.size).map((v) => ({ variantId: v.id, size: v.size!, inStock: v.inStock })),
@@ -73,7 +75,8 @@ export async function getCartLines(input: LineIn[], locale: string) {
     const d = await db.query.deliverySettings.findFirst();
     const pickup = d?.pickupAddress as Record<string, string> | undefined;
     return {
-      ok: true as const, lines,
+      // never expose purchase cost to the browser
+      ok: true as const, lines: lines.map(({ costPrice: _c, ...l }) => l),
       delivery: {
         dushanbeFee: d?.dushanbeFee ?? 2000, oversizedFromFee: d?.oversizedFromFee ?? 5000,
         dushanbeEnabled: d?.dushanbeEnabled ?? true, regionsEnabled: d?.regionsEnabled ?? true, pickupEnabled: d?.pickupEnabled ?? true,
@@ -81,7 +84,7 @@ export async function getCartLines(input: LineIn[], locale: string) {
       },
     };
   } catch {
-    return { ok: false as const, lines: [] as ResolvedLine[], delivery: null };
+    return { ok: false as const, lines: [] as Omit<ResolvedLine, "costPrice">[], delivery: null };
   }
 }
 
@@ -94,8 +97,24 @@ const OrderSchema = z.object({
   comment: z.string().trim().max(1000).optional().default(""),
   method: z.enum(["DUSHANBE", "REGIONS", "PICKUP"]),
   lines: z.array(LineSchema).min(1).max(100),
+  consent: z.literal(true), // "I agree to the processing of personal data" — must be ticked by the customer
   website: z.string().max(0).optional(), // honeypot
 });
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+/**
+ * Short order number for customers: exactly 4 digits, no letters.
+ * Unique among orders of the last 12 months (older numbers may be reused — orders are always opened by id/token).
+ */
+async function pickOrderNumber(tx: Tx): Promise<string> {
+  await tx.execute(sql`select pg_advisory_xact_lock(727001)`); // serialize concurrent checkouts
+  const used = new Set((await tx.execute<{ number: string }>(sql`select number from ${s.orders} where created_at > now() - interval '365 days' and number ~ '^[0-9]{4}$'`)).rows.map((r) => r.number));
+  if (used.size >= 8999) throw new Error("order numbers exhausted for this year");
+  for (;;) {
+    const n = String(1000 + randomInt(9000));
+    if (!used.has(n)) return n;
+  }
+}
 
 export type PlaceOrderResult =
   | { ok: true; token: string; number: string }
@@ -126,6 +145,17 @@ export async function placeOrder(input: z.input<typeof OrderSchema>): Promise<Pl
   else feeStatus = "PENDING";
   const subtotal = lines.reduce((a, l) => a + l.price * l.qty, 0);
 
+  // Source category per line: only accepted if the product really is in that category
+  const srcSlugs = [...new Set(o.lines.map((l) => l.src).filter((x): x is string => !!x))];
+  const srcMap = new Map<string, number>();
+  if (srcSlugs.length) {
+    const rows = await db.select({ slug: s.categories.slug, categoryId: s.productCategories.categoryId, productId: s.productCategories.productId })
+      .from(s.productCategories).innerJoin(s.categories, eq(s.categories.id, s.productCategories.categoryId))
+      .where(and(inArray(s.categories.slug, srcSlugs), inArray(s.productCategories.productId, lines.map((l) => l.productId))));
+    for (const r of rows) srcMap.set(`${r.productId}:${r.slug}`, r.categoryId);
+  }
+  const srcOf = (i: number) => { const src = o.lines[i]?.src; return src ? srcMap.get(`${lines[i].productId}:${src}`) ?? null : null; };
+
   try {
     const result = await db.transaction(async (tx) => {
       const [cust] = await tx.insert(s.customers).values({ name: o.name, phone, city: o.city })
@@ -134,13 +164,13 @@ export async function placeOrder(input: z.input<typeof OrderSchema>): Promise<Pl
       const [order] = await tx.insert(s.orders).values({
         number: `TMP-${token.slice(0, 10)}`, publicToken: token, customerId: cust.id, name: o.name, phone, city: o.city,
         address: o.method === "PICKUP" ? null : o.address, comment: o.comment || null, locale,
-        deliveryMethod: o.method, deliveryFeeStatus: feeStatus, deliveryFee: fee, subtotal,
+        deliveryMethod: o.method, deliveryFeeStatus: feeStatus, deliveryFee: fee, subtotal, consentAt: new Date(),
       }).returning();
-      const number = `VZ-${10000 + order.id}`;
+      const number = await pickOrderNumber(tx);
       await tx.update(s.orders).set({ number }).where(eq(s.orders.id, order.id));
-      await tx.insert(s.orderItems).values(lines.map((l) => ({
+      await tx.insert(s.orderItems).values(lines.map((l, i) => ({
         orderId: order.id, productId: l.productId, variantId: l.variantId, name: l.name, colorName: l.colorName, size: l.size,
-        imageUrl: l.image, price: l.price, quantity: l.qty,
+        imageUrl: l.image, price: l.price, costPrice: l.costPrice, quantity: l.qty, sourceCategoryId: srcOf(i),
       })));
       await tx.insert(s.orderEvents).values({ orderId: order.id, type: "CREATED", message: oversized ? "oversized" : null, toValue: "NEW" });
       return { token, number };
@@ -157,6 +187,8 @@ const ReviewSchema = z.object({
   name: z.string().trim().min(2).max(60),
   rating: z.number().int().min(1).max(5),
   text: z.string().trim().min(5).max(2000),
+  consent: z.literal(true),
+  orderToken: z.string().regex(/^[\w-]{20,48}$/).nullable().optional(),
   website: z.string().max(0).optional(),
 });
 export async function submitReview(input: z.input<typeof ReviewSchema>) {
@@ -165,8 +197,14 @@ export async function submitReview(input: z.input<typeof ReviewSchema>) {
   if (await limited("review", 5, 60 * 60_000)) return { ok: false as const, fields: ["rate"] };
   const p = await db.query.products.findFirst({ where: and(eq(s.products.id, r.data.productId), eq(s.products.status, "PUBLISHED")) });
   if (!p) return { ok: false as const, fields: ["productId"] };
+  // "Verified purchase" only if the token belongs to a delivered order that contains this product
+  let orderId: number | null = null;
+  if (r.data.orderToken) {
+    const o = await db.query.orders.findFirst({ where: and(eq(s.orders.publicToken, r.data.orderToken), eq(s.orders.status, "DELIVERED")), with: { items: true } });
+    if (o && o.items.some((i) => i.productId === p.id)) orderId = o.id;
+  }
   // Reviews are never auto-published: they wait for moderation.
-  await db.insert(s.reviews).values({ productId: p.id, name: r.data.name, rating: r.data.rating, text: r.data.text, status: "PENDING" });
+  await db.insert(s.reviews).values({ productId: p.id, name: r.data.name, rating: r.data.rating, text: r.data.text, status: "PENDING", orderId, consentAt: new Date() });
   return { ok: true as const };
 }
 
@@ -175,4 +213,17 @@ export async function getCards(ids: number[], locale: string) {
   const clean = z.array(z.number().int().positive()).max(200).safeParse(ids);
   if (!clean.success) return [];
   return getCardsByIds(clean.data, isLocale(locale) ? locale : "ru");
+}
+
+/** Customer's answer to "Did you receive the order?" (only after the store marked it delivered). Informational. */
+export async function answerReceived(token: string, received: boolean) {
+  if (!/^[\w-]{20,48}$/.test(token) || typeof received !== "boolean") return { ok: false as const };
+  if (await limited("received", 20, 60 * 60_000)) return { ok: false as const };
+  const o = await db.query.orders.findFirst({ where: eq(s.orders.publicToken, token) });
+  if (!o || o.status !== "DELIVERED" || o.customerReceived != null) return { ok: false as const };
+  await db.transaction(async (tx) => {
+    await tx.update(s.orders).set({ customerReceived: received, customerReceivedAt: new Date() }).where(eq(s.orders.id, o.id));
+    await tx.insert(s.orderEvents).values({ orderId: o.id, type: "RECEIVED", toValue: received ? "yes" : "no" });
+  });
+  return { ok: true as const };
 }

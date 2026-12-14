@@ -14,7 +14,7 @@ export async function loadRefs() {
 }
 
 export const emptyProduct = (): ProductFormState => ({
-  slug: "", sku: "", brandId: null, productType: null, price: "", oldPrice: "", status: "DRAFT", inStock: true,
+  slug: "", sku: "", brandId: null, productType: null, price: "", oldPrice: "", costPrice: "", status: "DRAFT", inStock: true,
   isBestseller: false, isNew: true, isPopular: false, isDiscount: false, showOnHome: false, isOversized: false,
   name: { tg: "", ru: "", en: "" }, description: { tg: "", ru: "", en: "" }, seoTitle: { tg: "", ru: "", en: "" }, seoDescription: { tg: "", ru: "", en: "" },
   categoryIds: [], colors: [], sizes: [], availability: {}, attributes: [], images: [], videos: [], bgPreset: null, bgAuto: null,
@@ -33,7 +33,7 @@ export async function loadProduct(id: number): Promise<ProductFormState | null> 
   const availability: Record<string, boolean> = {};
   for (const v of p.variants) availability[`${ck(v.colorId)}|${v.size ?? "-"}`] = v.inStock;
   return {
-    id: p.id, slug: p.slug, sku: p.sku ?? "", brandId: p.brandId, productType: p.productType, price: diramToInput(p.price), oldPrice: diramToInput(p.oldPrice),
+    id: p.id, slug: p.slug, sku: p.sku ?? "", brandId: p.brandId, productType: p.productType, price: diramToInput(p.price), oldPrice: diramToInput(p.oldPrice), costPrice: diramToInput(p.costPrice),
     bgPreset: p.bgPreset, bgAuto: p.bgAuto,
     status: p.status, inStock: p.inStock, isBestseller: p.isBestseller, isNew: p.isNew, isPopular: p.isPopular, isDiscount: p.isDiscount, showOnHome: p.showOnHome, isOversized: p.isOversized,
     name: L("name"), description: L("description"), seoTitle: L("seoTitle"), seoDescription: L("seoDescription"),

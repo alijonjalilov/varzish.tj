@@ -6,10 +6,10 @@ import { Phone, MapPin, MessageSquare, ExternalLink } from "lucide-react";
 import { db, schema as s } from "@/db";
 import { requirePage } from "@/lib/auth";
 import { Card, PageHead, Badge, ORDER_STATUS, METHOD, somoni, dt } from "@/components/admin/ui";
-import { OrderControls } from "@/components/admin/editors";
+import { OrderControls, CourierAssign } from "@/components/admin/editors";
 
 export const metadata = { title: "Заказ" };
-const EV: Record<string, string> = { CREATED: "Заказ создан", STATUS: "Статус", FEE: "Стоимость доставки", NOTE: "Комментарий" };
+const EV: Record<string, string> = { CREATED: "Заказ создан", STATUS: "Статус", FEE: "Стоимость доставки", NOTE: "Комментарий", COURIER: "Доставщик", RECEIVED: "Ответ покупателя «Получили заказ?»" };
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePage("orders.manage");
@@ -19,6 +19,20 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   if (!o) notFound();
   const [{ prev }] = await db.select({ prev: sql<number>`count(*)::int` }).from(s.orders).where(eq(s.orders.phone, o.phone));
   const fee = o.deliveryFeeStatus === "PENDING" ? null : o.deliveryFee ?? 0;
+  const couriers = await db.select({ id: s.couriers.id, name: s.couriers.name, phone: s.couriers.phone }).from(s.couriers).where(eq(s.couriers.isActive, true)).orderBy(s.couriers.name);
+  if (o.courierId && !couriers.some((c) => c.id === o.courierId)) {
+    const c = await db.query.couriers.findFirst({ where: eq(s.couriers.id, o.courierId) });
+    if (c) couriers.push({ id: c.id, name: `${c.name} (отключён)`, phone: c.phone });
+  }
+  const task = [
+    `Заказ ${o.number}`,
+    ...o.items.map((it) => `• ${it.name}${it.colorName ? `, ${it.colorName}` : ""}${it.size ? `, р. ${it.size}` : ""} × ${it.quantity}`),
+    `Покупатель: ${o.name}, ${o.phone}`,
+    `Адрес: ${[o.city, o.address].filter(Boolean).join(", ") || "—"}`,
+    o.comment ? `Комментарий покупателя: ${o.comment}` : "",
+    `Получить с покупателя: ${((o.subtotal + (fee ?? 0)) / 100).toLocaleString("ru-RU")} смн${fee == null ? " + доставка (уточняется)" : ""}`,
+    fee != null && fee > 0 ? `Ваша оплата за доставку: ${(fee / 100).toLocaleString("ru-RU")} смн` : "",
+  ].filter(Boolean).join("\n");
   return (
     <>
       <PageHead title={`Заказ ${o.number}`} subtitle={`${dt(o.createdAt)} · язык сайта: ${o.locale.toUpperCase()}`} actions={<><Badge tone={ORDER_STATUS[o.status].tone}>{ORDER_STATUS[o.status].label}</Badge><Link href={`/${o.locale}/order/${o.publicToken}`} target="_blank" className="flex items-center gap-1 text-sm font-semibold text-brand"><ExternalLink className="size-4" />Страница покупателя</Link></>} />
@@ -46,7 +60,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                 <li key={e.id} className="flex gap-3 text-sm">
                   <span className={`mt-1.5 size-2 shrink-0 rounded-full ${e.type === "NOTE" ? "bg-sky-500" : e.type === "FEE" ? "bg-amber-500" : "bg-brand"}`} />
                   <div className="flex-1">
-                    <p><b>{EV[e.type] ?? e.type}</b>{e.type === "STATUS" && <>: {ORDER_STATUS[e.fromValue ?? ""]?.label ?? e.fromValue} → {ORDER_STATUS[e.toValue ?? ""]?.label ?? e.toValue}</>}{e.type === "FEE" && <>: {e.fromValue} → {e.toValue} смн</>}{e.type === "CREATED" && e.message === "oversized" && <> · есть крупногабаритный товар</>}</p>
+                    <p><b>{EV[e.type] ?? e.type}</b>{e.type === "STATUS" && <>: {ORDER_STATUS[e.fromValue ?? ""]?.label ?? e.fromValue} → {ORDER_STATUS[e.toValue ?? ""]?.label ?? e.toValue}</>}{e.type === "FEE" && <>: {e.fromValue} → {e.toValue} смн</>}{e.type === "COURIER" && <>: {e.toValue}</>}{e.type === "RECEIVED" && <>: {e.toValue === "yes" ? "да" : "нет"}</>}{e.type === "CREATED" && e.message === "oversized" && <> · есть крупногабаритный товар</>}</p>
                     {e.type === "NOTE" && <p className="mt-1 whitespace-pre-line rounded-lg bg-sky-50 p-2">{e.message}</p>}
                     <p className="text-xs text-zinc-400">{dt(e.createdAt)} · {e.user?.name ?? "покупатель"}</p>
                   </div>
@@ -61,8 +75,14 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <a href={`tel:${o.phone}`} className="mt-1 flex items-center gap-2 text-sm text-brand"><Phone className="size-4" />{o.phone}</a>
             <p className="mt-2 flex items-start gap-2 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-zinc-400" />{METHOD[o.deliveryMethod]}<br />{[o.city, o.address].filter(Boolean).join(", ")}</p>
             {o.comment && <p className="mt-2 flex items-start gap-2 rounded-lg bg-zinc-50 p-2 text-sm"><MessageSquare className="mt-0.5 size-4 shrink-0 text-zinc-400" />{o.comment}</p>}
-            <p className="mt-3 text-xs text-zinc-500">Заказов с этого номера: {prev}</p>
+            {o.customerReceived != null && <p className={`mt-3 rounded-lg p-2 text-sm font-medium ${o.customerReceived ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>Покупатель ответил, что {o.customerReceived ? "получил заказ" : "НЕ получил заказ"} · {dt(o.customerReceivedAt!)}</p>}
+            <p className="mt-3 text-xs text-zinc-500">Заказов с этого номера: {prev}{o.consentAt && <> · согласие на обработку данных: {dt(o.consentAt)}</>}</p>
           </Card>
+          {o.deliveryMethod !== "PICKUP" && (
+            <Card title="Доставка">
+              <CourierAssign orderId={o.id} couriers={couriers} task={task} current={{ courierId: o.courierId, deadline: o.deliveryDeadline?.toISOString() ?? null, note: o.courierNote }} />
+            </Card>
+          )}
           <Card title="Управление"><OrderControls id={o.id} status={o.status} fee={o.deliveryFee} feePending={o.deliveryFeeStatus === "PENDING"} method={o.deliveryMethod} /></Card>
         </div>
       </div>

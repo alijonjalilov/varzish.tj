@@ -1,3 +1,4 @@
+import { BadgeCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -27,8 +28,10 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   };
 }
 
-export default async function ProductPage({ params }: P) {
+export default async function ProductPage({ params, searchParams }: P & { searchParams: Promise<{ c?: string; review?: string }> }) {
   const { locale: l, slug } = await params;
+  const { c: cParam, review } = await searchParams;
+  const reviewToken = review && /^[\w-]{20,48}$/.test(review) ? review : null;
   if (!isLocale(l)) notFound();
   const locale = l as Locale;
   const p = await getProductPage(slug, locale);
@@ -37,6 +40,8 @@ export default async function ProductPage({ params }: P) {
   const similar = await getSimilar(p.id, p.categories.map((c) => c.id), locale);
   db.update(s.products).set({ viewCount: sql`${s.products.viewCount} + 1` }).where(eq(s.products.id, p.id)).catch(() => {});
 
+  const from = cParam ? p.categories.find((c) => c.slug === cParam) : undefined;
+  const crumb = from ?? p.categories[0];
   const abs = (u: string) => (u.startsWith("http") ? u : `${site}${u}`);
   const jsonLd = {
     "@context": "https://schema.org", "@type": "Product", name: p.name, description: p.description || undefined, sku: p.sku || undefined,
@@ -50,9 +55,9 @@ export default async function ProductPage({ params }: P) {
     <div className="pb-24 pt-2 md:pt-4 lg:pb-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <nav className="mx-auto mb-3 max-w-[1400px] truncate px-4 text-sm text-muted md:px-6">
-        <Link href={`/${locale}`} className="hover:text-ink">{t.nav.home}</Link> / {p.categories[0] && <><Link href={`/${locale}/c/${p.categories[0].slug}`} className="hover:text-ink">{p.categories[0].name}</Link> / </>}<span className="text-ink">{p.name}</span>
+        <Link href={`/${locale}`} className="hover:text-ink">{t.nav.home}</Link> / {crumb && <><Link href={`/${locale}/c/${crumb.slug}`} className="hover:text-ink">{crumb.name}</Link> / </>}<span className="text-ink">{p.name}</span>
       </nav>
-      <ProductStage p={p} locale={locale} t={t.product} tCart={t.cart} />
+      <ProductStage p={p} locale={locale} t={t.product} tCart={t.cart} fromCategory={from?.slug ?? null} />
 
       <div className="mx-auto mt-10 grid max-w-[1400px] gap-6 px-4 md:mt-14 md:px-6 lg:grid-cols-[1.3fr_1fr]">
         <section className="rounded-[28px] bg-white p-6 shadow-soft md:p-8">
@@ -94,7 +99,7 @@ export default async function ProductPage({ params }: P) {
             <div className="space-y-3">
               {p.reviews.map((r) => (
                 <article key={r.id} className="rounded-[24px] bg-white p-5 shadow-soft">
-                  <div className="flex items-center justify-between gap-2"><b>{r.name}</b><Stars value={r.rating} /></div>
+                  <div className="flex items-center justify-between gap-2"><span><b>{r.name}</b>{r.verified && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700"><BadgeCheck className="size-3.5" />{t.order.verified}</span>}</span><Stars value={r.rating} /></div>
                   <p className="mt-2 whitespace-pre-line text-ink/80">{r.text}</p>
                   {r.reply && <p className="mt-3 rounded-2xl bg-sand p-3 text-sm"><b className="text-brand">{t.product.storeReply}:</b> {r.reply}</p>}
                   <p className="mt-2 text-xs text-muted">{new Date(r.createdAt).toLocaleDateString(locale === "en" ? "en-GB" : "ru-RU")}</p>
@@ -103,7 +108,7 @@ export default async function ProductPage({ params }: P) {
             </div>
           )}
         </div>
-        <div className="lg:sticky lg:top-24 lg:self-start"><ReviewForm productId={p.id} t={t.product} tc={t.checkout} /></div>
+        <div className="lg:sticky lg:top-24 lg:self-start"><ReviewForm productId={p.id} t={t.product} tc={t.checkout} locale={locale} orderToken={reviewToken} /></div>
       </section>
 
       {similar.length > 0 && (

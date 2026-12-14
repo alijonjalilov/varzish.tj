@@ -268,7 +268,7 @@ export async function getProductPage(slug: string, locale: Locale, opts: { inclu
     attributes: p.attributes.filter((a) => L({ tg: a.valueTg, ru: a.valueRu, en: a.valueEn })).map((a) => ({
       key: a.key, label: L({ tg: a.labelTg, ru: a.labelRu, en: a.labelEn }), value: L({ tg: a.valueTg, ru: a.valueRu, en: a.valueEn }),
     })),
-    reviews: revs.map((r) => ({ id: r.id, name: r.name, rating: r.rating, text: r.text, reply: r.reply, photoUrl: r.photoUrl, createdAt: r.createdAt.toISOString() })),
+    reviews: revs.map((r) => ({ id: r.id, name: r.name, rating: r.rating, text: r.text, reply: r.reply, photoUrl: r.photoUrl, createdAt: r.createdAt.toISOString(), verified: r.orderId != null })),
     rating,
   };
 }

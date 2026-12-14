@@ -13,6 +13,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const all: (NavItem & { perm?: Parameters<typeof can>[1] })[] = [
     { href: "/admin", label: "Dashboard", icon: "LayoutDashboard", group: "Обзор" },
     { href: "/admin/orders", label: "Заказы", icon: "ClipboardList", group: "Продажи", perm: "orders.manage", badge: newOrders },
+    { href: "/admin/couriers", label: "Доставщики", icon: "Truck", group: "Продажи", perm: "orders.manage" },
+    { href: "/admin/finance", label: "Финансы", icon: "Wallet", group: "Продажи", perm: "finance.view" },
     { href: "/admin/customers", label: "Покупатели", icon: "Users", group: "Продажи", perm: "customers.view" },
     { href: "/admin/reviews", label: "Отзывы", icon: "MessageSquare", group: "Продажи", perm: "reviews.manage", badge: pending },
     { href: "/admin/products", label: "Товары", icon: "Package", group: "Каталог", perm: "products.view" },

@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ShoppingBag, Check, ChevronLeft, ChevronRight, Truck, Play } from "lucide-react";
 import clsx from "clsx";
 import { cart } from "@/lib/client-store";
@@ -13,9 +13,9 @@ import type { Dict } from "@/lib/i18n";
 import type { ProductPageDTO } from "@/lib/queries";
 import { Flags, FavButton } from "./ProductCard";
 
-type Props = { p: ProductPageDTO; locale: Locale; t: Dict["product"]; tCart: Dict["cart"]; social?: React.ReactNode };
+type Props = { p: ProductPageDTO; locale: Locale; t: Dict["product"]; tCart: Dict["cart"]; social?: React.ReactNode; fromCategory?: string | null };
 
-export default function ProductStage({ p, locale, t, tCart }: Props) {
+export default function ProductStage({ p, locale, t, tCart, fromCategory }: Props) {
   const colorAvailable = (colorId: number) => {
     const vs = p.variants.filter((v) => v.colorId === colorId);
     return vs.length === 0 ? p.inStock : vs.some((v) => v.inStock);
@@ -26,6 +26,7 @@ export default function ProductStage({ p, locale, t, tCart }: Props) {
   const [size, setSize] = useState<string | null>(null);
   const [added, setAdded] = useState(false);
   const [hint, setHint] = useState(false);
+  const touch = useRef<{ x: number; y: number } | null>(null);
 
   const color = p.colors.find((c) => c.id === colorId) ?? null;
   const images = useMemo(() => {
@@ -58,7 +59,7 @@ export default function ProductStage({ p, locale, t, tCart }: Props) {
   const addToCart = () => {
     if (hasSizes && !size) { setHint(true); setTimeout(() => setHint(false), 2200); return; }
     if (!available) return;
-    cart.add({ productId: p.id, variantId: variant?.id ?? null, colorId });
+    cart.add({ productId: p.id, variantId: variant?.id ?? null, colorId, src: fromCategory ?? null });
     setAdded(true); setTimeout(() => setAdded(false), 1800);
   };
 
@@ -133,7 +134,14 @@ export default function ProductStage({ p, locale, t, tCart }: Props) {
 
           {/* CENTER — big image */}
           <div className="relative order-1 lg:order-2">
-            <div className="relative mx-auto aspect-[4/3] w-full max-w-[560px] lg:aspect-square">
+            <div className="relative mx-auto aspect-[4/3] w-full max-w-[560px] touch-pan-y select-none lg:aspect-square"
+              onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
+              onTouchEnd={(e) => {
+                const s = touch.current; touch.current = null;
+                if (!s || images.length < 2) return;
+                const dx = e.changedTouches[0].clientX - s.x, dy = e.changedTouches[0].clientY - s.y;
+                if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) setImgIdx((i) => (i + (dx < 0 ? 1 : -1) + images.length) % images.length);
+              }}>
               {main ? (
                 <Image key={`${colorId}-${main.id}`} src={main.url} alt={`${p.name}${color ? " — " + color.name : ""}`} fill priority
                   sizes="(max-width:1024px) 100vw, 45vw" className="anim-swap object-contain drop-shadow-[0_40px_40px_rgb(0_0_0/0.35)]" />
@@ -143,13 +151,18 @@ export default function ProductStage({ p, locale, t, tCart }: Props) {
               <div className="pointer-events-none absolute inset-x-[18%] bottom-[2%] h-6 rounded-[50%] bg-black/30 blur-xl" />
               {images.length > 1 && (
                 <>
-                  <button onClick={() => setImgIdx((i) => (i - 1 + images.length) % images.length)} className="absolute left-0 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/20 text-white backdrop-blur hover:bg-black/35" aria-label="prev"><ChevronLeft className="size-5" /></button>
-                  <button onClick={() => setImgIdx((i) => (i + 1) % images.length)} className="absolute right-0 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/20 text-white backdrop-blur hover:bg-black/35" aria-label="next"><ChevronRight className="size-5" /></button>
+                  <button onClick={() => setImgIdx((i) => (i - 1 + images.length) % images.length)} className="absolute left-0 top-1/2 hidden size-10 lg:grid -translate-y-1/2 place-items-center rounded-full bg-black/20 text-white backdrop-blur hover:bg-black/35" aria-label="prev"><ChevronLeft className="size-5" /></button>
+                  <button onClick={() => setImgIdx((i) => (i + 1) % images.length)} className="absolute right-0 top-1/2 hidden size-10 lg:grid -translate-y-1/2 place-items-center rounded-full bg-black/20 text-white backdrop-blur hover:bg-black/35" aria-label="next"><ChevronRight className="size-5" /></button>
                 </>
               )}
             </div>
             {images.length > 1 && (
-              <div className="no-scrollbar mt-3 flex justify-center gap-2 overflow-x-auto p-1">
+              <div className="mt-2 flex justify-center gap-1.5 lg:hidden" aria-hidden>
+                {images.map((im, i) => <span key={im.id} className={clsx("h-1.5 rounded-full bg-current transition-all", i === imgIdx ? "w-6 opacity-100" : "w-1.5 opacity-40")} />)}
+              </div>
+            )}
+            {images.length > 1 && (
+              <div className="no-scrollbar mt-3 hidden justify-center gap-2 overflow-x-auto p-1 lg:flex">
                 {images.map((im, i) => (
                   <button key={im.id} onClick={() => setImgIdx(i)} className={clsx("relative size-14 shrink-0 overflow-hidden rounded-2xl bg-white/15 backdrop-blur transition md:size-16", i === imgIdx ? "ring-2 ring-white" : "opacity-70 hover:opacity-100")}>
                     <Image src={im.url} alt="" fill sizes="64px" className="object-contain p-1.5" />

@@ -61,9 +61,9 @@ export default async function CatalogView({ locale, sp, category, title, subtitl
               <Link href={`/${locale}/catalog`} className="mt-6 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-white">{t.catalog.allProducts}</Link>
             </div>
           ) : view === "list" ? (
-            <div className="space-y-3">{res.items.map((p) => <ProductCard key={p.id} p={p} locale={locale} t={t.product} view="list" />)}</div>
+            <div className="space-y-3">{res.items.map((p) => <ProductCard key={p.id} p={p} locale={locale} t={t.product} view="list" from={category} />)}</div>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">{res.items.map((p, i) => <ProductCard key={p.id} p={p} locale={locale} t={t.product} priority={i < 4} />)}</div>
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">{res.items.map((p, i) => <ProductCard key={p.id} p={p} locale={locale} t={t.product} priority={i < 4} from={category} />)}</div>
           )}
           {res.pages > 1 && (
             <nav className="mt-10 flex flex-wrap items-center justify-center gap-2" aria-label={t.catalog.page}>

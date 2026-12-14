@@ -9,12 +9,14 @@ export const metadata = { title: "Заказы" };
 export default async function Orders({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requirePage("orders.manage");
   const sp = await searchParams;
+  const now = new Date();
   const where: SQL[] = [];
   if (sp.status && sp.status in ORDER_STATUS) where.push(eq(s.orders.status, sp.status as "NEW"));
   if (sp.fee === "pending") where.push(eq(s.orders.deliveryFeeStatus, "PENDING"));
   if (sp.q) { const like = `%${sp.q.slice(0, 60)}%`; where.push(or(ilike(s.orders.number, like), ilike(s.orders.phone, like), ilike(s.orders.name, like))!); }
-  const rows = await db.select({ o: s.orders, items: sql<number>`(select coalesce(sum(quantity),0)::int from ${s.orderItems} i where i.order_id = ${s.orders.id})` })
-    .from(s.orders).where(where.length ? and(...where) : undefined).orderBy(desc(s.orders.createdAt)).limit(300);
+  if (sp.courier && /^\d+$/.test(sp.courier)) where.push(eq(s.orders.courierId, Number(sp.courier)));
+  const rows = await db.select({ o: s.orders, courier: s.couriers.name, items: sql<number>`(select coalesce(sum(quantity),0)::int from ${s.orderItems} i where i.order_id = ${s.orders.id})` })
+    .from(s.orders).leftJoin(s.couriers, eq(s.couriers.id, s.orders.courierId)).where(where.length ? and(...where) : undefined).orderBy(desc(s.orders.createdAt)).limit(300);
   const counts = await db.select({ status: s.orders.status, n: sql<number>`count(*)::int` }).from(s.orders).groupBy(s.orders.status);
   const tab = (href: string, label: string, active: boolean, n?: number) => <Link href={href} className={`rounded-full px-3 py-1.5 text-sm font-semibold ${active ? "bg-zinc-900 text-white" : "bg-white text-zinc-600 ring-1 ring-zinc-200 hover:ring-zinc-400"}`}>{label}{n != null && <span className="ml-1 opacity-60">{n}</span>}</Link>;
   return (
@@ -27,16 +29,18 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
       </div>
       <form className="mb-4 flex max-w-md gap-2"><label className="relative flex-1"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" /><input name="q" defaultValue={sp.q} placeholder="Номер, телефон или имя" className={inputCls + " pl-9"} /></label><button className="rounded-xl bg-zinc-900 px-4 text-sm font-semibold text-white">Найти</button></form>
       <div className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
-        <table className="w-full min-w-[860px] text-sm">
-          <thead className="bg-zinc-50 text-left text-xs uppercase tracking-wide text-zinc-500"><tr><th className="px-4 py-3">Заказ</th><th>Покупатель</th><th>Получение</th><th>Товаров</th><th>Сумма</th><th>Статус</th></tr></thead>
+        <table className="w-full min-w-[980px] text-sm">
+          <thead className="bg-zinc-50 text-left text-xs uppercase tracking-wide text-zinc-500"><tr><th className="px-4 py-3">Заказ</th><th>Покупатель</th><th>Получение</th><th>Товаров</th><th>Сумма</th><th>Доставщик</th><th>Статус</th></tr></thead>
           <tbody>
-            {rows.map(({ o, items }) => (
+            {rows.map(({ o, items, courier }) => (
               <tr key={o.id} className="border-t border-zinc-100 hover:bg-zinc-50/60">
                 <td className="px-4 py-3"><Link href={`/admin/orders/${o.id}`} className="font-bold hover:text-brand">{o.number}</Link><div className="text-xs text-zinc-500">{dt(o.createdAt)}</div></td>
                 <td>{o.name}<div className="text-xs text-zinc-500">{o.phone}</div></td>
                 <td>{METHOD[o.deliveryMethod]}<div className="text-xs text-zinc-500">{o.city}</div></td>
                 <td>{items}</td>
                 <td className="font-semibold">{somoni(o.subtotal + (o.deliveryFee ?? 0))}{o.deliveryFeeStatus === "PENDING" && <div><Badge tone="amber">доставка уточняется</Badge></div>}</td>
+                <td>{courier ?? (o.deliveryMethod === "PICKUP" ? <span className="text-zinc-400">—</span> : <span className="text-xs text-zinc-400">не назначен</span>)}
+                  {o.deliveryDeadline && <div className={`text-xs ${o.deliveryDeadline < now && !["DELIVERED", "CANCELLED"].includes(o.status) ? "font-semibold text-red-600" : "text-zinc-500"}`}>до {dt(o.deliveryDeadline)}{o.deliveryDeadline < now && !["DELIVERED", "CANCELLED"].includes(o.status) && " · просрочено"}</div>}</td>
                 <td><Badge tone={ORDER_STATUS[o.status].tone}>{ORDER_STATUS[o.status].label}</Badge></td>
               </tr>
             ))}

@@ -11,6 +11,7 @@ export const PERMISSIONS = [
   { key: "homepage.manage", ru: "Управление главной страницей" },
   { key: "delivery.manage", ru: "Настройки доставки" },
   { key: "stats.view", ru: "Просмотр статистики продаж" },
+  { key: "finance.view", ru: "Финансы: выручка, прибыль, выплаты доставщикам" },
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number]["key"];

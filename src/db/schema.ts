@@ -108,6 +108,8 @@ export const products = pgTable("products", {
   /** prices in diram (1 TJS = 100 diram) */
   price: integer("price").notNull(),
   oldPrice: integer("old_price"),
+  /** purchase cost in diram — admin only, used for net profit */
+  costPrice: integer("cost_price"),
   status: productStatus("status").notNull().default("DRAFT"),
   inStock: boolean("in_stock").notNull().default(true),
   isBestseller: boolean("is_bestseller").notNull().default(false),
@@ -216,9 +218,31 @@ export const customers = pgTable("customers", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** Couriers / drivers. They have no admin login; later they can be linked to Telegram. */
+export const couriers = pgTable("couriers", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  phone: varchar("phone", { length: 32 }),
+  telegram: varchar("telegram", { length: 64 }),
+  telegramChatId: varchar("telegram_chat_id", { length: 32 }),
+  note: text("note"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const courierPayouts = pgTable("courier_payouts", {
+  id: serial("id").primaryKey(),
+  courierId: integer("courier_id").notNull().references(() => couriers.id, { onDelete: "cascade" }),
+  amount: integer("amount").notNull(),
+  note: text("note"),
+  userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const orders = pgTable("orders", {
   id: serial("id").primaryKey(),
-  number: varchar("number", { length: 16 }).notNull().unique(),
+  // 4-digit number shown to the customer; may repeat after a year, the order itself is found by publicToken/id
+  number: varchar("number", { length: 16 }).notNull(),
   /** unguessable token for the public order status page */
   publicToken: varchar("public_token", { length: 48 }).notNull().unique(),
   customerId: integer("customer_id").references(() => customers.id, { onDelete: "set null" }),
@@ -233,6 +257,16 @@ export const orders = pgTable("orders", {
   deliveryFee: integer("delivery_fee"), // diram, null while PENDING
   subtotal: integer("subtotal").notNull(),
   status: orderStatus("status").notNull().default("NEW"),
+  /** courier who delivers this order; the delivery fee is credited to them */
+  courierId: integer("courier_id").references(() => couriers.id, { onDelete: "set null" }),
+  deliveryDeadline: timestamp("delivery_deadline", { withTimezone: true }),
+  courierNote: text("courier_note"),
+  deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+  /** customer's own answer to "Did you receive the order?" — informational only */
+  customerReceived: boolean("customer_received"),
+  customerReceivedAt: timestamp("customer_received_at", { withTimezone: true }),
+  /** when the customer ticked "I agree to the processing of personal data" */
+  consentAt: timestamp("consent_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("orders_created_idx").on(t.createdAt), index("orders_status_idx").on(t.status)]);
@@ -247,6 +281,10 @@ export const orderItems = pgTable("order_items", {
   size: varchar("size", { length: 32 }),
   imageUrl: text("image_url"),
   price: integer("price").notNull(),
+  /** purchase cost snapshot at order time (diram), null if unknown */
+  costPrice: integer("cost_price"),
+  /** category the customer came through (category page → product → cart) */
+  sourceCategoryId: integer("source_category_id").references(() => categories.id, { onDelete: "set null" }),
   quantity: smallint("quantity").notNull(),
 });
 
@@ -275,6 +313,9 @@ export const reviews = pgTable("reviews", {
   status: reviewStatus("status").notNull().default("PENDING"),
   reply: text("reply"),
   showOnHome: boolean("show_on_home").notNull().default(false),
+  /** set when the review was left from a delivered order → "verified purchase" */
+  orderId: integer("order_id").references(() => orders.id, { onDelete: "set null" }),
+  consentAt: timestamp("consent_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -419,6 +460,7 @@ export const reviewsRelations = relations(reviews, ({ one }) => ({
 }));
 export const ordersRelations = relations(orders, ({ one, many }) => ({
   customer: one(customers, { fields: [orders.customerId], references: [customers.id] }),
+  courier: one(couriers, { fields: [orders.courierId], references: [couriers.id] }),
   items: many(orderItems),
   events: many(orderEvents),
 }));
@@ -449,3 +491,5 @@ export const sectionProductsRelations = relations(sectionProducts, ({ one }) => 
   section: one(homepageSections, { fields: [sectionProducts.sectionId], references: [homepageSections.id] }),
   product: one(products, { fields: [sectionProducts.productId], references: [products.id] }),
 }));
+export const couriersRelations = relations(couriers, ({ many }) => ({ orders: many(orders), payouts: many(courierPayouts) }));
+export const courierPayoutsRelations = relations(courierPayouts, ({ one }) => ({ courier: one(couriers, { fields: [courierPayouts.courierId], references: [couriers.id] }) }));

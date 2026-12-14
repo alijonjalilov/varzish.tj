@@ -92,9 +92,14 @@ await p.fill('input[name="name"]', "Тест Покупатель");
 await p.fill('input[name="phone"]', "+992 90 123 45 67");
 await p.fill('input[name="address"]', "ул. Рудаки 10, кв 5");
 await p.screenshot({ path: `${OUT}/m_checkout.png`, fullPage: true });
+await p.click('button:has-text("Подтвердить заказ")'); await p.waitForTimeout(500);
+ok("order blocked without personal-data consent", p.url().includes("/checkout") && (await p.locator("text=Поставьте галочку").count()) === 1);
+ok("consent links to privacy policy", (await p.locator('a[href="/ru/info/privacy"]:has-text("Политика конфиденциальности")').count()) >= 1);
+await p.check('input[name="consent"]');
 await p.click('button:has-text("Подтвердить заказ")');
 await p.waitForURL(/\/order\//, { timeout: 15000 });
 ok("order placed → order page", p.url().includes("/order/"));
+ok("order number is 4 digits", /Заказ №\s*\d{4}(?!\d)/.test(await p.innerText("body")), (await p.innerText("h1, p")).slice(0, 80));
 const orderUrl = p.url();
 await p.screenshot({ path: `${OUT}/m_order.png`, fullPage: true });
 await p.goto(BASE + "/ru/cart", { waitUntil: "networkidle" });
@@ -108,6 +113,7 @@ await p.click('button:has-text("Доставка в другие города")'
 await p.fill('input[name="name"]', "Регион Тест"); await p.fill('input[name="phone"]', "927001122");
 await p.fill('input[name="city"]', "Худжанд"); await p.fill('input[name="address"]', "мкр 12");
 ok("regions fee shows 'Уточняется'", (await p.locator("aside >> text=Уточняется").count()) >= 1);
+await p.check('input[name="consent"]');
 await p.click('button:has-text("Подтвердить заказ")'); await p.waitForURL(/\/order\//, { timeout: 15000 });
 const regionOrderUrl = p.url();
 ok("regional order page shows pending fee", (await p.content()).includes("Уточняется"));
@@ -115,6 +121,9 @@ ok("regional order page shows pending fee", (await p.content()).includes("Уто
 // review submit (pending)
 await p.goto(BASE + "/ru/p/demo-tennis-racket-ace", { waitUntil: "networkidle" });
 await p.fill('input[name="name"]', "Тестер"); await p.fill('textarea[name="text"]', "Отличная ракетка, рекомендую!");
+await p.click('button:has-text("Отправить")'); await p.waitForTimeout(500);
+ok("review needs consent", (await p.locator("text=Поставьте галочку").count()) === 1);
+await p.check('form input[name="consent"]');
 await p.click('button:has-text("Отправить")'); await p.waitForTimeout(800);
 ok("review submitted for moderation", (await p.content()).includes("после проверки"));
 await mctx.close();
@@ -174,6 +183,40 @@ await a.screenshot({ path: `${OUT}/a_order.png`, fullPage: true });
 const cust = await newPage(actx);
 await cust.goto(regionOrderUrl, { waitUntil: "networkidle" });
 ok("customer sees final total after fee set", (await cust.content()).includes("80") && !(await cust.content()).includes("Уточняется"));
+
+// couriers: create, assign with deadline, deliver → customer page updates live, finance splits delivery
+const orderAdminUrl = a.url();
+await a.goto(BASE + "/admin/couriers", { waitUntil: "networkidle" });
+await a.fill('input[placeholder="Имя"]', "Курьер Тест"); await a.fill('input[placeholder="Телефон"]', "+992900000001");
+await a.click('button:has-text("Добавить")'); await a.waitForTimeout(1500);
+ok("courier created", (await a.content()).includes("Курьер Тест"));
+await a.goto(orderAdminUrl, { waitUntil: "networkidle" });
+await a.click('button:has-text("Передан доставке")'); await a.click('button:has-text("Применить статус")'); await a.waitForTimeout(1200);
+ok("cannot ship without courier", (await a.content()).includes("назначьте доставщика"));
+const delivery = a.locator('section:has(h2:text-is("Доставка"))');
+const cv = await delivery.locator('option:has-text("Курьер Тест")').getAttribute("value");
+await delivery.locator("select").selectOption(cv);
+await delivery.locator('input[type="datetime-local"]').fill("2030-01-01T18:00");
+await delivery.locator("textarea").fill("Позвонить за 30 минут");
+await delivery.locator('button:has-text("Сохранить")').click(); await a.waitForTimeout(1500);
+await a.reload({ waitUntil: "networkidle" });
+ok("courier assigned & logged", (await a.content()).includes("Доставщик") && (await delivery.locator("select").inputValue()) === cv);
+await cust.goto(regionOrderUrl, { waitUntil: "networkidle" });
+ok("customer page shows live indicator", (await cust.content()).includes("Статус обновляется автоматически"));
+await a.click('button:has-text("Доставлен")'); await a.click('button:has-text("Применить статус")'); await a.waitForTimeout(1500);
+await cust.waitForSelector("text=Вы получили заказ?", { timeout: 6000 }).catch(() => null);
+ok("customer page updated without reload (received question)", (await cust.locator("text=Вы получили заказ?").count()) === 1);
+await cust.click('button:has-text("Да, получил")'); await cust.waitForTimeout(1200);
+ok("review prompt after answer", (await cust.locator('a:has-text("Оставить отзыв")').count()) >= 1);
+await cust.screenshot({ path: `${OUT}/m_order_delivered.png`, fullPage: true });
+await a.reload({ waitUntil: "networkidle" });
+ok("admin sees customer's answer", (await a.content()).includes("получил заказ"));
+await a.goto(BASE + "/admin/couriers", { waitUntil: "networkidle" });
+ok("delivery fee credited to courier", (await a.locator('section:has-text("Курьер Тест")').innerText()).includes("80"));
+await a.goto(BASE + "/admin/finance?p=all", { waitUntil: "networkidle" });
+const fin = await a.innerText("main");
+ok("finance shows profit and separate delivery", fin.includes("Чистая прибыль") && fin.includes("Получено за доставку") && fin.includes("Курьер Тест"));
+await a.screenshot({ path: `${OUT}/a_finance.png`, fullPage: true });
 await cust.close();
 
 // reviews moderation
@@ -211,7 +254,7 @@ const manifest = JSON.parse(fs.readFileSync(".next/server/server-reference-manif
 const actionId = (name) => Object.entries(manifest.node).find(([, v]) => v.exportedName === name)?.[0];
 const direct = async (name, args) => st.evaluate(async ([id, args]) => {
   const r = await fetch("/admin/products", { method: "POST", headers: { "Next-Action": id, "Content-Type": "text/plain;charset=UTF-8", Accept: "text/x-component" }, body: JSON.stringify(args) });
-  return { status: r.status, text: (await r.text()).slice(0, 400) };
+  const t = await r.text(); return { status: r.status, text: t.slice(-600) };
 }, [actionId(name), args]);
 const r1 = await direct("deleteProduct", [Number(newId)]);
 ok("direct deleteProduct call refused for staff", r1.text.includes("запрещено"), r1.text.slice(-120));

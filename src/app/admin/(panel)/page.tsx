@@ -30,7 +30,7 @@ export default async function Dashboard() {
     db.select({
       today: sql<number>`count(*) filter (where ${local}::date = (now() at time zone ${TZ})::date)::int`,
       month: sql<number>`count(*) filter (where date_trunc('month', ${local}) = date_trunc('month', now() at time zone ${TZ}))::int`,
-      revenue: sql<number>`coalesce(sum(${s.orders.subtotal} + coalesce(${s.orders.deliveryFee}, 0)) filter (where ${s.orders.status} <> 'CANCELLED'), 0)::bigint`,
+      revenue: sql<number>`coalesce(sum(${s.orders.subtotal}) filter (where ${s.orders.status} <> 'CANCELLED'), 0)::bigint`,
       revenueMonth: sql<number>`coalesce(sum(${s.orders.subtotal}) filter (where ${s.orders.status} <> 'CANCELLED' and date_trunc('month', ${local}) = date_trunc('month', now() at time zone ${TZ})), 0)::bigint`,
       newCustomers: sql<number>`(select count(*)::int from ${s.customers} c where date_trunc('month', c.created_at at time zone ${TZ}) = date_trunc('month', now() at time zone ${TZ}))`,
     }).from(s.orders),
@@ -38,11 +38,11 @@ export default async function Dashboard() {
     db.select({ productId: s.orderItems.productId, name: s.orderItems.name, image: sql<string | null>`max(${s.orderItems.imageUrl})`, qty: sql<number>`sum(${s.orderItems.quantity})::int`, total: sql<number>`sum(${s.orderItems.price} * ${s.orderItems.quantity})::bigint` })
       .from(s.orderItems).innerJoin(s.orders, eq(s.orders.id, s.orderItems.orderId)).where(notCancelled)
       .groupBy(s.orderItems.productId, s.orderItems.name).orderBy(sql`4 desc`).limit(6),
-    db.select({ name: s.categoryTranslations.name, qty: sql<number>`sum(${s.orderItems.quantity})::int` })
+    // Counted by the category the customer actually came through (a product can sit in several categories)
+    db.select({ name: sql<string>`coalesce(${s.categoryTranslations.name}, 'Поиск, главная или прямая ссылка')`, qty: sql<number>`sum(${s.orderItems.quantity})::int` })
       .from(s.orderItems).innerJoin(s.orders, and(eq(s.orders.id, s.orderItems.orderId), notCancelled))
-      .innerJoin(s.productCategories, eq(s.productCategories.productId, s.orderItems.productId))
-      .innerJoin(s.categoryTranslations, and(eq(s.categoryTranslations.categoryId, s.productCategories.categoryId), eq(s.categoryTranslations.locale, "ru")))
-      .groupBy(s.categoryTranslations.name).orderBy(sql`2 desc`).limit(6),
+      .leftJoin(s.categoryTranslations, and(eq(s.categoryTranslations.categoryId, s.orderItems.sourceCategoryId), eq(s.categoryTranslations.locale, "ru")))
+      .groupBy(sql`1`).orderBy(sql`2 desc`).limit(7),
     db.execute<{ d: string; total: number; orders: number }>(sql`
       select to_char(g.d, 'DD.MM') d, coalesce(sum(o.subtotal) / 100, 0)::int total, count(o.id)::int orders
       from generate_series((now() at time zone ${TZ})::date - 29, (now() at time zone ${TZ})::date, '1 day') g(d)
@@ -61,12 +61,13 @@ export default async function Dashboard() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi I={ShoppingBag} label="Заказов сегодня" value={String(stats.today)} />
         <Kpi I={CalendarDays} label="Заказов за месяц" value={String(stats.month)} hint={`на ${somoni(Number(stats.revenueMonth))}`} />
-        <Kpi I={Wallet} label="Общая сумма продаж" value={somoni(Number(stats.revenue))} hint="без отменённых заказов" accent />
+        <Kpi I={Wallet} label="Общая сумма продаж" value={somoni(Number(stats.revenue))} hint="только товары, без доставки и отменённых" accent />
+        {can(u, "finance.view") && <Link href="/admin/finance" className="col-span-full -mt-1 text-sm font-semibold text-brand sm:col-span-1">Прибыль и доставка → Финансы</Link>}
         <Kpi I={UserPlus} label="Новых покупателей" value={String(stats.newCustomers)} hint="за этот месяц" />
       </div>
       <div className="mt-4 grid gap-4 xl:grid-cols-[1.6fr_1fr]">
         <Card><SalesChart daily={daily.rows.map((r) => ({ label: r.d, total: r.total, orders: r.orders }))} monthly={monthly.rows.map((r) => ({ label: r.d, total: r.total, orders: r.orders }))} /></Card>
-        <Card title="Популярные категории">
+        <Card title="Популярные категории" actions={<span className="text-xs text-zinc-400">по категории, через которую пришёл покупатель</span>}>
           {topCats.length === 0 ? <Empty /> : <div className="space-y-3">{topCats.map((c) => (
             <div key={c.name}><div className="mb-1 flex justify-between text-sm"><span>{c.name}</span><b>{c.qty} шт.</b></div><div className="h-2 rounded-full bg-zinc-100"><div className="h-2 rounded-full bg-brand" style={{ width: `${(c.qty / maxCat) * 100}%` }} /></div></div>
           ))}</div>}

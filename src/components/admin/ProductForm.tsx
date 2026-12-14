@@ -14,8 +14,8 @@ type L3 = { tg: string; ru: string; en: string };
 type Color = { key: string; id?: number; nameTg: string; nameRu: string; nameEn: string; hex: string; bgFrom: string | null; bgTo: string | null };
 type Img = { id?: number; url: string; storageKey?: string | null; colorKey: string | null; width?: number | null; height?: number | null };
 type Attr = { key: string; labelTg: string; labelRu: string; labelEn: string; valueTg: string; valueRu: string; valueEn: string };
-export type ProductFormState = Omit<ProductPayload, "price" | "oldPrice" | "colors" | "images" | "attributes"> & {
-  price: string; oldPrice: string; colors: Color[]; images: Img[]; attributes: Attr[]; bgPreset?: string | null; bgAuto?: string | null;
+export type ProductFormState = Omit<ProductPayload, "price" | "oldPrice" | "costPrice" | "colors" | "images" | "attributes"> & {
+  price: string; oldPrice: string; costPrice: string; colors: Color[]; images: Img[]; attributes: Attr[]; bgPreset?: string | null; bgAuto?: string | null;
 };
 type Cat = { id: number; name: string; slug: string };
 type Brand = { id: number; name: string };
@@ -88,7 +88,7 @@ export default function ProductForm({ initial, categories, brands, canDelete, ca
   useEffect(() => { if (mainImg) photoColor(mainImg).then((c) => c && setAutoHex(c)); else setAutoHex(null); }, [mainImg]);
   const autoPair = autoHex ? autoStage(autoHex) : f.colors.length === 1 ? stageColors(f.colors[0].hex) : [BG_PRESETS.brand.from, BG_PRESETS.brand.to];
 
-  const price = toDiram(f.price); const old = toDiram(f.oldPrice);
+  const price = toDiram(f.price); const old = toDiram(f.oldPrice); const cost = toDiram(f.costPrice);
   const pct = price != null && old != null && !isNaN(price) && !isNaN(old) && old > price ? Math.round((1 - price / old) * 100) : 0;
 
   const submit = (statusOverride?: ProductFormState["status"]) => {
@@ -96,8 +96,9 @@ export default function ProductForm({ initial, categories, brands, canDelete, ca
     if (!f.name.ru.trim()) { setMsg({ ok: false, text: "Введите название товара" }); return; }
     if (price == null || isNaN(price)) { setMsg({ ok: false, text: "Укажите цену" }); return; }
     if (old != null && isNaN(old)) { setMsg({ ok: false, text: "Старая цена указана неверно" }); return; }
+    if (cost != null && isNaN(cost)) { setMsg({ ok: false, text: "Закупочная цена указана неверно" }); return; }
     if (!f.categoryIds.length) { setMsg({ ok: false, text: "Выберите хотя бы одну категорию" }); return; }
-    const payload: ProductPayload = { ...f, status: statusOverride ?? f.status, price, oldPrice: old, colors: f.colors, images: f.images, attributes: f.attributes, bgPreset: f.bgPreset ?? null };
+    const payload: ProductPayload = { ...f, status: statusOverride ?? f.status, price, oldPrice: old, costPrice: cost, colors: f.colors, images: f.images, attributes: f.attributes, bgPreset: f.bgPreset ?? null };
     start(async () => {
       const r = await saveProduct(payload);
       if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
@@ -136,10 +137,12 @@ export default function ProductForm({ initial, categories, brands, canDelete, ca
         </Step>
 
         <Step n={3} title="Цена, сомони">
-          <div className="grid max-w-md grid-cols-2 gap-3">
+          <div className="grid max-w-xl grid-cols-3 gap-3">
             <Field label="Цена *"><input inputMode="decimal" value={f.price} onChange={(e) => set("price", e.target.value)} className={inputCls + " h-12 text-lg font-bold"} /></Field>
             <Field label="Старая цена" hint="Если есть скидка"><input inputMode="decimal" value={f.oldPrice} onChange={(e) => set("oldPrice", e.target.value)} className={inputCls + " h-12"} /></Field>
+            <Field label="Закупочная цена" hint="Видна только в админке — для расчёта прибыли"><input inputMode="decimal" value={f.costPrice} onChange={(e) => set("costPrice", e.target.value)} className={inputCls + " h-12"} /></Field>
           </div>
+          {price != null && cost != null && !isNaN(price) && !isNaN(cost) && cost > 0 && <p className="mt-2 text-sm text-zinc-600">Прибыль с одной штуки: <b className={price - cost >= 0 ? "text-emerald-700" : "text-red-600"}>{((price - cost) / 100).toLocaleString("ru-RU")} смн</b> ({Math.round(((price - cost) / price) * 100)}%)</p>}
           {pct > 0 && <p className="mt-2 text-sm font-semibold text-brand">Скидка −{pct}% — метка «Скидка» включится сама</p>}
         </Step>
 

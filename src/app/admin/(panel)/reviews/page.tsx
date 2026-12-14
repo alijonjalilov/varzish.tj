@@ -23,7 +23,7 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
       <div className="space-y-3">
         {rows.map(({ r, pname, slug }) => (
           <article key={r.id} className="rounded-2xl border border-zinc-200 bg-white p-5">
-            <div className="flex flex-wrap items-center gap-3"><b>{r.name}</b><Stars value={r.rating} /><Badge tone={ST[r.status][1]}>{ST[r.status][0]}</Badge>{r.showOnHome && <Badge tone="brand">на главной</Badge>}<span className="ml-auto text-xs text-zinc-400">{dt(r.createdAt)}</span></div>
+            <div className="flex flex-wrap items-center gap-3"><b>{r.name}</b><Stars value={r.rating} /><Badge tone={ST[r.status][1]}>{ST[r.status][0]}</Badge>{r.showOnHome && <Badge tone="brand">на главной</Badge>}{r.orderId && <Badge tone="green">покупка подтверждена</Badge>}<span className="ml-auto text-xs text-zinc-400">{dt(r.createdAt)}</span></div>
             {pname && <p className="mt-1 text-sm text-zinc-500">Товар: <a href={`/ru/p/${slug}`} target="_blank" className="font-medium text-zinc-800 hover:text-brand">{pname}</a></p>}
             <p className="mt-3 whitespace-pre-line">{r.text}</p>
             {r.reply && <p className="mt-3 rounded-xl bg-zinc-50 p-3 text-sm"><b>Ответ магазина:</b> {r.reply}</p>}

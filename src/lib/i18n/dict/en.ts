@@ -62,13 +62,16 @@ const en: Dict = {
     feePending: "To be confirmed", oversizedText: "Your order contains an oversized item — delivery is negotiable (approx. from {fee}).",
     required: "Required field", invalidPhone: "Please enter a valid phone number",
     errorGeneric: "Could not place the order. Please try again.", errorUnavailable: "Some items are out of stock — your cart was updated.",
-    free: "Free", agreement: "By placing the order you agree to the terms of use and privacy policy.",
+    free: "Free", agreement: "By placing the order you agree to the terms of use.",
+    consent: "I agree to the processing of my personal data", consentRequired: "Please tick the box to place the order", privacyLink: "Privacy policy",
   },
   order: {
     thanks: "Thank you for your order!", number: "Order #", created: "We have received your order and will contact you shortly to confirm it.",
     status: "Status", items: "Items", saveLink: "Bookmark this page to check your order status later.",
     statuses: { NEW: "New", CONFIRMED: "Confirmed", PREPARING: "Preparing", SHIPPED: "Shipped", DELIVERED: "Delivered", CANCELLED: "Cancelled" },
-    deliveryInfo: "Delivery", customer: "Recipient",
+    deliveryInfo: "Delivery", customer: "Recipient", live: "Status updates automatically",
+    receivedQ: "Did you receive your order?", yes: "Yes, received", no: "No", receivedThanks: "Thanks for your answer!", notReceived: "Thank you — we will contact you and check everything.",
+    reviewAsk: "Leave a review — it helps other customers", leaveReview: "Write a review", verified: "Verified purchase",
   },
   favorites: { title: "Favorites", empty: "No favorites yet", emptyText: "Tap the heart on a product card to save it here.", clear: "Clear" },
   footer: {

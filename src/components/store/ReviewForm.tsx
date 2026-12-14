@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { submitReview } from "@/app/actions/store";
 import type { Dict } from "@/lib/i18n";
 
-export default function ReviewForm({ productId, t, tc }: { productId: number; t: Dict["product"]; tc: Dict["checkout"] }) {
+export default function ReviewForm({ productId, t, tc, locale, orderToken }: { productId: number; t: Dict["product"]; tc: Dict["checkout"]; locale: string; orderToken?: string | null }) {
   const [rating, setRating] = useState(5);
   const [hover, setHover] = useState(0);
   const [done, setDone] = useState(false);
@@ -16,8 +16,9 @@ export default function ReviewForm({ productId, t, tc }: { productId: number; t:
     <form className="space-y-3 rounded-[24px] bg-white p-5 shadow-soft" onSubmit={(e) => {
       e.preventDefault();
       const f = new FormData(e.currentTarget);
+      if (f.get("consent") !== "on") { setErrors(["consent"]); return; }
       start(async () => {
-        const r = await submitReview({ productId, rating, name: String(f.get("name") ?? ""), text: String(f.get("text") ?? ""), website: String(f.get("website") ?? "") });
+        const r = await submitReview({ productId, rating, name: String(f.get("name") ?? ""), text: String(f.get("text") ?? ""), consent: true, orderToken: orderToken ?? null, website: String(f.get("website") ?? "") });
         if (r.ok) setDone(true); else setErrors(r.fields);
       });
     }}>
@@ -32,7 +33,11 @@ export default function ReviewForm({ productId, t, tc }: { productId: number; t:
       <input name="name" placeholder={t.yourName} maxLength={60} className={clsx("h-12 w-full rounded-xl border bg-sand px-4 outline-none focus:border-brand", errors.includes("name") ? "border-red-400" : "border-transparent")} />
       <textarea name="text" placeholder={t.reviewText} rows={4} maxLength={2000} className={clsx("w-full rounded-xl border bg-sand p-4 outline-none focus:border-brand", errors.includes("text") ? "border-red-400" : "border-transparent")} />
       <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
-      {errors.length > 0 && <p className="text-sm text-red-600">{tc.required}</p>}
+      <label className={clsx("flex cursor-pointer items-start gap-2.5 rounded-xl p-2.5 text-sm", errors.includes("consent") ? "bg-red-50 ring-1 ring-red-300" : "bg-sand")}>
+        <input type="checkbox" name="consent" className="mt-0.5 size-4.5 shrink-0 accent-[var(--color-brand)]" />
+        <span>{tc.consent}. <a href={`/${locale}/info/privacy`} target="_blank" rel="noopener" className="font-semibold text-brand hover:underline">{tc.privacyLink}</a></span>
+      </label>
+      {errors.length > 0 && <p className="text-sm text-red-600">{errors.includes("consent") ? tc.consentRequired : tc.required}</p>}
       <button disabled={pending} className="flex h-12 items-center gap-2 rounded-full bg-ink px-6 font-semibold text-white disabled:opacity-60">{pending && <Loader2 className="size-4 animate-spin" />}{t.send}</button>
     </form>
   );
