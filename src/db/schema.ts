@@ -1,0 +1,447 @@
+import {
+  pgTable, pgEnum, serial, integer, text, varchar, boolean, timestamp, jsonb,
+  primaryKey, uniqueIndex, index, smallint,
+} from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
+
+/* ------------------------------------------------------------------ */
+/* Enums                                                               */
+/* ------------------------------------------------------------------ */
+export const userRole = pgEnum("user_role", ["OWNER", "STAFF"]);
+export const productStatus = pgEnum("product_status", ["DRAFT", "PUBLISHED", "HIDDEN", "ARCHIVED"]);
+export const orderStatus = pgEnum("order_status", ["NEW", "CONFIRMED", "PREPARING", "SHIPPED", "DELIVERED", "CANCELLED"]);
+export const deliveryMethod = pgEnum("delivery_method", ["DUSHANBE", "REGIONS", "PICKUP"]);
+export const deliveryFeeStatus = pgEnum("delivery_fee_status", ["FIXED", "PENDING"]);
+export const reviewStatus = pgEnum("review_status", ["PENDING", "PUBLISHED", "HIDDEN"]);
+export const sectionType = pgEnum("section_type", [
+  "HERO", "CATEGORIES", "FEATURED", "BESTSELLERS", "NEW_ARRIVALS", "COLLECTION", "ADVANTAGES", "REVIEWS", "CONTACTS",
+]);
+
+/** Locale codes used everywhere: tg | ru | en */
+const locale = () => varchar("locale", { length: 2 }).notNull();
+
+/* ------------------------------------------------------------------ */
+/* Users, roles, permissions                                          */
+/* ------------------------------------------------------------------ */
+export const roles = pgTable("roles", {
+  id: serial("id").primaryKey(),
+  key: userRole("key").notNull().unique(),
+  name: text("name").notNull(),
+});
+
+export const permissions = pgTable("permissions", {
+  id: serial("id").primaryKey(),
+  key: varchar("key", { length: 64 }).notNull().unique(),
+  label: text("label").notNull(),
+});
+
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  email: varchar("email", { length: 191 }).notNull().unique(),
+  name: text("name").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  roleId: integer("role_id").notNull().references(() => roles.id),
+  isActive: boolean("is_active").notNull().default(true),
+  lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Per-staff permission toggles (owner ticks checkboxes). Owner implicitly has all. */
+export const userPermissions = pgTable("user_permissions", {
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  permissionId: integer("permission_id").notNull().references(() => permissions.id, { onDelete: "cascade" }),
+}, (t) => [primaryKey({ columns: [t.userId, t.permissionId] })]);
+
+export const sessions = pgTable("sessions", {
+  id: varchar("id", { length: 64 }).primaryKey(), // sha256 of the cookie token
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  ip: varchar("ip", { length: 64 }),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const loginAttempts = pgTable("login_attempts", {
+  id: serial("id").primaryKey(),
+  ip: varchar("ip", { length: 64 }).notNull(),
+  email: varchar("email", { length: 191 }).notNull(),
+  success: boolean("success").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("login_attempts_ip_idx").on(t.ip, t.createdAt), index("login_attempts_email_idx").on(t.email, t.createdAt)]);
+
+/* ------------------------------------------------------------------ */
+/* Catalog                                                             */
+/* ------------------------------------------------------------------ */
+export const brands = pgTable("brands", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  slug: varchar("slug", { length: 191 }).notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const categories = pgTable("categories", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 191 }).notNull().unique(),
+  icon: varchar("icon", { length: 64 }).notNull().default("dumbbell"),
+  imageUrl: text("image_url"),
+  /** two-tone gradient used on category cards */
+  color: varchar("color", { length: 9 }).notNull().default("#FF3203"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const categoryTranslations = pgTable("category_translations", {
+  categoryId: integer("category_id").notNull().references(() => categories.id, { onDelete: "cascade" }),
+  locale: locale(),
+  name: text("name").notNull(),
+  description: text("description"),
+}, (t) => [primaryKey({ columns: [t.categoryId, t.locale] })]);
+
+export const products = pgTable("products", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 191 }).notNull().unique(),
+  sku: varchar("sku", { length: 64 }),
+  brandId: integer("brand_id").references(() => brands.id, { onDelete: "set null" }),
+  /** template key from lib/templates.ts (football_boots, treadmill, ...) */
+  productType: varchar("product_type", { length: 64 }),
+  /** prices in diram (1 TJS = 100 diram) */
+  price: integer("price").notNull(),
+  oldPrice: integer("old_price"),
+  status: productStatus("status").notNull().default("DRAFT"),
+  inStock: boolean("in_stock").notNull().default(true),
+  isBestseller: boolean("is_bestseller").notNull().default(false),
+  isNew: boolean("is_new").notNull().default(false),
+  isPopular: boolean("is_popular").notNull().default(false),
+  isDiscount: boolean("is_discount").notNull().default(false),
+  showOnHome: boolean("show_on_home").notNull().default(false),
+  /** large items (treadmills, pools...) → negotiable delivery */
+  isOversized: boolean("is_oversized").notNull().default(false),
+  viewCount: integer("view_count").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("products_status_idx").on(t.status), uniqueIndex("products_sku_idx").on(t.sku)]);
+
+export const productTranslations = pgTable("product_translations", {
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  locale: locale(),
+  name: text("name").notNull(),
+  description: text("description"),
+  seoTitle: text("seo_title"),
+  seoDescription: text("seo_description"),
+}, (t) => [primaryKey({ columns: [t.productId, t.locale] })]);
+
+export const productCategories = pgTable("product_categories", {
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  categoryId: integer("category_id").notNull().references(() => categories.id, { onDelete: "cascade" }),
+}, (t) => [primaryKey({ columns: [t.productId, t.categoryId] }), index("pc_category_idx").on(t.categoryId)]);
+
+/** Product colors — drive the photo set and the presentation background. */
+export const productColors = pgTable("product_colors", {
+  id: serial("id").primaryKey(),
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  nameTg: text("name_tg").notNull(),
+  nameRu: text("name_ru").notNull(),
+  nameEn: text("name_en").notNull(),
+  hex: varchar("hex", { length: 9 }).notNull(),
+  /** presentation background gradient for this color */
+  bgFrom: varchar("bg_from", { length: 9 }),
+  bgTo: varchar("bg_to", { length: 9 }),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+export const productImages = pgTable("product_images", {
+  id: serial("id").primaryKey(),
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  colorId: integer("color_id").references(() => productColors.id, { onDelete: "set null" }),
+  url: text("url").notNull(),
+  storageKey: text("storage_key"),
+  width: integer("width"),
+  height: integer("height"),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+export const productVideos = pgTable("product_videos", {
+  id: serial("id").primaryKey(),
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  url: text("url").notNull(),
+  storageKey: text("storage_key"),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+/** A sellable combination: color × size. Availability is tracked per variant. */
+export const productVariants = pgTable("product_variants", {
+  id: serial("id").primaryKey(),
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  colorId: integer("color_id").references(() => productColors.id, { onDelete: "cascade" }),
+  size: varchar("size", { length: 32 }),
+  sku: varchar("sku", { length: 64 }),
+  inStock: boolean("in_stock").notNull().default(true),
+}, (t) => [index("variants_product_idx").on(t.productId)]);
+
+/** Extra variant-level attributes (e.g. "length: 180 cm") */
+export const variantAttributes = pgTable("variant_attributes", {
+  id: serial("id").primaryKey(),
+  variantId: integer("variant_id").notNull().references(() => productVariants.id, { onDelete: "cascade" }),
+  key: varchar("key", { length: 64 }).notNull(),
+  value: text("value").notNull(),
+});
+
+/** Product characteristics, translated label + value. */
+export const productAttributes = pgTable("product_attributes", {
+  id: serial("id").primaryKey(),
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  key: varchar("key", { length: 64 }).notNull(),
+  labelTg: text("label_tg").notNull(),
+  labelRu: text("label_ru").notNull(),
+  labelEn: text("label_en").notNull(),
+  valueTg: text("value_tg").notNull().default(""),
+  valueRu: text("value_ru").notNull().default(""),
+  valueEn: text("value_en").notNull().default(""),
+  sortOrder: integer("sort_order").notNull().default(0),
+}, (t) => [index("attrs_product_idx").on(t.productId)]);
+
+/* ------------------------------------------------------------------ */
+/* Customers & orders                                                  */
+/* ------------------------------------------------------------------ */
+export const customers = pgTable("customers", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  phone: varchar("phone", { length: 32 }).notNull().unique(),
+  city: text("city"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const orders = pgTable("orders", {
+  id: serial("id").primaryKey(),
+  number: varchar("number", { length: 16 }).notNull().unique(),
+  /** unguessable token for the public order status page */
+  publicToken: varchar("public_token", { length: 48 }).notNull().unique(),
+  customerId: integer("customer_id").references(() => customers.id, { onDelete: "set null" }),
+  name: text("name").notNull(),
+  phone: varchar("phone", { length: 32 }).notNull(),
+  city: text("city").notNull(),
+  address: text("address"),
+  comment: text("comment"),
+  locale: varchar("locale", { length: 2 }).notNull().default("ru"),
+  deliveryMethod: deliveryMethod("delivery_method").notNull(),
+  deliveryFeeStatus: deliveryFeeStatus("delivery_fee_status").notNull(),
+  deliveryFee: integer("delivery_fee"), // diram, null while PENDING
+  subtotal: integer("subtotal").notNull(),
+  status: orderStatus("status").notNull().default("NEW"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("orders_created_idx").on(t.createdAt), index("orders_status_idx").on(t.status)]);
+
+export const orderItems = pgTable("order_items", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  productId: integer("product_id").references(() => products.id, { onDelete: "set null" }),
+  variantId: integer("variant_id").references(() => productVariants.id, { onDelete: "set null" }),
+  name: text("name").notNull(),
+  colorName: text("color_name"),
+  size: varchar("size", { length: 32 }),
+  imageUrl: text("image_url"),
+  price: integer("price").notNull(),
+  quantity: smallint("quantity").notNull(),
+});
+
+/** Order history: status changes, fee changes, internal notes. */
+export const orderEvents = pgTable("order_events", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+  type: varchar("type", { length: 32 }).notNull(), // CREATED | STATUS | FEE | NOTE
+  message: text("message"),
+  fromValue: text("from_value"),
+  toValue: text("to_value"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/* ------------------------------------------------------------------ */
+/* Reviews                                                             */
+/* ------------------------------------------------------------------ */
+export const reviews = pgTable("reviews", {
+  id: serial("id").primaryKey(),
+  productId: integer("product_id").references(() => products.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  rating: smallint("rating").notNull(),
+  text: text("text").notNull(),
+  photoUrl: text("photo_url"),
+  status: reviewStatus("status").notNull().default("PENDING"),
+  reply: text("reply"),
+  showOnHome: boolean("show_on_home").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/* ------------------------------------------------------------------ */
+/* Homepage                                                            */
+/* ------------------------------------------------------------------ */
+export const homepageBanners = pgTable("homepage_banners", {
+  id: serial("id").primaryKey(),
+  imageUrl: text("image_url"),
+  link: text("link"),
+  /** optional featured product shown in the hero */
+  productId: integer("product_id").references(() => products.id, { onDelete: "set null" }),
+  bgFrom: varchar("bg_from", { length: 9 }).notNull().default("#FF5A1F"),
+  bgTo: varchar("bg_to", { length: 9 }).notNull().default("#B32200"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  isActive: boolean("is_active").notNull().default(true),
+});
+
+export const bannerTranslations = pgTable("banner_translations", {
+  bannerId: integer("banner_id").notNull().references(() => homepageBanners.id, { onDelete: "cascade" }),
+  locale: locale(),
+  title: text("title").notNull(),
+  subtitle: text("subtitle"),
+  buttonText: text("button_text"),
+}, (t) => [primaryKey({ columns: [t.bannerId, t.locale] })]);
+
+export const homepageSections = pgTable("homepage_sections", {
+  id: serial("id").primaryKey(),
+  type: sectionType("type").notNull(),
+  /** for COLLECTION: products are taken from this category unless picked manually */
+  categoryId: integer("category_id").references(() => categories.id, { onDelete: "set null" }),
+  sortOrder: integer("sort_order").notNull().default(0),
+  isVisible: boolean("is_visible").notNull().default(true),
+});
+
+export const sectionTranslations = pgTable("section_translations", {
+  sectionId: integer("section_id").notNull().references(() => homepageSections.id, { onDelete: "cascade" }),
+  locale: locale(),
+  title: text("title"),
+  subtitle: text("subtitle"),
+  /** ADVANTAGES: [{icon,title,text}] */
+  items: jsonb("items"),
+}, (t) => [primaryKey({ columns: [t.sectionId, t.locale] })]);
+
+export const sectionProducts = pgTable("section_products", {
+  sectionId: integer("section_id").notNull().references(() => homepageSections.id, { onDelete: "cascade" }),
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  sortOrder: integer("sort_order").notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.sectionId, t.productId] })]);
+
+/* ------------------------------------------------------------------ */
+/* Settings & audit                                                    */
+/* ------------------------------------------------------------------ */
+/** Key/value store settings. Translated values are stored as {tg,ru,en}. */
+export const storeSettings = pgTable("store_settings", {
+  key: varchar("key", { length: 64 }).primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const deliverySettings = pgTable("delivery_settings", {
+  id: integer("id").primaryKey().default(1),
+  dushanbeFee: integer("dushanbe_fee").notNull().default(2000),
+  oversizedFromFee: integer("oversized_from_fee").notNull().default(5000),
+  dushanbeEnabled: boolean("dushanbe_enabled").notNull().default(true),
+  regionsEnabled: boolean("regions_enabled").notNull().default(true),
+  pickupEnabled: boolean("pickup_enabled").notNull().default(true),
+  /** {tg,ru,en} */
+  pickupAddress: jsonb("pickup_address").notNull().default({}),
+  pickupHours: jsonb("pickup_hours").notNull().default({}),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const auditLogs = pgTable("audit_logs", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+  action: varchar("action", { length: 64 }).notNull(),
+  entity: varchar("entity", { length: 64 }),
+  entityId: varchar("entity_id", { length: 64 }),
+  data: jsonb("data"),
+  ip: varchar("ip", { length: 64 }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("audit_created_idx").on(t.createdAt)]);
+
+/* ------------------------------------------------------------------ */
+/* Relations                                                           */
+/* ------------------------------------------------------------------ */
+export const usersRelations = relations(users, ({ one, many }) => ({
+  role: one(roles, { fields: [users.roleId], references: [roles.id] }),
+  permissions: many(userPermissions),
+}));
+export const userPermissionsRelations = relations(userPermissions, ({ one }) => ({
+  user: one(users, { fields: [userPermissions.userId], references: [users.id] }),
+  permission: one(permissions, { fields: [userPermissions.permissionId], references: [permissions.id] }),
+}));
+export const categoriesRelations = relations(categories, ({ many }) => ({
+  translations: many(categoryTranslations),
+  products: many(productCategories),
+}));
+export const categoryTranslationsRelations = relations(categoryTranslations, ({ one }) => ({
+  category: one(categories, { fields: [categoryTranslations.categoryId], references: [categories.id] }),
+}));
+export const productsRelations = relations(products, ({ one, many }) => ({
+  brand: one(brands, { fields: [products.brandId], references: [brands.id] }),
+  translations: many(productTranslations),
+  categories: many(productCategories),
+  colors: many(productColors),
+  images: many(productImages),
+  videos: many(productVideos),
+  variants: many(productVariants),
+  attributes: many(productAttributes),
+  reviews: many(reviews),
+}));
+export const productTranslationsRelations = relations(productTranslations, ({ one }) => ({
+  product: one(products, { fields: [productTranslations.productId], references: [products.id] }),
+}));
+export const productCategoriesRelations = relations(productCategories, ({ one }) => ({
+  product: one(products, { fields: [productCategories.productId], references: [products.id] }),
+  category: one(categories, { fields: [productCategories.categoryId], references: [categories.id] }),
+}));
+export const productColorsRelations = relations(productColors, ({ one }) => ({
+  product: one(products, { fields: [productColors.productId], references: [products.id] }),
+}));
+export const productImagesRelations = relations(productImages, ({ one }) => ({
+  product: one(products, { fields: [productImages.productId], references: [products.id] }),
+}));
+export const productVideosRelations = relations(productVideos, ({ one }) => ({
+  product: one(products, { fields: [productVideos.productId], references: [products.id] }),
+}));
+export const productVariantsRelations = relations(productVariants, ({ one, many }) => ({
+  product: one(products, { fields: [productVariants.productId], references: [products.id] }),
+  attributes: many(variantAttributes),
+}));
+export const variantAttributesRelations = relations(variantAttributes, ({ one }) => ({
+  variant: one(productVariants, { fields: [variantAttributes.variantId], references: [productVariants.id] }),
+}));
+export const productAttributesRelations = relations(productAttributes, ({ one }) => ({
+  product: one(products, { fields: [productAttributes.productId], references: [products.id] }),
+}));
+export const reviewsRelations = relations(reviews, ({ one }) => ({
+  product: one(products, { fields: [reviews.productId], references: [products.id] }),
+}));
+export const ordersRelations = relations(orders, ({ one, many }) => ({
+  customer: one(customers, { fields: [orders.customerId], references: [customers.id] }),
+  items: many(orderItems),
+  events: many(orderEvents),
+}));
+export const orderItemsRelations = relations(orderItems, ({ one }) => ({
+  order: one(orders, { fields: [orderItems.orderId], references: [orders.id] }),
+}));
+export const orderEventsRelations = relations(orderEvents, ({ one }) => ({
+  order: one(orders, { fields: [orderEvents.orderId], references: [orders.id] }),
+  user: one(users, { fields: [orderEvents.userId], references: [users.id] }),
+}));
+export const customersRelations = relations(customers, ({ many }) => ({ orders: many(orders) }));
+export const homepageBannersRelations = relations(homepageBanners, ({ one, many }) => ({
+  translations: many(bannerTranslations),
+  product: one(products, { fields: [homepageBanners.productId], references: [products.id] }),
+}));
+export const bannerTranslationsRelations = relations(bannerTranslations, ({ one }) => ({
+  banner: one(homepageBanners, { fields: [bannerTranslations.bannerId], references: [homepageBanners.id] }),
+}));
+export const homepageSectionsRelations = relations(homepageSections, ({ one, many }) => ({
+  translations: many(sectionTranslations),
+  products: many(sectionProducts),
+  category: one(categories, { fields: [homepageSections.categoryId], references: [categories.id] }),
+}));
+export const sectionTranslationsRelations = relations(sectionTranslations, ({ one }) => ({
+  section: one(homepageSections, { fields: [sectionTranslations.sectionId], references: [homepageSections.id] }),
+}));
+export const sectionProductsRelations = relations(sectionProducts, ({ one }) => ({
+  section: one(homepageSections, { fields: [sectionProducts.sectionId], references: [homepageSections.id] }),
+  product: one(products, { fields: [sectionProducts.productId], references: [products.id] }),
+}));

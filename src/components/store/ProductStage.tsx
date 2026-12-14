@@ -1,0 +1,213 @@
+"use client";
+import Image from "next/image";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { ShoppingBag, Check, ChevronLeft, ChevronRight, Truck, Play } from "lucide-react";
+import clsx from "clsx";
+import { cart } from "@/lib/client-store";
+import { formatPrice, discountPercent } from "@/lib/format";
+import { stageColors, textOn } from "@/lib/color";
+import { sortSizes } from "@/lib/sizes";
+import type { Locale } from "@/lib/i18n/config";
+import type { Dict } from "@/lib/i18n";
+import type { ProductPageDTO } from "@/lib/queries";
+import { Flags, FavButton } from "./ProductCard";
+
+type Props = { p: ProductPageDTO; locale: Locale; t: Dict["product"]; tCart: Dict["cart"]; social?: React.ReactNode };
+
+export default function ProductStage({ p, locale, t, tCart }: Props) {
+  const colorAvailable = (colorId: number) => {
+    const vs = p.variants.filter((v) => v.colorId === colorId);
+    return vs.length === 0 ? p.inStock : vs.some((v) => v.inStock);
+  };
+  const initialColor = p.colors.find((c) => colorAvailable(c.id)) ?? p.colors[0];
+  const [colorId, setColorId] = useState<number | null>(initialColor?.id ?? null);
+  const [imgIdx, setImgIdx] = useState(0);
+  const [size, setSize] = useState<string | null>(null);
+  const [added, setAdded] = useState(false);
+  const [hint, setHint] = useState(false);
+
+  const color = p.colors.find((c) => c.id === colorId) ?? null;
+  const images = useMemo(() => {
+    const own = p.images.filter((i) => i.colorId === colorId);
+    const shared = p.images.filter((i) => i.colorId == null);
+    const list = colorId != null ? [...own, ...shared] : p.images;
+    return list.length ? list : p.images;
+  }, [p.images, colorId]);
+  const main = images[Math.min(imgIdx, images.length - 1)];
+
+  const variantsForColor = p.variants.filter((v) => colorId == null || v.colorId == null || v.colorId === colorId);
+  const sizes = sortSizes(p.variants.filter((v) => v.size).map((v) => v.size!));
+  const hasSizes = sizes.length > 0;
+  const sizeAvailable = (s: string) => variantsForColor.some((v) => v.size === s && v.inStock);
+  const variant = hasSizes
+    ? variantsForColor.find((v) => v.size === size) ?? null
+    : variantsForColor.find((v) => colorId == null || v.colorId === colorId) ?? null;
+  const available = p.inStock && (colorId == null || colorAvailable(colorId)) && (hasSizes ? (size ? sizeAvailable(size) : variantsForColor.some((v) => v.size && v.inStock)) : variant ? variant.inStock : true);
+
+  const [from, to] = stageColors(color?.hex, color?.bgFrom, color?.bgTo);
+  const tone = textOn(from);
+  const light = tone === "light";
+  const pct = discountPercent(p.price, p.oldPrice);
+
+  const nextColor = p.colors.length > 1 ? p.colors[(p.colors.findIndex((c) => c.id === colorId) + 1) % p.colors.length] : null;
+  const nextColorImg = nextColor ? p.images.find((i) => i.colorId === nextColor.id) ?? null : null;
+
+  const pickColor = (id: number) => { setColorId(id); setImgIdx(0); if (size && !p.variants.some((v) => (v.colorId == null || v.colorId === id) && v.size === size && v.inStock)) setSize(null); };
+
+  const addToCart = () => {
+    if (hasSizes && !size) { setHint(true); setTimeout(() => setHint(false), 2200); return; }
+    if (!available) return;
+    cart.add({ productId: p.id, variantId: variant?.id ?? null, colorId });
+    setAdded(true); setTimeout(() => setAdded(false), 1800);
+  };
+
+  const sizePicker = hasSizes && (
+    <div>
+      <p className={clsx("mb-2 text-sm font-semibold", hint && "animate-pulse")}>{hint ? t.selectVariantFirst : t.chooseSize}</p>
+      <div className="flex flex-wrap gap-2 lg:justify-end">
+        {sizes.map((s) => {
+          const ok = sizeAvailable(s);
+          return (
+            <button key={s} disabled={!ok} onClick={() => setSize(s)} title={ok ? s : t.sizeUnavailable}
+              className={clsx("grid h-12 min-w-12 place-items-center rounded-full px-3 text-sm font-bold transition",
+                size === s ? "bg-white text-ink shadow-lg scale-105" : ok ? (light ? "bg-black/25 text-white hover:bg-black/40" : "bg-black/10 hover:bg-black/20") : "cursor-not-allowed opacity-35 line-through",
+              )}>{s}</button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const colorPicker = p.colors.length > 1 && (
+    <div>
+      <p className="mb-2 text-sm font-semibold">{t.color}: <span className="font-normal opacity-80">{color?.name}</span></p>
+      <div className="flex flex-wrap gap-2 lg:justify-end">
+        {p.colors.map((c) => (
+          <button key={c.id} onClick={() => pickColor(c.id)} aria-label={c.name} title={c.name}
+            className={clsx("relative size-10 rounded-full p-1 transition", c.id === colorId ? "ring-2 ring-white scale-110" : "ring-1 ring-white/30 hover:scale-105", !colorAvailable(c.id) && "opacity-40")}>
+            <span className="block size-full rounded-full shadow-inner" style={{ background: c.hex }} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  const titleBlock = (H: "h1" | "p") => (
+    <>
+      <Flags p={{ ...p.flags, price: p.price, oldPrice: p.oldPrice }} t={t} />
+      {p.brand && <p className="mt-4 text-xs font-bold uppercase tracking-[.25em] opacity-70">{p.brand}</p>}
+      <H className="mt-2 font-display text-3xl font-extrabold leading-[1.05] text-balance md:text-5xl">{p.name}</H>
+    </>
+  );
+
+  const buy = (
+    <div className="flex items-center gap-2">
+      <button onClick={addToCart} disabled={!available}
+        className={clsx("flex h-14 flex-1 items-center justify-center gap-2 rounded-full px-7 text-[15px] font-bold transition active:scale-[.98] lg:flex-none",
+          !available ? "cursor-not-allowed bg-black/20 text-white/70" : added ? "bg-emerald-500 text-white" : "bg-white text-ink shadow-xl hover:shadow-2xl")}>
+        {added ? <><Check className="size-5" /> {t.added}</> : !available ? t.outOfStock : <><ShoppingBag className="size-5" /> {t.addToCart}</>}
+      </button>
+      <FavButton id={p.id} t={t} className="size-14" />
+    </div>
+  );
+
+  return (
+    <section className="mx-auto max-w-[1400px] px-0 sm:px-4 md:px-6">
+      <div
+        className={clsx("stage stage-noise relative overflow-hidden sm:rounded-[var(--radius-panel)] shadow-lift", light ? "text-white" : "text-ink")}
+        style={{ ["--g-from" as string]: from, ["--g-to" as string]: to }}
+      >
+        <div className="relative grid gap-6 px-5 pb-6 pt-6 lg:min-h-[640px] lg:grid-cols-[1fr_1.2fr_0.9fr] lg:gap-4 lg:px-12 lg:pb-10 lg:pt-12">
+          {/* LEFT — info */}
+          <div className="order-3 flex flex-col lg:order-1 lg:pt-6">
+            <div className="hidden lg:block">{titleBlock("p")}</div>
+            {p.description && <p className="line-clamp-5 max-w-md text-[15px] leading-relaxed opacity-85 lg:mt-5">{p.description}</p>}
+            <div className="mt-6 hidden lg:block">{buy}</div>
+            <div className="mt-auto hidden items-center gap-2 pt-8 text-sm lg:flex">
+              <span className={clsx("size-2.5 rounded-full", available ? "bg-emerald-400" : "bg-zinc-400")} />
+              {available ? t.inStock : t.outOfStock}
+              {p.sku && <span className="ml-3 opacity-60">{t.sku}: {p.sku}</span>}
+            </div>
+          </div>
+
+          {/* CENTER — big image */}
+          <div className="relative order-1 lg:order-2">
+            <div className="relative mx-auto aspect-[4/3] w-full max-w-[560px] lg:aspect-square">
+              {main ? (
+                <Image key={`${colorId}-${main.id}`} src={main.url} alt={`${p.name}${color ? " — " + color.name : ""}`} fill priority
+                  sizes="(max-width:1024px) 100vw, 45vw" className="anim-swap object-contain drop-shadow-[0_40px_40px_rgb(0_0_0/0.35)]" />
+              ) : (
+                <div className="grid size-full place-items-center"><Image src="/brand/mark-white.png" alt="" width={120} height={145} className="opacity-30" /></div>
+              )}
+              <div className="pointer-events-none absolute inset-x-[18%] bottom-[2%] h-6 rounded-[50%] bg-black/30 blur-xl" />
+              {images.length > 1 && (
+                <>
+                  <button onClick={() => setImgIdx((i) => (i - 1 + images.length) % images.length)} className="absolute left-0 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/20 text-white backdrop-blur hover:bg-black/35" aria-label="prev"><ChevronLeft className="size-5" /></button>
+                  <button onClick={() => setImgIdx((i) => (i + 1) % images.length)} className="absolute right-0 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/20 text-white backdrop-blur hover:bg-black/35" aria-label="next"><ChevronRight className="size-5" /></button>
+                </>
+              )}
+            </div>
+            {images.length > 1 && (
+              <div className="no-scrollbar mt-3 flex justify-center gap-2 overflow-x-auto p-1">
+                {images.map((im, i) => (
+                  <button key={im.id} onClick={() => setImgIdx(i)} className={clsx("relative size-14 shrink-0 overflow-hidden rounded-2xl bg-white/15 backdrop-blur transition md:size-16", i === imgIdx ? "ring-2 ring-white" : "opacity-70 hover:opacity-100")}>
+                    <Image src={im.url} alt="" fill sizes="64px" className="object-contain p-1.5" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* RIGHT — price & variants */}
+          <div className="order-2 flex flex-col gap-6 lg:order-3 lg:items-end lg:pt-6 lg:text-right">
+            <div className="lg:hidden">{titleBlock("h1")}</div>
+            <div>
+              <p className="font-display text-4xl font-extrabold md:text-5xl">{formatPrice(p.price, locale)}</p>
+              {p.oldPrice && p.oldPrice > p.price && (
+                <p className="mt-1 flex items-center gap-2 font-display text-2xl font-bold opacity-70 lg:justify-end">
+                  <span className="line-through decoration-2">{formatPrice(p.oldPrice, locale)}</span>
+                  <span className="rounded-full bg-white px-2 py-0.5 text-sm text-brand opacity-100">−{pct}%</span>
+                </p>
+              )}
+            </div>
+            {sizePicker}
+            {colorPicker}
+            <div className="lg:hidden">{buy}</div>
+            {p.isOversized && <p className="flex max-w-xs items-start gap-2 text-sm opacity-85"><Truck className="mt-0.5 size-4 shrink-0" />{t.oversizedNote}</p>}
+
+            {/* next color preview — like the reference */}
+            {nextColor && (
+              <button onClick={() => pickColor(nextColor.id)} className="group mt-auto hidden items-center gap-3 self-end lg:flex" aria-label={`${t.nextColor}: ${nextColor.name}`}>
+                <span className="text-right text-xs font-semibold uppercase tracking-widest opacity-70 group-hover:opacity-100">{t.nextColor}<br /><span className="normal-case tracking-normal">{nextColor.name}</span></span>
+                <span className="relative size-28 transition duration-500 group-hover:scale-110 group-hover:-rotate-3">
+                  {nextColorImg ? <Image src={nextColorImg.url} alt="" fill sizes="112px" className="object-contain drop-shadow-xl" /> : <span className="block size-16 rounded-full" style={{ background: nextColor.hex }} />}
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+      {/* mobile sticky buy bar */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 p-3 backdrop-blur lg:hidden">
+        <div className="flex items-center gap-3">
+          <div className="min-w-0">
+            <p className="font-display text-lg font-extrabold leading-none">{formatPrice(p.price, locale)}</p>
+            <p className="truncate text-xs text-muted">{[color?.name, size].filter(Boolean).join(" · ") || p.name}</p>
+          </div>
+          <button onClick={addToCart} disabled={!available} className={clsx("ml-auto flex h-12 items-center gap-2 rounded-full px-6 text-sm font-bold", !available ? "bg-zinc-200 text-muted" : added ? "bg-emerald-500 text-white" : "bg-brand text-white")}>
+            {added ? <Check className="size-4" /> : <ShoppingBag className="size-4" />} {added ? t.added : available ? t.addToCart : t.outOfStock}
+          </button>
+          {added && <Link href={`/${locale}/cart`} className="text-sm font-semibold text-brand">{tCart.title}</Link>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function VideoBlock({ url }: { url: string }) {
+  const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([\w-]{11})/);
+  if (yt) return <iframe className="aspect-video w-full rounded-3xl" src={`https://www.youtube-nocookie.com/embed/${yt[1]}`} allowFullScreen loading="lazy" title="video" />;
+  return <video src={url} controls playsInline preload="metadata" className="aspect-video w-full rounded-3xl bg-black" />;
+}
+export { Play };

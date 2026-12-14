@@ -1,0 +1,338 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { z } from "zod";
+import { db, schema as s } from "@/db";
+import { requireAction, audit, hashPassword } from "@/lib/auth";
+import { slugify } from "@/lib/format";
+import { PERMISSIONS, DEFAULT_STAFF_PERMISSIONS } from "@/lib/permissions";
+
+type R = { ok: boolean; error?: string };
+const L3 = z.object({ tg: z.string().trim().max(20000), ru: z.string().trim().max(20000), en: z.string().trim().max(20000) });
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+const fail = (e: unknown): R => ({ ok: false, error: e instanceof z.ZodError ? e.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") : (e as Error).message === "FORBIDDEN" ? "Недостаточно прав" : (e as Error).message });
+const refresh = () => revalidatePath("/", "layout");
+
+/* ============================== Categories ============================== */
+const CategoryIn = z.object({
+  id: z.number().int().positive().optional(), slug: z.string().trim().max(120).default(""), icon: z.string().max(40), color: hex,
+  imageUrl: z.string().max(1000).nullable(), isActive: z.boolean(), name: L3, description: L3,
+});
+export async function saveCategory(input: z.input<typeof CategoryIn>): Promise<R> {
+  try {
+    const u = await requireAction("categories.manage");
+    const c = CategoryIn.parse(input);
+    if (!c.name.tg || !c.name.ru || !c.name.en) return { ok: false, error: "Название нужно на трёх языках" };
+    const slug = slugify(c.slug || c.name.en);
+    const clash = await db.query.categories.findFirst({ where: eq(s.categories.slug, slug) });
+    if (clash && clash.id !== c.id) return { ok: false, error: `Адрес «${slug}» уже занят` };
+    await db.transaction(async (tx) => {
+      let id = c.id;
+      if (id) await tx.update(s.categories).set({ slug, icon: c.icon, color: c.color, imageUrl: c.imageUrl, isActive: c.isActive }).where(eq(s.categories.id, id));
+      else {
+        const [{ m }] = await tx.select({ m: sql<number>`coalesce(max(sort_order), 0)::int` }).from(s.categories);
+        [{ id }] = await tx.insert(s.categories).values({ slug, icon: c.icon, color: c.color, imageUrl: c.imageUrl, isActive: c.isActive, sortOrder: m + 1 }).returning({ id: s.categories.id });
+      }
+      await tx.delete(s.categoryTranslations).where(eq(s.categoryTranslations.categoryId, id!));
+      await tx.insert(s.categoryTranslations).values((["tg", "ru", "en"] as const).map((l) => ({ categoryId: id!, locale: l, name: c.name[l], description: c.description[l] || null })));
+    });
+    await audit(u.id, c.id ? "category.update" : "category.create", "category", c.id, { name: c.name.ru });
+    refresh(); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+export async function moveCategory(id: number, dir: -1 | 1): Promise<R> {
+  try {
+    await requireAction("categories.manage");
+    const all = await db.select({ id: s.categories.id }).from(s.categories).orderBy(s.categories.sortOrder, s.categories.id);
+    const i = all.findIndex((c) => c.id === id); const j = i + dir;
+    if (i < 0 || j < 0 || j >= all.length) return { ok: true };
+    [all[i], all[j]] = [all[j], all[i]];
+    await db.transaction(async (tx) => { for (const [k, c] of all.entries()) await tx.update(s.categories).set({ sortOrder: k }).where(eq(s.categories.id, c.id)); });
+    refresh(); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+export async function deleteCategory(id: number): Promise<R> {
+  try {
+    const u = await requireAction("owner");
+    const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(s.productCategories).where(eq(s.productCategories.categoryId, id));
+    if (n > 0) return { ok: false, error: `В категории ${n} товаров. Сначала перенесите их или скройте категорию.` };
+    await db.delete(s.categories).where(eq(s.categories.id, id));
+    await audit(u.id, "category.delete", "category", id); refresh(); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/* ============================== Brands ============================== */
+export async function saveBrand(input: { id?: number; name: string }): Promise<R> {
+  try {
+    const u = await requireAction("categories.manage");
+    const b = z.object({ id: z.number().int().positive().optional(), name: z.string().trim().min(1).max(80) }).parse(input);
+    const slug = slugify(b.name);
+    const clash = await db.query.brands.findFirst({ where: eq(s.brands.slug, slug) });
+    if (clash && clash.id !== b.id) return { ok: false, error: "Такой бренд уже есть" };
+    if (b.id) await db.update(s.brands).set({ name: b.name, slug }).where(eq(s.brands.id, b.id));
+    else await db.insert(s.brands).values({ name: b.name, slug });
+    await audit(u.id, "brand.save", "brand", b.id, { name: b.name }); refresh(); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+export async function deleteBrand(id: number): Promise<R> {
+  try {
+    const u = await requireAction("owner");
+    await db.delete(s.brands).where(eq(s.brands.id, id));
+    await audit(u.id, "brand.delete", "brand", id); refresh(); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/* ============================== Orders ============================== */
+const STATUSES = ["NEW", "CONFIRMED", "PREPARING", "SHIPPED", "DELIVERED", "CANCELLED"] as const;
+export async function setOrderStatus(id: number, status: (typeof STATUSES)[number]): Promise<R> {
+  try {
+    const u = await requireAction("orders.manage");
+    const st = z.enum(STATUSES).parse(status);
+    const o = await db.query.orders.findFirst({ where: eq(s.orders.id, id) });
+    if (!o) return { ok: false, error: "Заказ не найден" };
+    if (o.status === st) return { ok: true };
+    if (["CONFIRMED", "PREPARING", "SHIPPED", "DELIVERED"].includes(st) && o.deliveryFeeStatus === "PENDING" && o.deliveryMethod !== "PICKUP" && st !== "CONFIRMED") {
+      return { ok: false, error: "Сначала укажите стоимость доставки" };
+    }
+    await db.transaction(async (tx) => {
+      await tx.update(s.orders).set({ status: st, updatedAt: new Date() }).where(eq(s.orders.id, id));
+      await tx.insert(s.orderEvents).values({ orderId: id, userId: u.id, type: "STATUS", fromValue: o.status, toValue: st });
+    });
+    await audit(u.id, "order.status", "order", id, { from: o.status, to: st });
+    revalidatePath(`/admin/orders/${id}`); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+export async function setDeliveryFee(id: number, fee: number): Promise<R> {
+  try {
+    const u = await requireAction("orders.manage");
+    const f = z.number().int().min(0).max(100_000_000).parse(fee);
+    const o = await db.query.orders.findFirst({ where: eq(s.orders.id, id) });
+    if (!o) return { ok: false, error: "Заказ не найден" };
+    await db.transaction(async (tx) => {
+      await tx.update(s.orders).set({ deliveryFee: f, deliveryFeeStatus: "FIXED", updatedAt: new Date() }).where(eq(s.orders.id, id));
+      await tx.insert(s.orderEvents).values({ orderId: id, userId: u.id, type: "FEE", fromValue: o.deliveryFeeStatus === "PENDING" ? "Уточняется" : String((o.deliveryFee ?? 0) / 100), toValue: String(f / 100) });
+    });
+    await audit(u.id, "order.fee", "order", id, { fee: f });
+    revalidatePath(`/admin/orders/${id}`); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+export async function addOrderNote(id: number, text: string): Promise<R> {
+  try {
+    const u = await requireAction("orders.manage");
+    const t = z.string().trim().min(1).max(2000).parse(text);
+    await db.insert(s.orderEvents).values({ orderId: id, userId: u.id, type: "NOTE", message: t });
+    revalidatePath(`/admin/orders/${id}`); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/* ============================== Reviews ============================== */
+export async function moderateReview(id: number, action: "publish" | "hide" | "delete" | "home" | "unhome"): Promise<R> {
+  try {
+    const u = await requireAction("reviews.manage");
+    if (action === "delete") await db.delete(s.reviews).where(eq(s.reviews.id, id));
+    else if (action === "home" || action === "unhome") await db.update(s.reviews).set({ showOnHome: action === "home" }).where(eq(s.reviews.id, id));
+    else await db.update(s.reviews).set({ status: action === "publish" ? "PUBLISHED" : "HIDDEN" }).where(eq(s.reviews.id, id));
+    await audit(u.id, `review.${action}`, "review", id); refresh(); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+export async function replyReview(id: number, reply: string): Promise<R> {
+  try {
+    const u = await requireAction("reviews.manage");
+    const r = z.string().trim().max(2000).parse(reply);
+    await db.update(s.reviews).set({ reply: r || null }).where(eq(s.reviews.id, id));
+    await audit(u.id, "review.reply", "review", id); refresh(); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/* ============================== Delivery ============================== */
+const DeliveryIn = z.object({
+  dushanbeFee: z.number().int().min(0), oversizedFromFee: z.number().int().min(0),
+  dushanbeEnabled: z.boolean(), regionsEnabled: z.boolean(), pickupEnabled: z.boolean(), pickupAddress: L3, pickupHours: L3,
+});
+export async function saveDelivery(input: z.input<typeof DeliveryIn>): Promise<R> {
+  try {
+    const u = await requireAction("delivery.manage");
+    const d = DeliveryIn.parse(input);
+    if (!d.dushanbeEnabled && !d.regionsEnabled && !d.pickupEnabled) return { ok: false, error: "Должен быть включён хотя бы один способ получения" };
+    await db.update(s.deliverySettings).set({ ...d, updatedAt: new Date() }).where(eq(s.deliverySettings.id, 1));
+    await audit(u.id, "delivery.update", "delivery", 1, d); refresh(); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/* ============================== Store settings (owner) ============================== */
+const SettingsIn = z.object({
+  storeName: z.string().trim().max(80), phone: z.string().trim().max(40), phone2: z.string().trim().max(40), email: z.string().trim().max(120),
+  workingHours: L3, address: L3, about: L3, deliveryInfo: L3, privacy: L3, terms: L3, seoTitle: L3, seoDescription: L3,
+  socials: z.object({ instagram: z.string().trim().max(200), telegram: z.string().trim().max(200), whatsapp: z.string().trim().max(200), facebook: z.string().trim().max(200), tiktok: z.string().trim().max(200) }),
+});
+export async function saveSettings(input: z.input<typeof SettingsIn>): Promise<R> {
+  try {
+    const u = await requireAction("owner");
+    const d = SettingsIn.parse(input);
+    for (const [k, v] of Object.entries(d.socials)) if (v && /^javascript:/i.test(v)) return { ok: false, error: `Недопустимая ссылка: ${k}` };
+    await db.transaction(async (tx) => {
+      for (const [key, value] of Object.entries(d)) {
+        await tx.insert(s.storeSettings).values({ key, value: value as object }).onConflictDoUpdate({ target: s.storeSettings.key, set: { value: value as object, updatedAt: new Date() } });
+      }
+    });
+    await audit(u.id, "settings.update", "settings"); refresh(); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/* ============================== Homepage ============================== */
+export async function saveSection(input: { id: number; isVisible: boolean; categoryId: number | null; t: Record<"tg" | "ru" | "en", { title: string; subtitle: string; items?: { icon: string; title: string; text: string }[] }>; productIds: number[] }): Promise<R> {
+  try {
+    const u = await requireAction("homepage.manage");
+    const d = z.object({
+      id: z.number().int().positive(), isVisible: z.boolean(), categoryId: z.number().int().positive().nullable(),
+      t: z.record(z.enum(["tg", "ru", "en"]), z.object({ title: z.string().trim().max(200), subtitle: z.string().trim().max(400), items: z.array(z.object({ icon: z.string().max(30), title: z.string().trim().max(80), text: z.string().trim().max(200) })).max(8).optional() })),
+      productIds: z.array(z.number().int().positive()).max(24),
+    }).parse(input);
+    await db.transaction(async (tx) => {
+      await tx.update(s.homepageSections).set({ isVisible: d.isVisible, categoryId: d.categoryId }).where(eq(s.homepageSections.id, d.id));
+      await tx.delete(s.sectionTranslations).where(eq(s.sectionTranslations.sectionId, d.id));
+      await tx.insert(s.sectionTranslations).values((["tg", "ru", "en"] as const).map((l) => ({ sectionId: d.id, locale: l, title: d.t[l]?.title || null, subtitle: d.t[l]?.subtitle || null, items: d.t[l]?.items ?? null })));
+      await tx.delete(s.sectionProducts).where(eq(s.sectionProducts.sectionId, d.id));
+      if (d.productIds.length) await tx.insert(s.sectionProducts).values(d.productIds.map((p, i) => ({ sectionId: d.id, productId: p, sortOrder: i })));
+    });
+    await audit(u.id, "homepage.section", "section", d.id); refresh(); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+export async function moveSection(id: number, dir: -1 | 1): Promise<R> {
+  try {
+    await requireAction("homepage.manage");
+    const all = await db.select({ id: s.homepageSections.id }).from(s.homepageSections).orderBy(s.homepageSections.sortOrder, s.homepageSections.id);
+    const i = all.findIndex((c) => c.id === id); const j = i + dir;
+    if (i < 0 || j < 0 || j >= all.length) return { ok: true };
+    [all[i], all[j]] = [all[j], all[i]];
+    await db.transaction(async (tx) => { for (const [k, c] of all.entries()) await tx.update(s.homepageSections).set({ sortOrder: k }).where(eq(s.homepageSections.id, c.id)); });
+    refresh(); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+export async function addCollection(categoryId: number): Promise<R> {
+  try {
+    const u = await requireAction("homepage.manage");
+    const [{ m }] = await db.select({ m: sql<number>`coalesce(max(sort_order), 0)::int` }).from(s.homepageSections);
+    const [sec] = await db.insert(s.homepageSections).values({ type: "COLLECTION", categoryId, sortOrder: m + 1 }).returning();
+    await audit(u.id, "homepage.add", "section", sec.id); refresh(); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+export async function deleteSection(id: number): Promise<R> {
+  try {
+    const u = await requireAction("homepage.manage");
+    const sec = await db.query.homepageSections.findFirst({ where: eq(s.homepageSections.id, id) });
+    if (sec?.type !== "COLLECTION") return { ok: false, error: "Удалять можно только подборки. Остальные блоки можно скрыть." };
+    await db.delete(s.homepageSections).where(eq(s.homepageSections.id, id));
+    await audit(u.id, "homepage.delete", "section", id); refresh(); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+const BannerIn = z.object({
+  id: z.number().int().positive().optional(), imageUrl: z.string().max(1000).nullable(), link: z.string().trim().max(500).nullable(),
+  productId: z.number().int().positive().nullable(), bgFrom: hex, bgTo: hex, isActive: z.boolean(),
+  t: z.record(z.enum(["tg", "ru", "en"]), z.object({ title: z.string().trim().max(160), subtitle: z.string().trim().max(400), buttonText: z.string().trim().max(40) })),
+});
+export async function saveBanner(input: z.input<typeof BannerIn>): Promise<R> {
+  try {
+    const u = await requireAction("homepage.manage");
+    const b = BannerIn.parse(input);
+    if (!b.t.ru?.title || !b.t.tg?.title || !b.t.en?.title) return { ok: false, error: "Заголовок нужен на трёх языках" };
+    if (b.link && !/^(\/|https:\/\/)/.test(b.link)) return { ok: false, error: "Ссылка должна начинаться с / или https://" };
+    await db.transaction(async (tx) => {
+      let id = b.id;
+      const vals = { imageUrl: b.imageUrl, link: b.link || null, productId: b.productId, bgFrom: b.bgFrom, bgTo: b.bgTo, isActive: b.isActive };
+      if (id) await tx.update(s.homepageBanners).set(vals).where(eq(s.homepageBanners.id, id));
+      else {
+        const [{ m }] = await tx.select({ m: sql<number>`coalesce(max(sort_order), -1)::int` }).from(s.homepageBanners);
+        [{ id }] = await tx.insert(s.homepageBanners).values({ ...vals, sortOrder: m + 1 }).returning({ id: s.homepageBanners.id });
+      }
+      await tx.delete(s.bannerTranslations).where(eq(s.bannerTranslations.bannerId, id!));
+      await tx.insert(s.bannerTranslations).values((["tg", "ru", "en"] as const).map((l) => ({ bannerId: id!, locale: l, title: b.t[l]!.title, subtitle: b.t[l]!.subtitle || null, buttonText: b.t[l]!.buttonText || null })));
+    });
+    await audit(u.id, "banner.save", "banner", b.id); refresh(); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+export async function moveBanner(id: number, dir: -1 | 1): Promise<R> {
+  try {
+    await requireAction("homepage.manage");
+    const all = await db.select({ id: s.homepageBanners.id }).from(s.homepageBanners).orderBy(s.homepageBanners.sortOrder, s.homepageBanners.id);
+    const i = all.findIndex((c) => c.id === id); const j = i + dir;
+    if (i < 0 || j < 0 || j >= all.length) return { ok: true };
+    [all[i], all[j]] = [all[j], all[i]];
+    await db.transaction(async (tx) => { for (const [k, c] of all.entries()) await tx.update(s.homepageBanners).set({ sortOrder: k }).where(eq(s.homepageBanners.id, c.id)); });
+    refresh(); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+export async function deleteBanner(id: number): Promise<R> {
+  try {
+    const u = await requireAction("homepage.manage");
+    await db.delete(s.homepageBanners).where(eq(s.homepageBanners.id, id));
+    await audit(u.id, "banner.delete", "banner", id); refresh(); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/** Product picker search for homepage blocks / banners */
+export async function findProducts(q: string) {
+  await requireAction("homepage.manage");
+  const like = `%${q.slice(0, 60)}%`;
+  return db.select({ id: s.products.id, name: s.productTranslations.name, price: s.products.price, image: sql<string | null>`(select url from ${s.productImages} i where i.product_id = ${s.products.id} order by i.sort_order limit 1)` })
+    .from(s.products).innerJoin(s.productTranslations, and(eq(s.productTranslations.productId, s.products.id), eq(s.productTranslations.locale, "ru")))
+    .where(and(eq(s.products.status, "PUBLISHED"), sql`(${s.productTranslations.name} ilike ${like} or ${s.products.sku} ilike ${like})`)).limit(12);
+}
+
+/* ============================== Users & permissions (owner only) ============================== */
+export async function createStaff(input: { email: string; name: string; password: string }): Promise<R> {
+  try {
+    const u = await requireAction("owner");
+    const d = z.object({ email: z.string().trim().toLowerCase().email().max(191), name: z.string().trim().min(2).max(80), password: z.string().min(10).max(200) }).parse(input);
+    if (await db.query.users.findFirst({ where: eq(s.users.email, d.email) })) return { ok: false, error: "Пользователь с таким email уже есть" };
+    const staff = await db.query.roles.findFirst({ where: eq(s.roles.key, "STAFF") });
+    const [nu] = await db.insert(s.users).values({ email: d.email, name: d.name, passwordHash: await hashPassword(d.password), roleId: staff!.id }).returning();
+    const perms = await db.select().from(s.permissions).where(inArray(s.permissions.key, DEFAULT_STAFF_PERMISSIONS));
+    if (perms.length) await db.insert(s.userPermissions).values(perms.map((p) => ({ userId: nu.id, permissionId: p.id })));
+    await audit(u.id, "user.create", "user", nu.id, { email: d.email }); revalidatePath("/admin/users"); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+export async function setPermission(userId: number, key: string, on: boolean): Promise<R> {
+  try {
+    const u = await requireAction("owner");
+    if (!PERMISSIONS.some((p) => p.key === key)) return { ok: false, error: "Неизвестное право" };
+    const target = await db.query.users.findFirst({ where: eq(s.users.id, userId), with: { role: true } });
+    if (!target || target.role.key === "OWNER") return { ok: false, error: "Права владельца не настраиваются" };
+    const perm = await db.query.permissions.findFirst({ where: eq(s.permissions.key, key) });
+    if (on) await db.insert(s.userPermissions).values({ userId, permissionId: perm!.id }).onConflictDoNothing();
+    else await db.delete(s.userPermissions).where(and(eq(s.userPermissions.userId, userId), eq(s.userPermissions.permissionId, perm!.id)));
+    await audit(u.id, on ? "perm.grant" : "perm.revoke", "user", userId, { key }); revalidatePath("/admin/users"); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+export async function setUserActive(userId: number, active: boolean): Promise<R> {
+  try {
+    const u = await requireAction("owner");
+    if (userId === u.id) return { ok: false, error: "Нельзя отключить себя" };
+    const target = await db.query.users.findFirst({ where: eq(s.users.id, userId), with: { role: true } });
+    if (!target || target.role.key === "OWNER") return { ok: false, error: "Нельзя отключить владельца" };
+    await db.update(s.users).set({ isActive: active }).where(eq(s.users.id, userId));
+    if (!active) await db.delete(s.sessions).where(eq(s.sessions.userId, userId));
+    await audit(u.id, active ? "user.enable" : "user.disable", "user", userId); revalidatePath("/admin/users"); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+export async function resetStaffPassword(userId: number, password: string): Promise<R> {
+  try {
+    const u = await requireAction("owner");
+    const pw = z.string().min(10).max(200).parse(password);
+    const target = await db.query.users.findFirst({ where: eq(s.users.id, userId), with: { role: true } });
+    if (!target || (target.role.key === "OWNER" && target.id !== u.id)) return { ok: false, error: "Недопустимо" };
+    await db.update(s.users).set({ passwordHash: await hashPassword(pw) }).where(eq(s.users.id, userId));
+    await db.delete(s.sessions).where(eq(s.sessions.userId, userId));
+    await audit(u.id, "user.password_reset", "user", userId); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+export async function deleteStaff(userId: number): Promise<R> {
+  try {
+    const u = await requireAction("owner");
+    const target = await db.query.users.findFirst({ where: eq(s.users.id, userId), with: { role: true } });
+    if (!target || target.role.key === "OWNER") return { ok: false, error: "Нельзя удалить владельца" };
+    await db.delete(s.users).where(eq(s.users.id, userId));
+    await audit(u.id, "user.delete", "user", userId, { email: target.email }); revalidatePath("/admin/users"); return { ok: true };
+  } catch (e) { return fail(e); }
+}

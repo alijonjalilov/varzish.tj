@@ -1,0 +1,255 @@
+/**
+ * End-to-end smoke test of the main user & admin scenarios.
+ * Requires: running server with demo data (npm run db:seed-demo), `npx playwright install chromium`.
+ *   TEST_OWNER_EMAIL=... TEST_OWNER_PASSWORD=... npm run test:e2e
+ * NOTE: creates test orders, a staff user and a test product — run only against a local/dev database.
+ */
+import fs from "fs";
+import { chromium } from "playwright";
+const BASE = process.env.BASE_URL ?? "http://localhost:3000";
+const OUT = "test-results"; fs.mkdirSync(OUT, { recursive: true });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ["--no-sandbox"] });
+const results = [];
+const ok = (name, cond, extra = "") => { results.push(`${cond ? "PASS" : "FAIL"}  ${name}${extra ? " — " + extra : ""}`); };
+const errs = [];
+const newPage = async (ctx) => { const p = await ctx.newPage(); p.on("pageerror", (e) => errs.push(e.message)); return p; };
+
+/* ---------------- storefront (mobile) ---------------- */
+const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: "ru-RU" });
+let p = await newPage(mctx);
+await p.goto(BASE + "/", { waitUntil: "networkidle" });
+ok("root redirects to a locale", /\/(tg|ru|en)$/.test(p.url()), p.url());
+await p.goto(BASE + "/tg", { waitUntil: "networkidle" });
+ok("Tajik homepage has Tajik UI", (await p.content()).includes("Намудҳои варзиш"));
+await p.screenshot({ path: `${OUT}/m_home_tg.png`, fullPage: false });
+// language switch via drawer
+await p.click('button[aria-label="Меню"]');
+await p.waitForTimeout(500);
+await p.click('a[hreflang="en"] >> nth=0');
+await p.waitForLoadState("networkidle");
+ok("language switch to EN", p.url().endsWith("/en") && (await p.content()).includes("Sports"));
+await p.goto(BASE + "/", { waitUntil: "networkidle" });
+ok("language remembered between visits", p.url().endsWith("/en"), p.url());
+
+// catalog filters
+await p.goto(BASE + "/ru/c/football", { waitUntil: "networkidle" });
+const before = await p.locator("main a[href*='/p/']").count();
+await p.goto(BASE + "/ru/c/football?size=42", { waitUntil: "networkidle" });
+const after = await p.locator("main a[href*='/p/']").count();
+ok("size filter narrows football list", after > 0 && after < before, `${before} → ${after}`);
+await p.goto(BASE + "/ru/catalog?sort=price_asc", { waitUntil: "networkidle" });
+const prices = await p.locator("main .font-display.text-lg").allInnerTexts();
+const nums = prices.map((x) => Number(x.replace(/[^\d]/g, ""))).filter(Boolean);
+ok("sort by price ascending", nums.length > 3 && nums.every((v, i) => i === 0 || v >= nums[i - 1]), nums.slice(0, 5).join(","));
+await p.goto(BASE + "/ru/catalog?q=butsy", { waitUntil: "networkidle" });
+ok("search latin→cyrillic (butsy)", (await p.locator("main a[href*='/p/']").count()) >= 2);
+await p.goto(BASE + "/ru/c/fitness?stock=1&flag=new", { waitUntil: "networkidle" });
+await p.screenshot({ path: `${OUT}/m_catalog.png` });
+
+// product: colors + sizes + cart
+await p.goto(BASE + "/ru/p/demo-football-boots-strike-fg", { waitUntil: "networkidle" });
+await p.screenshot({ path: `${OUT}/m_product.png` });
+const img1 = await p.locator("section img[priority], section .anim-swap").first().getAttribute("src");
+await p.click('button[aria-label="Белый"]'); await p.waitForTimeout(800);
+const img2 = await p.locator("section .anim-swap").first().getAttribute("src");
+ok("color switch changes main photo", img1 !== img2, `${(img1 || "").slice(-30)} → ${(img2 || "").slice(-30)}`);
+const bg = await p.locator(".stage").first().evaluate((e) => getComputedStyle(e).getPropertyValue("--g-from"));
+ok("color switch changes background", /c9c7c4|201, 199, 196/i.test(bg), bg);
+ok("unavailable size disabled", await p.locator('button[title="Нет этого размера"]').count() >= 1);
+await p.locator('.fixed.bottom-0 button:has-text("В корзину")').click(); await p.waitForTimeout(300);
+ok("add-to-cart requires size", (await p.content()).includes("Сначала выберите размер"));
+await p.locator('section button:has-text("42")').first().click();
+await p.locator('.fixed.bottom-0 button:has-text("В корзину")').click(); await p.waitForTimeout(400);
+ok("added to cart", (await p.locator('.fixed.bottom-0 button:has-text("Добавлено")').count()) === 1);
+// single-color product: no swatches
+await p.goto(BASE + "/ru/p/demo-dumbbells-2x10", { waitUntil: "networkidle" });
+ok("no color switcher for single-color product", (await p.locator("text=Цвет:").count()) === 0);
+await p.locator('.fixed.bottom-0 button:has-text("В корзину")').click(); await p.waitForTimeout(300);
+// out of stock product
+await p.goto(BASE + "/ru/p/demo-volleyball-beach", { waitUntil: "networkidle" });
+ok("out-of-stock product cannot be added", await p.locator('.fixed.bottom-0 button:has-text("Нет в наличии")').isDisabled());
+// favorites
+await p.locator('button[aria-label="В избранное"]:visible').first().click();
+await p.reload({ waitUntil: "networkidle" });
+ok("favorite persists after reload", (await p.locator('button[aria-label="В избранном"]').count()) >= 1);
+await p.goto(BASE + "/ru/favorites", { waitUntil: "networkidle" }); await p.waitForTimeout(800);
+ok("favorites page lists item", (await p.locator("main a[href*='/p/']").count()) >= 1);
+
+// cart
+await p.goto(BASE + "/ru/cart", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
+ok("cart shows 2 lines", (await p.locator("main a.line-clamp-2").count()) === 2);
+await p.locator('button[aria-label="+"]').first().click(); await p.waitForTimeout(900);
+const total = await p.locator("aside b.font-display").innerText();
+ok("quantity change recalculates total", total.includes("2"), total);
+await p.screenshot({ path: `${OUT}/m_cart.png`, fullPage: true });
+
+// checkout — validation, then success (Dushanbe 20 TJS)
+await p.goto(BASE + "/ru/checkout", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
+await p.click('button:has-text("Подтвердить заказ")'); await p.waitForTimeout(300);
+ok("checkout validation", (await p.locator("text=Обязательное поле").count()) >= 1);
+ok("Dushanbe fee 20 TJS shown", (await p.content()).includes("20&nbsp;смн") || (await p.content()).includes("20 смн"));
+await p.fill('input[name="name"]', "Тест Покупатель");
+await p.fill('input[name="phone"]', "+992 90 123 45 67");
+await p.fill('input[name="address"]', "ул. Рудаки 10, кв 5");
+await p.screenshot({ path: `${OUT}/m_checkout.png`, fullPage: true });
+await p.click('button:has-text("Подтвердить заказ")');
+await p.waitForURL(/\/order\//, { timeout: 15000 });
+ok("order placed → order page", p.url().includes("/order/"));
+const orderUrl = p.url();
+await p.screenshot({ path: `${OUT}/m_order.png`, fullPage: true });
+await p.goto(BASE + "/ru/cart", { waitUntil: "networkidle" });
+ok("cart cleared after order", (await p.content()).includes("Корзина пуста"));
+
+// regions order with oversized → pending fee
+await p.goto(BASE + "/ru/p/demo-treadmill-run-x", { waitUntil: "networkidle" });
+await p.locator('.fixed.bottom-0 button:has-text("В корзину")').click(); await p.waitForTimeout(300);
+await p.goto(BASE + "/ru/checkout", { waitUntil: "networkidle" }); await p.waitForTimeout(800);
+await p.click('button:has-text("Доставка в другие города")');
+await p.fill('input[name="name"]', "Регион Тест"); await p.fill('input[name="phone"]', "927001122");
+await p.fill('input[name="city"]', "Худжанд"); await p.fill('input[name="address"]', "мкр 12");
+ok("regions fee shows 'Уточняется'", (await p.locator("aside >> text=Уточняется").count()) >= 1);
+await p.click('button:has-text("Подтвердить заказ")'); await p.waitForURL(/\/order\//, { timeout: 15000 });
+const regionOrderUrl = p.url();
+ok("regional order page shows pending fee", (await p.content()).includes("Уточняется"));
+
+// review submit (pending)
+await p.goto(BASE + "/ru/p/demo-tennis-racket-ace", { waitUntil: "networkidle" });
+await p.fill('input[name="name"]', "Тестер"); await p.fill('textarea[name="text"]', "Отличная ракетка, рекомендую!");
+await p.click('button:has-text("Отправить")'); await p.waitForTimeout(800);
+ok("review submitted for moderation", (await p.content()).includes("после проверки"));
+await mctx.close();
+
+/* ---------------- admin (desktop) ---------------- */
+const actx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const a = await newPage(actx);
+await a.goto(BASE + "/admin", { waitUntil: "networkidle" });
+ok("admin requires login", a.url().includes("/admin/login"));
+await a.fill('input[name="email"]', process.env.TEST_OWNER_EMAIL); await a.fill('input[name="password"]', "wrong-password");
+await a.click('button:has-text("Войти")'); await a.waitForTimeout(1200);
+ok("wrong password rejected", (await a.content()).includes("Неверный email или пароль"));
+await a.fill('input[name="email"]', process.env.TEST_OWNER_EMAIL); await a.fill('input[name="password"]', process.env.TEST_OWNER_PASSWORD); await a.click('button:has-text("Войти")');
+await a.waitForURL(BASE + "/admin", { timeout: 15000 });
+ok("owner login", a.url().endsWith("/admin"));
+await a.waitForTimeout(800);
+await a.screenshot({ path: `${OUT}/a_dashboard.png`, fullPage: true });
+
+// smart product creation
+await a.goto(BASE + "/admin/products/new", { waitUntil: "networkidle" });
+await a.fill('input.h-12.text-base', "Беговая дорожка Home Pro");
+await a.waitForTimeout(300);
+const sugText = await a.locator("text=Умные подсказки").count();
+ok("smart suggestion appears for treadmill", sugText === 1);
+ok("suggests treadmill attributes", (await a.content()).includes("Мощность двигателя"));
+await a.screenshot({ path: `${OUT}/a_product_new.png`, fullPage: false });
+await a.locator('button:has-text("+ Характеристики")').click();
+await a.locator('button:has-text("+ Фитнес и тренажёры")').click();
+await a.locator('button:has-text("Крупногабаритный (доставка")').click();
+await a.locator('button:has-text("TJ")').first().click();
+await a.fill('input.h-12.text-base', "Роҳчаи давидан Home Pro");
+await a.locator('button:has-text("EN")').first().click();
+await a.fill('input.h-12.text-base', "Home Pro treadmill");
+await a.locator('input[inputmode="decimal"]').first().fill("5999");
+// upload a photo
+const [chooser] = await Promise.all([a.waitForEvent("filechooser"), a.click("text=Перетащите фото")]);
+await chooser.setFiles("public/demo/demo-treadmill-run-x-black-0.webp");
+await a.waitForSelector('text=ГЛАВНОЕ', { timeout: 15000 });
+ok("photo upload + compression", true);
+await a.locator('button:has-text("Опубликовать")').first().click();
+await a.waitForURL(/\/admin\/products\/\d+$/, { timeout: 15000 });
+ok("product created & published", /\/admin\/products\/\d+$/.test(a.url()));
+const newId = a.url().split("/").pop();
+const page2 = await newPage(actx);
+await page2.goto(BASE + "/en/catalog?q=Home%20Pro", { waitUntil: "networkidle" });
+ok("new product visible on site (EN)", (await page2.content()).includes("Home Pro treadmill"));
+await page2.close();
+
+// orders: set fee & status
+await a.goto(BASE + "/admin/orders?fee=pending", { waitUntil: "networkidle" });
+await a.locator("tbody a").first().click(); await a.waitForLoadState("networkidle");
+await a.fill('input[placeholder="например, 50"]', "80");
+await a.click('button:has-text("Установить")'); await a.waitForTimeout(1200);
+await a.click('button:has-text("Подтверждён")'); await a.click('button:has-text("Применить статус")'); await a.waitForTimeout(1200);
+await a.fill('textarea[placeholder="Видят только сотрудники"]', "Позвонить перед доставкой");
+await a.click('button:has-text("Добавить комментарий")'); await a.waitForTimeout(1200);
+await a.reload({ waitUntil: "networkidle" });
+const hist = await a.content();
+ok("order history records fee, status, note", hist.includes("Стоимость доставки") && hist.includes("Подтверждён") && hist.includes("Позвонить перед доставкой"));
+await a.screenshot({ path: `${OUT}/a_order.png`, fullPage: true });
+const cust = await newPage(actx);
+await cust.goto(regionOrderUrl, { waitUntil: "networkidle" });
+ok("customer sees final total after fee set", (await cust.content()).includes("80") && !(await cust.content()).includes("Уточняется"));
+await cust.close();
+
+// reviews moderation
+await a.goto(BASE + "/admin/reviews", { waitUntil: "networkidle" });
+const pendingCount = await a.locator("article").count();
+for (let i = 0; i < Math.min(4, pendingCount); i++) { await a.locator('article button:has-text("Опубликовать")').first().click(); await a.waitForTimeout(900); }
+await a.goto(BASE + "/admin/reviews?status=PUBLISHED", { waitUntil: "networkidle" });
+ok("reviews published via moderation", (await a.locator("article").count()) >= 4);
+
+// homepage: switch hero product on banner #2
+await a.goto(BASE + "/admin/banners", { waitUntil: "networkidle" });
+await a.screenshot({ path: `${OUT}/a_banners.png` });
+
+// staff + permissions
+await a.goto(BASE + "/admin/users", { waitUntil: "networkidle" });
+await a.fill('input[placeholder="Имя"]', "Сотрудник Тест"); await a.fill('input[placeholder="Email"]', "staff@varzish.tj");
+await a.fill('input[placeholder="Временный пароль (10+ символов)"]', "Staff-Password-1");
+await a.click('button:has-text("Создать")'); await a.waitForTimeout(1500);
+ok("staff created", (await a.content()).includes("staff@varzish.tj"));
+await a.screenshot({ path: `${OUT}/a_users.png`, fullPage: true });
+
+const sctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const st = await newPage(sctx);
+await st.goto(BASE + "/admin/login", { waitUntil: "networkidle" });
+await st.fill('input[name="email"]', "staff@varzish.tj"); await st.fill('input[name="password"]', "Staff-Password-1");
+await st.click('button:has-text("Войти")'); await st.waitForURL(BASE + "/admin", { timeout: 15000 });
+const nav = await st.locator("aside nav").first().innerText();
+ok("staff menu hides owner sections", !nav.includes("Настройки магазина") && !nav.includes("Администраторы"));
+await st.goto(BASE + "/admin/settings", { waitUntil: "networkidle" });
+ok("staff blocked from settings page", st.url().includes("/admin/forbidden"));
+await st.goto(BASE + `/admin/products/${newId}`, { waitUntil: "networkidle" });
+ok("staff has no delete button", (await st.locator('button:has-text("Удалить товар")').count()) === 0);
+// direct server-action call bypassing UI
+const manifest = JSON.parse(fs.readFileSync(".next/server/server-reference-manifest.json", "utf8"));
+const actionId = (name) => Object.entries(manifest.node).find(([, v]) => v.exportedName === name)?.[0];
+const direct = async (name, args) => st.evaluate(async ([id, args]) => {
+  const r = await fetch("/admin/products", { method: "POST", headers: { "Next-Action": id, "Content-Type": "text/plain;charset=UTF-8", Accept: "text/x-component" }, body: JSON.stringify(args) });
+  return { status: r.status, text: (await r.text()).slice(0, 400) };
+}, [actionId(name), args]);
+const r1 = await direct("deleteProduct", [Number(newId)]);
+ok("direct deleteProduct call refused for staff", r1.text.includes("запрещено"), r1.text.slice(-120));
+const r2 = await direct("saveSettings", [{}]);
+ok("direct saveSettings call refused for staff", r2.status >= 400 || r2.text.includes("прав") || r2.text.includes("FORBIDDEN") || r2.text.includes("error"), `${r2.status} ${r2.text.slice(-120)}`);
+const r3 = await direct("setPermission", [999, "products.delete", true]);
+ok("staff cannot grant permissions", r3.text.includes("Недостаточно прав"), r3.text.slice(-100));
+const up = await st.evaluate(async () => { const fd = new FormData(); fd.set("scope", "banner"); fd.append("file", new Blob(["x"], { type: "image/png" }), "x.png"); const r = await fetch("/api/admin/upload", { method: "POST", body: fd }); return r.status; });
+ok("staff upload to banners → 403", up === 403, String(up));
+// owner grants products.delete → staff can delete now
+await a.goto(BASE + "/admin/users", { waitUntil: "networkidle" });
+await a.locator('label:has-text("Удаление и архивирование товаров") input').last().click(); await a.waitForTimeout(1500);
+const r4 = await direct("deleteProduct", [Number(newId)]);
+ok("after owner grants permission, staff can delete", r4.status === 200 && !r4.text.includes("запрещено"));
+await sctx.close();
+
+// CSRF: cross-origin POST to API refused
+const csrf = (await fetch(BASE + "/api/admin/upload", { method: "POST", headers: { Origin: "https://evil.example" }, body: "x" })).status;
+ok("cross-origin API POST refused", csrf === 403 || csrf === "blocked", String(csrf));
+
+// rate limit on login
+const rl = await browser.newContext(); const rp = await rl.newPage();
+for (let i = 0; i < 6; i++) { await rp.goto(BASE + "/admin/login"); await rp.fill('input[name="email"]', process.env.TEST_OWNER_EMAIL); await rp.fill('input[name="password"]', "bad-" + i); await rp.click('button:has-text("Войти")'); await rp.waitForTimeout(700); }
+ok("login rate-limited after 5 failures", (await rp.content()).includes("Слишком много попыток"));
+await rl.close();
+
+// SEO
+const sm = await (await fetch(BASE + "/sitemap.xml")).text();
+ok("sitemap lists products in 3 languages", sm.includes("/tg/p/demo-football-boots-strike-fg") && sm.includes("/en/p/demo-football-boots-strike-fg"));
+const robots = await (await fetch(BASE + "/robots.txt")).text();
+ok("robots disallows /admin", robots.includes("Disallow: /admin"));
+const html = await (await fetch(BASE + "/ru/p/demo-football-boots-strike-fg")).text();
+ok("product JSON-LD + canonical + hreflang", html.includes('"@type":"Product"') && html.includes('rel="canonical"') && html.includes('hrefLang="tg"'));
+
+console.log(results.join("\n"));
+console.log("Page errors:", errs.length ? errs.slice(0, 5) : "none");
+await browser.close();

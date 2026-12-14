@@ -1,0 +1,85 @@
+import type { Dict } from "./ru";
+
+const en: Dict = {
+  meta: {
+    title: "Varzish TJ — sports gear in Tajikistan",
+    description: "Varzish TJ online store for sports goods and equipment. Football, fitness, swimming, tennis and more. Delivery across Tajikistan, cash on delivery.",
+  },
+  nav: {
+    home: "Home", catalog: "Catalog", allProducts: "All products", bestsellers: "Bestsellers",
+    newArrivals: "New arrivals", sale: "Sale", delivery: "Delivery", contacts: "Contacts", about: "About us",
+    favorites: "Favorites", cart: "Cart", menu: "Menu", close: "Close", language: "Language",
+    categories: "Categories",
+  },
+  search: {
+    placeholder: "Search: boots, ball, dumbbells…", button: "Search", resultsFor: "Results for",
+    noResults: "Nothing found", tryAnother: "Try another query or browse the catalog.",
+    suggestions: "Suggestions", products: "Products", categories: "Categories", brands: "Brands", showAll: "Show all results",
+  },
+  product: {
+    inStock: "In stock", outOfStock: "Out of stock", addToCart: "Add to cart", added: "Added",
+    addToFavorites: "Add to favorites", inFavorites: "In favorites", brand: "Brand", sku: "SKU",
+    color: "Color", size: "Size", chooseSize: "Choose your size", chooseColor: "Choose a color",
+    description: "Description", specs: "Specifications", reviews: "Reviews", video: "Video", similar: "Similar products",
+    oldPrice: "Old price", sizeUnavailable: "Size unavailable", quantity: "Quantity",
+    bestseller: "Bestseller", new: "New", popular: "Popular", discount: "Sale",
+    noReviews: "No reviews yet. Be the first!", writeReview: "Write a review", yourName: "Your name",
+    rating: "Rating", reviewText: "Your review", send: "Submit",
+    reviewSent: "Thank you! Your review will appear after moderation.", storeReply: "Store reply",
+    oversizedNote: "Oversized item — delivery price is agreed individually.",
+    selectVariantFirst: "Please choose a size first", gallery: "Photos", moreInfo: "Details",
+    nextColor: "Next color",
+  },
+  catalog: {
+    title: "Catalog", allProducts: "All products", filters: "Filters", reset: "Reset", apply: "Show",
+    category: "Category", brand: "Brand", price: "Price, TJS", from: "from", to: "to", size: "Size",
+    color: "Color", availability: "Availability", onlyInStock: "In stock only", sort: "Sort",
+    sortRelevance: "Relevance", sortNew: "Newest", sortPopular: "Popular",
+    sortPriceAsc: "Price: low to high", sortPriceDesc: "Price: high to low", found: "Products found",
+    empty: "No products in this category yet.", grid: "Grid", list: "List", more: "Show more",
+    page: "Page", prev: "Previous", next: "Next", flags: "Collections",
+  },
+  home: {
+    heroCta: "Shop the catalog", categoriesTitle: "Sports", categoriesSubtitle: "Everything for training, games and outdoors — in one store",
+    bestsellersTitle: "Bestsellers", newTitle: "New arrivals", viewAll: "View all", reviewsTitle: "Customer reviews",
+    advantagesTitle: "Why Varzish TJ", contactsTitle: "Get in touch", allFor: "Everything for",
+  },
+  cart: {
+    title: "Cart", empty: "Your cart is empty", emptyText: "Add products from the catalog and they will appear here.",
+    toCatalog: "Go to catalog", remove: "Remove", subtotal: "Items", delivery: "Delivery", total: "Total",
+    checkout: "Checkout", continue: "Continue shopping", deliveryCalculated: "Calculated at checkout",
+    unavailable: "This item is no longer available", change: "Change", items: "items", maxReached: "Cannot add more",
+  },
+  checkout: {
+    title: "Checkout", contact: "Contact details", name: "Name", phone: "Phone number",
+    phoneHint: "For example: +992 90 123 45 67", city: "City or district", address: "Delivery address",
+    addressHint: "Street, building, apartment, landmark", comment: "Order comment", method: "Delivery method",
+    payment: "Payment", cod: "Cash on delivery", codText: "Pay in cash or by transfer when you receive the order.",
+    placeOrder: "Place order", placing: "Sending…", summary: "Your order",
+    methodDushanbe: "Delivery in Dushanbe", methodRegions: "Delivery to other cities and districts",
+    methodPickup: "Store pickup", methodRegionsText: "Via carriers and taxi drivers. Our manager will confirm the price.",
+    pickupAddress: "Pickup address", pickupTbd: "The manager will share the address after confirmation",
+    feePending: "To be confirmed", oversizedText: "Your order contains an oversized item — delivery is negotiable (approx. from {fee}).",
+    required: "Required field", invalidPhone: "Please enter a valid phone number",
+    errorGeneric: "Could not place the order. Please try again.", errorUnavailable: "Some items are out of stock — your cart was updated.",
+    free: "Free", agreement: "By placing the order you agree to the terms of use and privacy policy.",
+  },
+  order: {
+    thanks: "Thank you for your order!", number: "Order #", created: "We have received your order and will contact you shortly to confirm it.",
+    status: "Status", items: "Items", saveLink: "Bookmark this page to check your order status later.",
+    statuses: { NEW: "New", CONFIRMED: "Confirmed", PREPARING: "Preparing", SHIPPED: "Shipped", DELIVERED: "Delivered", CANCELLED: "Cancelled" },
+    deliveryInfo: "Delivery", customer: "Recipient",
+  },
+  favorites: { title: "Favorites", empty: "No favorites yet", emptyText: "Tap the heart on a product card to save it here.", clear: "Clear" },
+  footer: {
+    about: "Varzish TJ — sports goods and equipment for all of Tajikistan.",
+    shop: "Shop", info: "Information", contacts: "Contacts", privacy: "Privacy policy",
+    terms: "Terms of use", delivery: "Delivery & payment", rights: "All rights reserved.", follow: "Follow us",
+  },
+  common: {
+    currency: "TJS", currencyShort: "TJS", loading: "Loading…", error: "Error", back: "Back", save: "Save",
+    notFound: "Page not found", notFoundText: "It may have been removed or the address is wrong.", toHome: "Back to home",
+    stars: "stars",
+  },
+};
+export default en;

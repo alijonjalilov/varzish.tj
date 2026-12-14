@@ -1,0 +1,1 @@
+ALTER TYPE "public"."section_type" ADD VALUE 'FEATURED' BEFORE 'BESTSELLERS';

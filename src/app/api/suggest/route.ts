@@ -1,0 +1,12 @@
+import { NextResponse } from "next/server";
+import { suggest } from "@/lib/queries";
+import { isLocale } from "@/lib/i18n/config";
+
+export async function GET(req: Request) {
+  const u = new URL(req.url);
+  const q = (u.searchParams.get("q") ?? "").slice(0, 80);
+  const l = u.searchParams.get("l");
+  if (q.trim().length < 2) return NextResponse.json({ products: [], categories: [], brands: [] });
+  const data = await suggest(q, isLocale(l) ? l : "ru");
+  return NextResponse.json(data, { headers: { "Cache-Control": "public, max-age=30" } });
+}

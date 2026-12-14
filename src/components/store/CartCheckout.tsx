@@ -1,0 +1,246 @@
+"use client";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { Minus, Plus, Trash2, ShoppingBag, ArrowRight, Loader2, Truck, MapPin, Store, AlertTriangle, Wallet, CheckCircle2 } from "lucide-react";
+import clsx from "clsx";
+import { cart, useCart, type CartLine } from "@/lib/client-store";
+import { getCartLines, placeOrder, type ResolvedLine } from "@/app/actions/store";
+import { formatPrice } from "@/lib/format";
+import { fmt, type Dict } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n/config";
+
+type Delivery = NonNullable<Awaited<ReturnType<typeof getCartLines>>["delivery"]>;
+
+function useResolved(locale: Locale) {
+  const lines = useCart();
+  const [data, setData] = useState<{ lines: ResolvedLine[]; delivery: Delivery | null } | null>(null);
+  const key = JSON.stringify(lines);
+  useEffect(() => {
+    let alive = true;
+    getCartLines(lines, locale).then((r) => {
+      if (!alive) return;
+      // drop lines whose product no longer exists
+      if (r.ok && r.lines.length !== lines.length) {
+        const keep = lines.filter((l) => r.lines.some((x) => x.productId === l.productId && x.variantId === l.variantId && x.colorId === l.colorId));
+        if (keep.length !== lines.length) cart.set(keep);
+      }
+      setData({ lines: r.lines, delivery: r.delivery });
+    });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, locale]);
+  return { raw: lines, data, loading: data === null };
+}
+
+const idx = (raw: CartLine[], l: ResolvedLine) => raw.findIndex((x) => x.productId === l.productId && x.variantId === l.variantId && x.colorId === l.colorId);
+
+export function CartView({ locale, t }: { locale: Locale; t: Dict }) {
+  const { raw, data, loading } = useResolved(locale);
+  if (loading && raw.length) return <Skeleton />;
+  if (!raw.length) return <Empty locale={locale} title={t.cart.empty} text={t.cart.emptyText} cta={t.cart.toCatalog} />;
+  const lines = data?.lines ?? [];
+  const subtotal = lines.filter((l) => l.available).reduce((a, l) => a + l.price * l.qty, 0);
+  const hasUnavailable = lines.some((l) => !l.available);
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <div className="space-y-3">
+        {lines.map((l) => {
+          const i = idx(raw, l);
+          return (
+            <div key={`${l.productId}-${l.variantId}-${l.colorId}`} className={clsx("flex gap-4 rounded-[24px] bg-white p-3 shadow-soft sm:p-4", !l.available && "ring-2 ring-amber-300")}>
+              <Link href={`/${locale}/p/${l.slug}`} className="relative size-24 shrink-0 overflow-hidden rounded-2xl bg-sand sm:size-32">
+                {l.image && <Image src={l.image} alt={l.name} fill sizes="128px" className="object-contain p-2" />}
+              </Link>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <div className="flex items-start gap-2">
+                  <Link href={`/${locale}/p/${l.slug}`} className="line-clamp-2 flex-1 font-semibold hover:text-brand">{l.name}</Link>
+                  <button onClick={() => cart.remove(i)} className="grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-sand hover:text-red-600" aria-label={t.cart.remove}><Trash2 className="size-4" /></button>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-2 text-sm">
+                  {l.colors.length > 1 && (
+                    <select value={l.colorId ?? ""} onChange={(e) => cart.replace(i, { colorId: Number(e.target.value), variantId: null })} className="h-9 rounded-full border border-line bg-sand px-3 outline-none" aria-label={t.product.color}>
+                      {l.colors.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                  )}
+                  {l.sizes.length > 0 && (
+                    <select value={l.variantId ?? ""} onChange={(e) => cart.replace(i, { variantId: Number(e.target.value) })} className={clsx("h-9 rounded-full border bg-sand px-3 outline-none", !l.variantId ? "border-amber-400" : "border-line")} aria-label={t.product.size}>
+                      {!l.variantId && <option value="">{t.product.chooseSize}</option>}
+                      {l.sizes.map((s) => <option key={s.variantId} value={s.variantId} disabled={!s.inStock}>{s.size}{!s.inStock ? ` — ${t.product.outOfStock}` : ""}</option>)}
+                    </select>
+                  )}
+                  {l.colors.length === 1 && l.colorName && <span className="rounded-full bg-sand px-3 py-1.5">{l.colorName}</span>}
+                </div>
+                {!l.available && <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-amber-700"><AlertTriangle className="size-4" />{l.sizes.length && !l.variantId ? t.product.selectVariantFirst : t.cart.unavailable}</p>}
+                <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+                  <div className="flex items-center rounded-full bg-sand p-1">
+                    <button onClick={() => cart.setQty(i, l.qty - 1)} className="grid size-8 place-items-center rounded-full hover:bg-white" aria-label="−"><Minus className="size-4" /></button>
+                    <span className="w-8 text-center font-semibold">{l.qty}</span>
+                    <button onClick={() => cart.setQty(i, l.qty + 1)} disabled={!l.available || l.qty >= 99} className="grid size-8 place-items-center rounded-full hover:bg-white disabled:opacity-30" aria-label="+"><Plus className="size-4" /></button>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-display text-lg font-extrabold">{formatPrice(l.price * l.qty, locale)}</p>
+                    {l.qty > 1 && <p className="text-xs text-muted">{l.qty} × {formatPrice(l.price, locale)}</p>}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <aside className="h-fit space-y-4 rounded-[28px] bg-white p-6 shadow-soft lg:sticky lg:top-24">
+        <Row k={t.cart.subtotal} v={formatPrice(subtotal, locale)} />
+        <Row k={t.cart.delivery} v={<span className="text-sm text-muted">{t.cart.deliveryCalculated}</span>} />
+        <div className="border-t border-line pt-4"><Row k={<b>{t.cart.total}</b>} v={<b className="font-display text-2xl">{formatPrice(subtotal, locale)}</b>} /></div>
+        {hasUnavailable ? (
+          <button onClick={() => cart.set(raw.filter((r) => lines.some((l) => l.available && l.productId === r.productId && l.variantId === r.variantId && l.colorId === r.colorId)))} className="h-14 w-full rounded-full bg-amber-100 font-semibold text-amber-900">
+            {t.cart.remove}: {t.cart.unavailable.toLowerCase()}
+          </button>
+        ) : (
+          <Link href={`/${locale}/checkout`} className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand font-bold text-white shadow-lg shadow-brand/30 transition hover:bg-brand-600">{t.cart.checkout} <ArrowRight className="size-5" /></Link>
+        )}
+        <Link href={`/${locale}/catalog`} className="block text-center text-sm font-semibold text-muted hover:text-ink">{t.cart.continue}</Link>
+      </aside>
+    </div>
+  );
+}
+
+type Method = "DUSHANBE" | "REGIONS" | "PICKUP";
+
+export function CheckoutForm({ locale, t }: { locale: Locale; t: Dict }) {
+  const { raw, data, loading } = useResolved(locale);
+  const router = useRouter();
+  const [method, setMethod] = useState<Method>("DUSHANBE");
+  const [errors, setErrors] = useState<string[]>([]);
+  const [general, setGeneral] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const tc = t.checkout;
+  const d = data?.delivery;
+  const lines = useMemo(() => data?.lines ?? [], [data]);
+  const oversized = lines.some((l) => l.oversized);
+  const subtotal = lines.reduce((a, l) => a + l.price * l.qty, 0);
+
+  useEffect(() => {
+    if (!d) return;
+    const enabled: Record<Method, boolean> = { DUSHANBE: d.dushanbeEnabled, REGIONS: d.regionsEnabled, PICKUP: d.pickupEnabled };
+    if (!enabled[method]) setMethod((["DUSHANBE", "REGIONS", "PICKUP"] as Method[]).find((m) => enabled[m]) ?? "DUSHANBE");
+  }, [d, method]);
+
+  if (loading && raw.length) return <Skeleton />;
+  if (!raw.length) return <Empty locale={locale} title={t.cart.empty} text={t.cart.emptyText} cta={t.cart.toCatalog} />;
+
+  const fee: number | null = method === "PICKUP" ? 0 : method === "DUSHANBE" && !oversized ? d?.dushanbeFee ?? 2000 : null;
+  const methods = ([
+    d?.dushanbeEnabled && { k: "DUSHANBE" as const, I: Truck, title: tc.methodDushanbe, text: oversized ? fmt(tc.oversizedText, { fee: formatPrice(d.oversizedFromFee, locale) }) : null, price: oversized ? tc.feePending : formatPrice(d.dushanbeFee, locale) },
+    d?.regionsEnabled && { k: "REGIONS" as const, I: MapPin, title: tc.methodRegions, text: tc.methodRegionsText, price: tc.feePending },
+    d?.pickupEnabled && { k: "PICKUP" as const, I: Store, title: tc.methodPickup, text: d.pickupAddress ? `${d.pickupAddress}${d.pickupHours ? " · " + d.pickupHours : ""}` : tc.pickupTbd, price: tc.free },
+  ].filter(Boolean)) as { k: Method; I: typeof Truck; title: string; text: string | null; price: string }[];
+
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const v = (k: string) => String(f.get(k) ?? "").trim();
+    const errs: string[] = [];
+    if (v("name").length < 2) errs.push("name");
+    if (v("phone").replace(/\D/g, "").length < 9) errs.push("phone");
+    if (v("city").length < 2) errs.push("city");
+    if (method !== "PICKUP" && v("address").length < 3) errs.push("address");
+    setErrors(errs); setGeneral(null);
+    if (errs.length) { document.querySelector<HTMLInputElement>(`[name="${errs[0]}"]`)?.focus(); return; }
+    start(async () => {
+      const r = await placeOrder({ locale, name: v("name"), phone: v("phone"), city: v("city"), address: v("address"), comment: v("comment"), method, lines: raw, website: v("website") });
+      if (r.ok) { cart.clear(); router.push(`/${locale}/order/${r.token}?new=1`); }
+      else if (r.error === "validation") setErrors(r.fields ?? []);
+      else if (r.error === "unavailable") { setGeneral(tc.errorUnavailable); router.push(`/${locale}/cart`); }
+      else setGeneral(tc.errorGeneric);
+    });
+  };
+
+  const field = (name: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, hint?: string, k?: string) => (
+    <label className="block">
+      <span className="mb-1.5 block text-sm font-semibold">{label}{props.required && <span className="text-brand"> *</span>}</span>
+      <input key={k} name={name} {...props} className={clsx("h-13 w-full rounded-2xl border bg-sand px-4 py-3.5 outline-none transition focus:border-brand focus:bg-white", errors.includes(name) ? "border-red-400 bg-red-50" : "border-transparent")} aria-invalid={errors.includes(name)} />
+      {errors.includes(name) ? <span className="mt-1 block text-xs text-red-600">{name === "phone" ? tc.invalidPhone : tc.required}</span> : hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
+    </label>
+  );
+
+  return (
+    <form onSubmit={submit} noValidate className="grid gap-6 lg:grid-cols-[1fr_400px]">
+      <div className="space-y-6">
+        <section className="rounded-[28px] bg-white p-6 shadow-soft">
+          <h2 className="mb-4 font-display text-xl font-bold">{tc.contact}</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {field("name", tc.name, { required: true, autoComplete: "name", maxLength: 80 })}
+            {field("phone", tc.phone, { required: true, type: "tel", autoComplete: "tel", inputMode: "tel", placeholder: "+992 ", maxLength: 25 }, tc.phoneHint)}
+          </div>
+        </section>
+        <section className="rounded-[28px] bg-white p-6 shadow-soft">
+          <h2 className="mb-4 font-display text-xl font-bold">{tc.method}</h2>
+          <div className="grid gap-3">
+            {methods.map((m) => (
+              <button type="button" key={m.k} onClick={() => setMethod(m.k)} className={clsx("flex items-start gap-4 rounded-2xl border-2 p-4 text-left transition", method === m.k ? "border-brand bg-brand-50" : "border-line hover:border-ink/20")}>
+                <span className={clsx("grid size-11 shrink-0 place-items-center rounded-xl", method === m.k ? "bg-brand text-white" : "bg-sand")}><m.I className="size-5" /></span>
+                <span className="flex-1"><span className="block font-semibold">{m.title}</span>{m.text && <span className="mt-0.5 block text-sm text-muted">{m.text}</span>}</span>
+                <span className="shrink-0 font-semibold">{m.price}</span>
+              </button>
+            ))}
+          </div>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            {field("city", tc.city, { required: true, autoComplete: "address-level2", maxLength: 80, defaultValue: method === "DUSHANBE" ? (locale === "en" ? "Dushanbe" : "Душанбе") : undefined }, undefined, method)}
+            {method !== "PICKUP" && field("address", tc.address, { required: true, autoComplete: "street-address", maxLength: 300 }, tc.addressHint)}
+          </div>
+          <label className="mt-4 block">
+            <span className="mb-1.5 block text-sm font-semibold">{tc.comment}</span>
+            <textarea name="comment" rows={3} maxLength={1000} className="w-full rounded-2xl border border-transparent bg-sand p-4 outline-none focus:border-brand focus:bg-white" />
+          </label>
+          <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
+        </section>
+        <section className="flex items-start gap-4 rounded-[28px] bg-white p-6 shadow-soft">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-500 text-white"><Wallet className="size-5" /></span>
+          <div><h2 className="font-display text-xl font-bold">{tc.cod}</h2><p className="mt-1 text-sm text-muted">{tc.codText}</p></div>
+          <CheckCircle2 className="ml-auto size-6 shrink-0 text-emerald-500" />
+        </section>
+      </div>
+      <aside className="h-fit rounded-[28px] bg-white p-6 shadow-soft lg:sticky lg:top-24">
+        <h2 className="mb-4 font-display text-xl font-bold">{tc.summary}</h2>
+        <div className="max-h-72 space-y-3 overflow-y-auto">
+          {lines.map((l) => (
+            <div key={`${l.productId}-${l.variantId}-${l.colorId}`} className="flex gap-3">
+              <span className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-sand">{l.image && <Image src={l.image} alt="" fill sizes="56px" className="object-contain p-1" />}<span className="absolute -right-0 -top-0 grid size-5 place-items-center rounded-full bg-ink text-[10px] font-bold text-white">{l.qty}</span></span>
+              <span className="min-w-0 flex-1 text-sm"><span className="line-clamp-1 font-medium">{l.name}</span><span className="text-muted">{[l.colorName, l.size].filter(Boolean).join(" · ")}</span></span>
+              <span className="text-sm font-semibold">{formatPrice(l.price * l.qty, locale)}</span>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 space-y-2 border-t border-line pt-4">
+          <Row k={t.cart.subtotal} v={formatPrice(subtotal, locale)} />
+          <Row k={t.cart.delivery} v={fee == null ? <span className="font-semibold text-amber-700">{tc.feePending}</span> : fee === 0 ? tc.free : formatPrice(fee, locale)} />
+          <div className="border-t border-line pt-3"><Row k={<b>{t.cart.total}</b>} v={<b className="font-display text-2xl">{formatPrice(subtotal + (fee ?? 0), locale)}{fee == null && " +"}</b>} /></div>
+        </div>
+        {general && <p className="mt-4 rounded-2xl bg-red-50 p-3 text-sm text-red-700">{general}</p>}
+        <button disabled={pending || lines.some((l) => !l.available)} className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand font-bold text-white shadow-lg shadow-brand/30 transition hover:bg-brand-600 disabled:opacity-60">
+          {pending ? <><Loader2 className="size-5 animate-spin" />{tc.placing}</> : tc.placeOrder}
+        </button>
+        <p className="mt-3 text-center text-xs text-muted">{tc.agreement}</p>
+      </aside>
+    </form>
+  );
+}
+
+function Row({ k, v }: { k: React.ReactNode; v: React.ReactNode }) {
+  return <div className="flex items-center justify-between gap-4"><span className="text-muted">{k}</span><span>{v}</span></div>;
+}
+function Skeleton() {
+  return <div className="grid gap-6 lg:grid-cols-[1fr_380px]"><div className="space-y-3">{[0, 1].map((i) => <div key={i} className="skeleton h-36 rounded-[24px]" />)}</div><div className="skeleton h-64 rounded-[28px]" /></div>;
+}
+export function Empty({ locale, title, text, cta }: { locale: Locale; title: string; text: string; cta: string }) {
+  return (
+    <div className="grid place-items-center rounded-[32px] bg-white px-6 py-20 text-center shadow-soft">
+      <span className="grid size-20 place-items-center rounded-full bg-brand-50 text-brand"><ShoppingBag className="size-9" /></span>
+      <h2 className="mt-5 font-display text-2xl font-extrabold">{title}</h2>
+      <p className="mt-2 max-w-sm text-muted">{text}</p>
+      <Link href={`/${locale}/catalog`} className="mt-6 rounded-full bg-ink px-6 py-3.5 font-semibold text-white">{cta}</Link>
+    </div>
+  );
+}

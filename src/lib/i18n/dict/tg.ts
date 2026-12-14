@@ -1,0 +1,85 @@
+import type { Dict } from "./ru";
+
+const tg: Dict = {
+  meta: {
+    title: "Varzish TJ — молҳои варзишӣ дар Тоҷикистон",
+    description: "Мағозаи онлайни молҳо ва таҷҳизоти варзишии Varzish TJ. Футбол, фитнес, шиноварӣ, теннис ва ғайра. Расонидан дар саросари Тоҷикистон, пардохт ҳангоми гирифтан.",
+  },
+  nav: {
+    home: "Асосӣ", catalog: "Каталог", allProducts: "Ҳамаи молҳо", bestsellers: "Хитҳои фурӯш",
+    newArrivals: "Навигариҳо", sale: "Тахфифҳо", delivery: "Расонидан", contacts: "Тамос", about: "Дар бораи мағоза",
+    favorites: "Писандидаҳо", cart: "Сабад", menu: "Меню", close: "Пӯшидан", language: "Забон",
+    categories: "Категорияҳо",
+  },
+  search: {
+    placeholder: "Ҷустуҷӯ: бутс, тӯб, гантел…", button: "Ёфтан", resultsFor: "Натиҷаҳо барои",
+    noResults: "Ҳеҷ чиз ёфт нашуд", tryAnother: "Дархости дигарро санҷед ё каталогро бинед.",
+    suggestions: "Пешниҳодҳо", products: "Молҳо", categories: "Категорияҳо", brands: "Брендҳо", showAll: "Ҳамаи натиҷаҳоро нишон додан",
+  },
+  product: {
+    inStock: "Дар анбор ҳаст", outOfStock: "Дар анбор нест", addToCart: "Ба сабад", added: "Илова шуд",
+    addToFavorites: "Ба писандидаҳо", inFavorites: "Дар писандидаҳо", brand: "Бренд", sku: "Артикул",
+    color: "Ранг", size: "Андоза", chooseSize: "Андозаро интихоб кунед", chooseColor: "Рангро интихоб кунед",
+    description: "Тавсиф", specs: "Хусусиятҳо", reviews: "Шарҳҳо", video: "Видео", similar: "Молҳои монанд",
+    oldPrice: "Нархи пешина", sizeUnavailable: "Ин андоза нест", quantity: "Миқдор",
+    bestseller: "Хити фурӯш", new: "Нав", popular: "Маъмул", discount: "Тахфиф",
+    noReviews: "Ҳоло шарҳ нест. Аввалин бошед!", writeReview: "Шарҳ гузоштан", yourName: "Номи шумо",
+    rating: "Баҳо", reviewText: "Матни шарҳ", send: "Фиристодан",
+    reviewSent: "Ташаккур! Шарҳ пас аз санҷиши модератор нашр мешавад.", storeReply: "Ҷавоби мағоза",
+    oversizedNote: "Моли калонҳаҷм — нархи расонидан бо созиш муайян мешавад.",
+    selectVariantFirst: "Аввал андозаро интихоб кунед", gallery: "Аксҳо", moreInfo: "Муфассал",
+    nextColor: "Ранги дигар",
+  },
+  catalog: {
+    title: "Каталог", allProducts: "Ҳамаи молҳо", filters: "Филтрҳо", reset: "Тоза кардан", apply: "Нишон додан",
+    category: "Категория", brand: "Бренд", price: "Нарх, сомонӣ", from: "аз", to: "то", size: "Андоза",
+    color: "Ранг", availability: "Мавҷудият", onlyInStock: "Танҳо мавҷудбуда", sort: "Тартиб",
+    sortRelevance: "Аз рӯи мувофиқат", sortNew: "Навигариҳо", sortPopular: "Маъмулҳо",
+    sortPriceAsc: "Аввал арзонҳо", sortPriceDesc: "Аввал гаронҳо", found: "Молҳо ёфт шуд",
+    empty: "Дар ин категория ҳоло мол нест.", grid: "Ҷадвал", list: "Рӯйхат", more: "Боз нишон додан",
+    page: "Саҳифа", prev: "Қаблӣ", next: "Баъдӣ", flags: "Интихобҳо",
+  },
+  home: {
+    heroCta: "Ба каталог гузаштан", categoriesTitle: "Намудҳои варзиш", categoriesSubtitle: "Ҳама чиз барои машқ, бозӣ ва истироҳат — дар як мағоза",
+    bestsellersTitle: "Хитҳои фурӯш", newTitle: "Навигариҳо", viewAll: "Ҳамаро дидан", reviewsTitle: "Шарҳҳои харидорон",
+    advantagesTitle: "Чаро Varzish TJ", contactsTitle: "Бо мо тамос гиред", allFor: "Ҳама чиз барои",
+  },
+  cart: {
+    title: "Сабад", empty: "Сабад холӣ аст", emptyText: "Молҳоро аз каталог илова кунед, онҳо дар ин ҷо пайдо мешаванд.",
+    toCatalog: "Ба каталог гузаштан", remove: "Нест кардан", subtotal: "Молҳо", delivery: "Расонидан", total: "Ҳамагӣ",
+    checkout: "Фармоиш додан", continue: "Харидро идома додан", deliveryCalculated: "Ҳангоми фармоиш ҳисоб карда мешавад",
+    unavailable: "Мол дигар дастрас нест", change: "Иваз кардан", items: "мол", maxReached: "Зиёдтар илова кардан мумкин нест",
+  },
+  checkout: {
+    title: "Расмигардонии фармоиш", contact: "Маълумоти тамос", name: "Ном", phone: "Рақами телефон",
+    phoneHint: "Масалан: +992 90 123 45 67", city: "Шаҳр ё ноҳия", address: "Суроғаи расонидан",
+    addressHint: "Кӯча, хона, ҳуҷра, нишона", comment: "Шарҳ ба фармоиш", method: "Тарзи гирифтан",
+    payment: "Пардохт", cod: "Пардохт ҳангоми гирифтан", codText: "Фармоишро ҳангоми гирифтан бо пули нақд ё интиқол пардохт кунед.",
+    placeOrder: "Тасдиқи фармоиш", placing: "Фиристода истодаем…", summary: "Фармоиши шумо",
+    methodDushanbe: "Расонидан дар Душанбе", methodRegions: "Расонидан ба дигар шаҳру ноҳияҳо",
+    methodPickup: "Гирифтани мустақил", methodRegionsText: "Тавассути интиқолдиҳандагон ва таксиҳо. Нархро менеҷер муайян мекунад.",
+    pickupAddress: "Суроғаи гирифтан", pickupTbd: "Суроғаро менеҷер пас аз тасдиқ хабар медиҳад",
+    feePending: "Муайян карда мешавад", oversizedText: "Дар фармоиш моли калонҳаҷм ҳаст — расонидан бо созиш (тахминан аз {fee}).",
+    required: "Майдони ҳатмӣ", invalidPhone: "Рақами дурусти телефонро ворид кунед",
+    errorGeneric: "Фармоиш расмӣ нашуд. Бори дигар кӯшиш кунед.", errorUnavailable: "Баъзе молҳо тамом шуданд — сабад навсозӣ шуд.",
+    free: "Ройгон", agreement: "Бо пахш кардани тугма шумо бо шартҳои истифода ва сиёсати махфият розӣ мешавед.",
+  },
+  order: {
+    thanks: "Ташаккур барои фармоиш!", number: "Фармоиши №", created: "Мо фармоиши шуморо гирифтем ва ба зудӣ барои тасдиқ тамос мегирем.",
+    status: "Ҳолат", items: "Молҳо", saveLink: "Ин саҳифаро нигоҳ доред — тавассути он ҳолати фармоишро санҷидан мумкин аст.",
+    statuses: { NEW: "Нав", CONFIRMED: "Тасдиқ шуд", PREPARING: "Омода мешавад", SHIPPED: "Ба расонанда супорида шуд", DELIVERED: "Расонида шуд", CANCELLED: "Бекор шуд" },
+    deliveryInfo: "Гирифтан", customer: "Гиранда",
+  },
+  favorites: { title: "Писандидаҳо", empty: "Писандидаҳо ҳоло холӣ аст", emptyText: "Барои нигоҳ доштани мол дар корти он ба дилча пахш кунед.", clear: "Тоза кардан" },
+  footer: {
+    about: "Varzish TJ — мағозаи молҳо ва таҷҳизоти варзишӣ барои тамоми Тоҷикистон.",
+    shop: "Мағоза", info: "Маълумот", contacts: "Тамос", privacy: "Сиёсати махфият",
+    terms: "Шартҳои истифода", delivery: "Расонидан ва пардохт", rights: "Ҳама ҳуқуқҳо ҳифз шудаанд.", follow: "Мо дар шабакаҳои иҷтимоӣ",
+  },
+  common: {
+    currency: "сомонӣ", currencyShort: "смн", loading: "Боркунӣ…", error: "Хато", back: "Бозгашт", save: "Нигоҳ доштан",
+    notFound: "Саҳифа ёфт нашуд", notFoundText: "Шояд он нест карда шудааст ё суроға нодуруст аст.", toHome: "Ба саҳифаи асосӣ",
+    stars: "ситора",
+  },
+};
+export default tg;

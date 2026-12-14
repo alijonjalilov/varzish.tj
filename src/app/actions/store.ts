@@ -1,0 +1,178 @@
+"use server";
+import { and, eq, inArray } from "drizzle-orm";
+import { randomBytes } from "crypto";
+import { headers } from "next/headers";
+import { z } from "zod";
+import { db, schema as s } from "@/db";
+import { isLocale, type Locale } from "@/lib/i18n/config";
+import { normalizePhone } from "@/lib/format";
+
+/* ---------------- simple in-memory rate limiter (per process) ---------------- */
+const buckets = new Map<string, number[]>();
+async function limited(kind: string, max: number, windowMs: number) {
+  const h = await headers();
+  const ip = (h.get("x-forwarded-for")?.split(",")[0] ?? "local").trim();
+  const key = `${kind}:${ip}`;
+  const now = Date.now();
+  const arr = (buckets.get(key) ?? []).filter((t) => now - t < windowMs);
+  if (arr.length >= max) return true;
+  arr.push(now); buckets.set(key, arr);
+  return false;
+}
+
+const LineSchema = z.object({
+  productId: z.number().int().positive(),
+  variantId: z.number().int().positive().nullable(),
+  colorId: z.number().int().positive().nullable(),
+  qty: z.number().int().min(1).max(99),
+});
+type LineIn = z.infer<typeof LineSchema>;
+
+export type ResolvedLine = LineIn & {
+  slug: string; name: string; image: string | null; price: number; oldPrice: number | null;
+  colorName: string | null; size: string | null; available: boolean; oversized: boolean;
+  colors: { id: number; name: string; hex: string }[]; sizes: { variantId: number; size: string; inStock: boolean }[];
+};
+
+/** Re-reads every cart line from the DB: current price, names, availability. Never trusts the client. */
+async function resolveLines(input: LineIn[], locale: Locale): Promise<ResolvedLine[]> {
+  const lines = z.array(LineSchema).max(100).parse(input);
+  if (!lines.length) return [];
+  const ids = [...new Set(lines.map((l) => l.productId))];
+  const products = await db.query.products.findMany({
+    where: and(inArray(s.products.id, ids), eq(s.products.status, "PUBLISHED")),
+    with: { translations: true, colors: true, variants: true, images: { orderBy: (i, { asc }) => [asc(i.sortOrder), asc(i.id)] } },
+  });
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const out: ResolvedLine[] = [];
+  for (const l of lines) {
+    const p = byId.get(l.productId);
+    if (!p) continue; // deleted / hidden product disappears from the cart
+    const tr = p.translations.find((t) => t.locale === locale) ?? p.translations[0];
+    const color = l.colorId ? p.colors.find((c) => c.id === l.colorId) ?? null : null;
+    const variant = l.variantId ? p.variants.find((v) => v.id === l.variantId) ?? null : null;
+    const colorVariants = p.variants.filter((v) => !color || v.colorId == null || v.colorId === color.id);
+    const hasSizes = p.variants.some((v) => v.size);
+    const variantOk = variant ? variant.inStock && (!color || variant.colorId == null || variant.colorId === color.id) : !hasSizes && (colorVariants.length === 0 || colorVariants.some((v) => v.inStock));
+    const img = (color && p.images.find((i) => i.colorId === color.id)) ?? p.images[0];
+    const cname = color ? ({ tg: color.nameTg, ru: color.nameRu, en: color.nameEn } as const)[locale] : null;
+    out.push({
+      ...l, slug: p.slug, name: tr?.name ?? "", image: img?.url ?? null, price: p.price, oldPrice: p.oldPrice,
+      colorName: cname, size: variant?.size ?? null, available: p.inStock && variantOk && (!l.colorId || !!color), oversized: p.isOversized,
+      colors: p.colors.map((c) => ({ id: c.id, name: ({ tg: c.nameTg, ru: c.nameRu, en: c.nameEn } as const)[locale], hex: c.hex })),
+      sizes: colorVariants.filter((v) => v.size).map((v) => ({ variantId: v.id, size: v.size!, inStock: v.inStock })),
+    });
+  }
+  return out;
+}
+
+export async function getCartLines(input: LineIn[], locale: string) {
+  const loc = isLocale(locale) ? locale : "ru";
+  try {
+    const lines = await resolveLines(input, loc);
+    const d = await db.query.deliverySettings.findFirst();
+    const pickup = d?.pickupAddress as Record<string, string> | undefined;
+    return {
+      ok: true as const, lines,
+      delivery: {
+        dushanbeFee: d?.dushanbeFee ?? 2000, oversizedFromFee: d?.oversizedFromFee ?? 5000,
+        dushanbeEnabled: d?.dushanbeEnabled ?? true, regionsEnabled: d?.regionsEnabled ?? true, pickupEnabled: d?.pickupEnabled ?? true,
+        pickupAddress: pickup?.[loc] || "", pickupHours: (d?.pickupHours as Record<string, string> | undefined)?.[loc] || "",
+      },
+    };
+  } catch {
+    return { ok: false as const, lines: [] as ResolvedLine[], delivery: null };
+  }
+}
+
+const OrderSchema = z.object({
+  locale: z.string(),
+  name: z.string().trim().min(2).max(80),
+  phone: z.string().trim().min(7).max(25),
+  city: z.string().trim().min(2).max(80),
+  address: z.string().trim().max(300).optional().default(""),
+  comment: z.string().trim().max(1000).optional().default(""),
+  method: z.enum(["DUSHANBE", "REGIONS", "PICKUP"]),
+  lines: z.array(LineSchema).min(1).max(100),
+  website: z.string().max(0).optional(), // honeypot
+});
+
+export type PlaceOrderResult =
+  | { ok: true; token: string; number: string }
+  | { ok: false; error: "validation" | "unavailable" | "rate" | "server"; fields?: string[] };
+
+export async function placeOrder(input: z.input<typeof OrderSchema>): Promise<PlaceOrderResult> {
+  const parsed = OrderSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "validation", fields: parsed.error.issues.map((i) => String(i.path[0])) };
+  const o = parsed.data;
+  const locale: Locale = isLocale(o.locale) ? o.locale : "ru";
+  const phone = normalizePhone(o.phone);
+  if (!phone) return { ok: false, error: "validation", fields: ["phone"] };
+  if (o.method !== "PICKUP" && o.address.length < 3) return { ok: false, error: "validation", fields: ["address"] };
+  if (await limited("order", 8, 60 * 60_000)) return { ok: false, error: "rate" };
+
+  const lines = await resolveLines(o.lines, locale);
+  if (lines.length !== o.lines.length || lines.some((l) => !l.available)) return { ok: false, error: "unavailable" };
+
+  const d = await db.query.deliverySettings.findFirst();
+  const enabled = { DUSHANBE: d?.dushanbeEnabled ?? true, REGIONS: d?.regionsEnabled ?? true, PICKUP: d?.pickupEnabled ?? true };
+  if (!enabled[o.method]) return { ok: false, error: "validation", fields: ["method"] };
+  const oversized = lines.some((l) => l.oversized);
+  // Fee rules from the spec: Dushanbe = fixed (20 TJS by default), regions and oversized = set by admin later, pickup = free
+  let fee: number | null = null;
+  let feeStatus: "FIXED" | "PENDING" = "FIXED";
+  if (o.method === "PICKUP") fee = 0;
+  else if (o.method === "DUSHANBE" && !oversized) fee = d?.dushanbeFee ?? 2000;
+  else feeStatus = "PENDING";
+  const subtotal = lines.reduce((a, l) => a + l.price * l.qty, 0);
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [cust] = await tx.insert(s.customers).values({ name: o.name, phone, city: o.city })
+        .onConflictDoUpdate({ target: s.customers.phone, set: { name: o.name, city: o.city } }).returning();
+      const token = randomBytes(18).toString("base64url");
+      const [order] = await tx.insert(s.orders).values({
+        number: `TMP-${token.slice(0, 10)}`, publicToken: token, customerId: cust.id, name: o.name, phone, city: o.city,
+        address: o.method === "PICKUP" ? null : o.address, comment: o.comment || null, locale,
+        deliveryMethod: o.method, deliveryFeeStatus: feeStatus, deliveryFee: fee, subtotal,
+      }).returning();
+      const number = `VZ-${10000 + order.id}`;
+      await tx.update(s.orders).set({ number }).where(eq(s.orders.id, order.id));
+      await tx.insert(s.orderItems).values(lines.map((l) => ({
+        orderId: order.id, productId: l.productId, variantId: l.variantId, name: l.name, colorName: l.colorName, size: l.size,
+        imageUrl: l.image, price: l.price, quantity: l.qty,
+      })));
+      await tx.insert(s.orderEvents).values({ orderId: order.id, type: "CREATED", message: oversized ? "oversized" : null, toValue: "NEW" });
+      return { token, number };
+    });
+    return { ok: true, ...result };
+  } catch (e) {
+    console.error("placeOrder", e);
+    return { ok: false, error: "server" };
+  }
+}
+
+const ReviewSchema = z.object({
+  productId: z.number().int().positive(),
+  name: z.string().trim().min(2).max(60),
+  rating: z.number().int().min(1).max(5),
+  text: z.string().trim().min(5).max(2000),
+  website: z.string().max(0).optional(),
+});
+export async function submitReview(input: z.input<typeof ReviewSchema>) {
+  const r = ReviewSchema.safeParse(input);
+  if (!r.success) return { ok: false as const, fields: r.error.issues.map((i) => String(i.path[0])) };
+  if (await limited("review", 5, 60 * 60_000)) return { ok: false as const, fields: ["rate"] };
+  const p = await db.query.products.findFirst({ where: and(eq(s.products.id, r.data.productId), eq(s.products.status, "PUBLISHED")) });
+  if (!p) return { ok: false as const, fields: ["productId"] };
+  // Reviews are never auto-published: they wait for moderation.
+  await db.insert(s.reviews).values({ productId: p.id, name: r.data.name, rating: r.data.rating, text: r.data.text, status: "PENDING" });
+  return { ok: true as const };
+}
+
+export async function getCards(ids: number[], locale: string) {
+  const { getCardsByIds } = await import("@/lib/queries");
+  const clean = z.array(z.number().int().positive()).max(200).safeParse(ids);
+  if (!clean.success) return [];
+  return getCardsByIds(clean.data, isLocale(locale) ? locale : "ru");
+}

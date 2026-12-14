@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #FF3203;
+  --color-brand-600: #E52B00;
+  --color-brand-700: #C02400;
+  --color-brand-50: #FFF1EC;
+  --color-brand-100: #FFE0D4;
+  --color-ink: #111010;
+  --color-graphite: #1E1A17;
+  --color-graphite-2: #2A2420;
+  --color-sand: #F4F1ED;
+  --color-line: #E7E2DC;
+  --color-muted: #6F6862;
+  --font-display: "Montserrat Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --radius-panel: 2.25rem;
+  --shadow-soft: 0 10px 40px -12px rgb(30 26 23 / 0.18);
+  --shadow-lift: 0 30px 60px -20px rgb(30 26 23 / 0.35);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@property --g-from { syntax: "<color>"; inherits: true; initial-value: #ff5a1f; }
+@property --g-to { syntax: "<color>"; inherits: true; initial-value: #a82300; }
+
+html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
+body { @apply bg-sand text-ink font-sans antialiased; }
+h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.02em; }
+
+/* the "presentation" panel from the reference: animated two-color gradient */
+.stage {
+  background:
+    radial-gradient(120% 90% at 50% 45%, color-mix(in oklab, var(--g-from) 92%, white) 0%, var(--g-from) 38%, var(--g-to) 100%);
+  transition: --g-from 0.7s var(--ease-out-expo), --g-to 0.7s var(--ease-out-expo);
+}
+.stage-noise::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: .18; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+}
+
+@keyframes swap-in { from { opacity: 0; transform: translateY(18px) scale(.96) rotate(-2deg); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
+@keyframes shimmer { from { background-position: -200% 0 } to { background-position: 200% 0 } }
+.anim-swap { animation: swap-in .65s var(--ease-out-expo) both; }
+.anim-fade-up { animation: fade-up .6s var(--ease-out-expo) both; }
+.anim-float { animation: float 6s ease-in-out infinite; }
+.skeleton { background: linear-gradient(90deg, #ece8e3 25%, #f6f3ef 50%, #ece8e3 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+.text-balance { text-wrap: balance; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

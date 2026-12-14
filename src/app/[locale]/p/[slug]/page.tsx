@@ -1,0 +1,120 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { eq, sql } from "drizzle-orm";
+import ProductStage, { VideoBlock } from "@/components/store/ProductStage";
+import ReviewForm from "@/components/store/ReviewForm";
+import { ProductRail, SectionHead, Stars } from "@/components/store/Sections";
+import { getProductPage, getSimilar } from "@/lib/queries";
+import { getDict, isLocale, locales, type Locale } from "@/lib/i18n";
+import { db, schema as s } from "@/db";
+
+const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+type P = { params: Promise<{ locale: string; slug: string }> };
+
+export async function generateMetadata({ params }: P): Promise<Metadata> {
+  const { locale, slug } = await params;
+  if (!isLocale(locale)) return {};
+  const p = await getProductPage(slug, locale);
+  if (!p) return {};
+  const title = p.seoTitle || p.name;
+  const description = p.seoDescription || p.description?.slice(0, 160) || p.name;
+  const img = p.images[0]?.url;
+  return {
+    title, description,
+    alternates: { canonical: `${site}/${locale}/p/${slug}`, languages: Object.fromEntries(locales.map((l) => [l, `${site}/${l}/p/${slug}`])) },
+    openGraph: { title, description, url: `${site}/${locale}/p/${slug}`, images: img ? [{ url: img.startsWith("http") ? img : `${site}${img}` }] : undefined },
+  };
+}
+
+export default async function ProductPage({ params }: P) {
+  const { locale: l, slug } = await params;
+  if (!isLocale(l)) notFound();
+  const locale = l as Locale;
+  const p = await getProductPage(slug, locale);
+  if (!p) notFound();
+  const t = getDict(locale);
+  const similar = await getSimilar(p.id, p.categories.map((c) => c.id), locale);
+  db.update(s.products).set({ viewCount: sql`${s.products.viewCount} + 1` }).where(eq(s.products.id, p.id)).catch(() => {});
+
+  const abs = (u: string) => (u.startsWith("http") ? u : `${site}${u}`);
+  const jsonLd = {
+    "@context": "https://schema.org", "@type": "Product", name: p.name, description: p.description || undefined, sku: p.sku || undefined,
+    image: p.images.slice(0, 6).map((i) => abs(i.url)), brand: p.brand ? { "@type": "Brand", name: p.brand } : undefined,
+    offers: { "@type": "Offer", priceCurrency: "TJS", price: (p.price / 100).toFixed(2), url: `${site}/${locale}/p/${p.slug}`,
+      availability: p.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", itemCondition: "https://schema.org/NewCondition" },
+    aggregateRating: p.rating ? { "@type": "AggregateRating", ratingValue: p.rating, reviewCount: p.reviews.length } : undefined,
+  };
+
+  return (
+    <div className="pb-24 pt-2 md:pt-4 lg:pb-8">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <nav className="mx-auto mb-3 max-w-[1400px] truncate px-4 text-sm text-muted md:px-6">
+        <Link href={`/${locale}`} className="hover:text-ink">{t.nav.home}</Link> / {p.categories[0] && <><Link href={`/${locale}/c/${p.categories[0].slug}`} className="hover:text-ink">{p.categories[0].name}</Link> / </>}<span className="text-ink">{p.name}</span>
+      </nav>
+      <ProductStage p={p} locale={locale} t={t.product} tCart={t.cart} />
+
+      <div className="mx-auto mt-10 grid max-w-[1400px] gap-6 px-4 md:mt-14 md:px-6 lg:grid-cols-[1.3fr_1fr]">
+        <section className="rounded-[28px] bg-white p-6 shadow-soft md:p-8">
+          <h2 className="font-display text-2xl font-extrabold">{t.product.description}</h2>
+          <div className="mt-4 whitespace-pre-line leading-relaxed text-ink/80">{p.description}</div>
+          {p.categories.length > 0 && (
+            <div className="mt-6 flex flex-wrap gap-2">
+              {p.categories.map((c) => <Link key={c.id} href={`/${locale}/c/${c.slug}`} className="rounded-full bg-sand px-3 py-1.5 text-sm hover:bg-brand-50 hover:text-brand">{c.name}</Link>)}
+            </div>
+          )}
+        </section>
+        {(p.attributes.length > 0 || p.brand || p.sku) && (
+          <section className="rounded-[28px] bg-white p-6 shadow-soft md:p-8">
+            <h2 className="font-display text-2xl font-extrabold">{t.product.specs}</h2>
+            <dl className="mt-4 divide-y divide-line">
+              {p.brand && <Row k={t.product.brand} v={p.brand} />}
+              {p.attributes.map((a) => <Row key={a.key} k={a.label} v={a.value} />)}
+              {p.colors.length > 0 && <Row k={t.product.color} v={p.colors.map((c) => c.name).join(", ")} />}
+              {p.sku && <Row k={t.product.sku} v={p.sku} />}
+            </dl>
+          </section>
+        )}
+      </div>
+
+      {p.videos.length > 0 && (
+        <section className="mx-auto mt-6 max-w-[1400px] px-4 md:px-6">
+          <h2 className="mb-4 font-display text-2xl font-extrabold">{t.product.video}</h2>
+          <div className="grid gap-4 md:grid-cols-2">{p.videos.map((v) => <VideoBlock key={v.id} url={v.url} />)}</div>
+        </section>
+      )}
+
+      <section id="reviews" className="mx-auto mt-14 grid max-w-[1400px] gap-6 px-4 md:px-6 lg:grid-cols-[1.3fr_1fr]">
+        <div>
+          <div className="mb-4 flex items-center gap-4">
+            <h2 className="font-display text-2xl font-extrabold md:text-3xl">{t.product.reviews}</h2>
+            {p.rating && <span className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 shadow-soft"><Stars value={p.rating} /> <b>{p.rating}</b> <span className="text-sm text-muted">({p.reviews.length})</span></span>}
+          </div>
+          {p.reviews.length === 0 ? <p className="rounded-[24px] bg-white p-6 text-muted shadow-soft">{t.product.noReviews}</p> : (
+            <div className="space-y-3">
+              {p.reviews.map((r) => (
+                <article key={r.id} className="rounded-[24px] bg-white p-5 shadow-soft">
+                  <div className="flex items-center justify-between gap-2"><b>{r.name}</b><Stars value={r.rating} /></div>
+                  <p className="mt-2 whitespace-pre-line text-ink/80">{r.text}</p>
+                  {r.reply && <p className="mt-3 rounded-2xl bg-sand p-3 text-sm"><b className="text-brand">{t.product.storeReply}:</b> {r.reply}</p>}
+                  <p className="mt-2 text-xs text-muted">{new Date(r.createdAt).toLocaleDateString(locale === "en" ? "en-GB" : "ru-RU")}</p>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="lg:sticky lg:top-24 lg:self-start"><ReviewForm productId={p.id} t={t.product} tc={t.checkout} /></div>
+      </section>
+
+      {similar.length > 0 && (
+        <section className="mx-auto mt-16 max-w-[1400px] md:px-6">
+          <SectionHead title={t.product.similar} />
+          <ProductRail items={similar} locale={locale} t={t.product} />
+        </section>
+      )}
+    </div>
+  );
+}
+function Row({ k, v }: { k: string; v: string }) {
+  return <div className="flex justify-between gap-4 py-3 text-sm"><dt className="text-muted">{k}</dt><dd className="text-right font-medium">{v}</dd></div>;
+}
