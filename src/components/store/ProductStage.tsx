@@ -1,10 +1,11 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
-import { ShoppingBag, Check, ChevronLeft, ChevronRight, Truck, Play } from "lucide-react";
+import { ShoppingBag, Check, ChevronLeft, ChevronRight, Truck, Play, Zap } from "lucide-react";
 import clsx from "clsx";
-import { cart } from "@/lib/client-store";
+import { cart, buyNow } from "@/lib/client-store";
 import { formatPrice, discountPercent } from "@/lib/format";
 import { resolveStage, textOn } from "@/lib/color";
 import { sortSizes } from "@/lib/sizes";
@@ -62,6 +63,14 @@ export default function ProductStage({ p, locale, t, tCart, fromCategory }: Prop
     cart.add({ productId: p.id, variantId: variant?.id ?? null, colorId, src: fromCategory ?? null });
     setAdded(true); setTimeout(() => setAdded(false), 1800);
   };
+  const router = useRouter();
+  // Buy now: only this item goes to checkout; the cart is left alone
+  const buyItNow = () => {
+    if (hasSizes && !size) { setHint(true); setTimeout(() => setHint(false), 2200); return; }
+    if (!available) return;
+    buyNow.set({ productId: p.id, variantId: variant?.id ?? null, colorId, qty: 1, src: fromCategory ?? null });
+    router.push(`/${locale}/checkout?now=1`);
+  };
 
   const sizePicker = hasSizes && (
     <div>
@@ -104,12 +113,18 @@ export default function ProductStage({ p, locale, t, tCart, fromCategory }: Prop
 
   const buy = (
     <div className="flex items-center gap-2">
+      {available && (
+        <button onClick={buyItNow}
+          className="flex h-14 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-5 text-[15px] font-extrabold text-brand shadow-xl ring-4 ring-white/30 transition hover:scale-[1.02] hover:shadow-2xl active:scale-[.98] sm:px-7 lg:flex-none">
+          <Zap className="size-5 fill-current" /> {t.buyNow}
+        </button>
+      )}
       <button onClick={addToCart} disabled={!available}
-        className={clsx("flex h-14 flex-1 items-center justify-center gap-2 rounded-full px-7 text-[15px] font-bold transition active:scale-[.98] lg:flex-none",
-          !available ? "cursor-not-allowed bg-black/20 text-white/70" : added ? "bg-emerald-500 text-white" : "bg-white text-ink shadow-xl hover:shadow-2xl")}>
-        {added ? <><Check className="size-5" /> {t.added}</> : !available ? t.outOfStock : <><ShoppingBag className="size-5" /> {t.addToCart}</>}
+        aria-label={t.addToCart} className={clsx("flex h-14 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[15px] font-bold transition active:scale-[.98] sm:px-5",
+          !available ? "cursor-not-allowed bg-black/20 text-white/70" : added ? "bg-emerald-500 text-white" : "border-2 border-white/70 bg-white/10 backdrop-blur hover:bg-white/20")}>
+        {added ? <><Check className="size-5" /> <span className="hidden sm:inline">{t.added}</span></> : !available ? t.outOfStock : <><ShoppingBag className="size-5" /> <span className="hidden sm:inline">{t.addToCart}</span></>}
       </button>
-      <FavButton id={p.id} t={t} className="size-14" />
+      <FavButton id={p.id} t={t} className="size-14 shrink-0" />
     </div>
   );
 
@@ -208,10 +223,13 @@ export default function ProductStage({ p, locale, t, tCart, fromCategory }: Prop
             <p className="font-display text-lg font-extrabold leading-none">{formatPrice(p.price, locale)}</p>
             <p className="truncate text-xs text-muted">{[color?.name, size].filter(Boolean).join(" · ") || p.name}</p>
           </div>
-          <button onClick={addToCart} disabled={!available} className={clsx("ml-auto flex h-12 items-center gap-2 rounded-full px-6 text-sm font-bold", !available ? "bg-zinc-200 text-muted" : added ? "bg-emerald-500 text-white" : "bg-brand text-white")}>
-            {added ? <Check className="size-4" /> : <ShoppingBag className="size-4" />} {added ? t.added : available ? t.addToCart : t.outOfStock}
+          <button onClick={addToCart} disabled={!available} aria-label={t.addToCart} className={clsx("ml-auto grid size-12 shrink-0 place-items-center rounded-full border-2", !available ? "border-zinc-200 bg-zinc-100 text-muted" : added ? "border-emerald-500 bg-emerald-500 text-white" : "border-ink/15 text-ink")}>
+            {added ? <Check className="size-5" /> : <ShoppingBag className="size-5" />}
           </button>
-          {added && <Link href={`/${locale}/cart`} className="text-sm font-semibold text-brand">{tCart.title}</Link>}
+          {available ? (
+            <button onClick={buyItNow} className="flex h-12 items-center gap-1.5 rounded-full bg-brand px-5 text-sm font-extrabold text-white shadow-lg shadow-brand/30"><Zap className="size-4 fill-current" />{t.buyNow}</button>
+          ) : <span className="rounded-full bg-zinc-200 px-4 py-3 text-sm font-bold text-muted">{t.outOfStock}</span>}
+          {added && <Link href={`/${locale}/cart`} className="hidden text-sm font-semibold text-brand sm:inline">{tCart.title}</Link>}
         </div>
       </div>
     </section>

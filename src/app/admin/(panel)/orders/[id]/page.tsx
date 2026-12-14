@@ -17,6 +17,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   if (!Number.isInteger(id)) notFound();
   const o = await db.query.orders.findFirst({ where: eq(s.orders.id, id), with: { items: true, events: { with: { user: true }, orderBy: [desc(s.orderEvents.createdAt)] } } });
   if (!o) notFound();
+  const firstView = !o.seenAt;
+  if (firstView) await db.update(s.orders).set({ seenAt: new Date() }).where(eq(s.orders.id, o.id));
   const [{ prev }] = await db.select({ prev: sql<number>`count(*)::int` }).from(s.orders).where(eq(s.orders.phone, o.phone));
   const fee = o.deliveryFeeStatus === "PENDING" ? null : o.deliveryFee ?? 0;
   const couriers = await db.select({ id: s.couriers.id, name: s.couriers.name, phone: s.couriers.phone }).from(s.couriers).where(eq(s.couriers.isActive, true)).orderBy(s.couriers.name);

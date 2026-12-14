@@ -80,3 +80,11 @@ export const favorites = {
   },
   clear() { write("fav", []); },
 };
+
+/** "Buy now": a single line checked out on its own, without touching the cart (per browser tab). */
+const BUY_NOW = "vz_buynow_v1";
+export const buyNow = {
+  set(line: CartLine) { try { sessionStorage.setItem(BUY_NOW, JSON.stringify([line])); } catch { /* private mode */ } },
+  get(): CartLine[] | null { try { const v = JSON.parse(sessionStorage.getItem(BUY_NOW) ?? "null"); return Array.isArray(v) && v.length ? v : null; } catch { return null; } },
+  clear() { try { sessionStorage.removeItem(BUY_NOW); } catch { /* ignore */ } },
+};

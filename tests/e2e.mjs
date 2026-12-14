@@ -56,18 +56,18 @@ ok("color switch changes main photo", img1 !== img2, `${(img1 || "").slice(-30)}
 const bg = await p.locator(".stage").first().evaluate((e) => getComputedStyle(e).getPropertyValue("--g-from"));
 ok("color switch changes background", /c9c7c4|201, 199, 196/i.test(bg), bg);
 ok("unavailable size disabled", await p.locator('button[title="Нет этого размера"]').count() >= 1);
-await p.locator('.fixed.bottom-0 button:has-text("В корзину")').click(); await p.waitForTimeout(300);
+await p.locator('.fixed.bottom-0 button[aria-label="В корзину"]').click(); await p.waitForTimeout(300);
 ok("add-to-cart requires size", (await p.content()).includes("Сначала выберите размер"));
 await p.locator('section button:has-text("42")').first().click();
-await p.locator('.fixed.bottom-0 button:has-text("В корзину")').click(); await p.waitForTimeout(400);
-ok("added to cart", (await p.locator('.fixed.bottom-0 button:has-text("Добавлено")').count()) === 1);
+await p.locator('.fixed.bottom-0 button[aria-label="В корзину"]').click(); await p.waitForTimeout(400);
+ok("added to cart", (await p.locator('.fixed.bottom-0 button[aria-label="В корзину"].bg-emerald-500').count()) === 1);
 // single-color product: no swatches
 await p.goto(BASE + "/ru/p/demo-dumbbells-2x10", { waitUntil: "networkidle" });
 ok("no color switcher for single-color product", (await p.locator("text=Цвет:").count()) === 0);
-await p.locator('.fixed.bottom-0 button:has-text("В корзину")').click(); await p.waitForTimeout(300);
+await p.locator('.fixed.bottom-0 button[aria-label="В корзину"]').click(); await p.waitForTimeout(300);
 // out of stock product
 await p.goto(BASE + "/ru/p/demo-volleyball-beach", { waitUntil: "networkidle" });
-ok("out-of-stock product cannot be added", await p.locator('.fixed.bottom-0 button:has-text("Нет в наличии")').isDisabled());
+ok("out-of-stock product cannot be added", (await p.locator('.fixed.bottom-0 button[aria-label="В корзину"]').isDisabled()) && (await p.locator('.fixed.bottom-0 >> text=Нет в наличии').count()) === 1 && (await p.locator('button:has-text("Купить сейчас")').count()) === 0);
 // favorites
 await p.locator('button[aria-label="В избранное"]:visible').first().click();
 await p.reload({ waitUntil: "networkidle" });
@@ -116,7 +116,7 @@ ok("cart cleared after order", (await p.content()).includes("Корзина пу
 
 // regions order with oversized → pending fee
 await p.goto(BASE + "/ru/p/demo-treadmill-run-x", { waitUntil: "networkidle" });
-await p.locator('.fixed.bottom-0 button:has-text("В корзину")').click(); await p.waitForTimeout(300);
+await p.locator('.fixed.bottom-0 button[aria-label="В корзину"]').click(); await p.waitForTimeout(300);
 await p.goto(BASE + "/ru/checkout", { waitUntil: "networkidle" }); await p.waitForTimeout(800);
 await p.click('button:has-text("Доставка в другие города")');
 await p.fill('input[name="name"]', "Регион Тест"); await p.fill('input[name="phone"]', "927001122");
@@ -135,6 +135,14 @@ ok("review needs consent", (await p.locator("text=Поставьте галоч�
 await p.check('form input[name="consent"]');
 await p.click('button:has-text("Отправить")'); await p.waitForTimeout(800);
 ok("review submitted for moderation", (await p.content()).includes("после проверки"));
+// buy now: only this item, cart untouched
+await p.goto(BASE + "/ru/p/demo-treadmill-run-x", { waitUntil: "networkidle" });
+await p.locator('.fixed.bottom-0 button:has-text("Купить сейчас")').click();
+await p.waitForURL(/\/checkout\?now=1/, { timeout: 10000 }); await p.waitForTimeout(1200);
+const nowAside = await p.locator("aside.h-fit").innerText();
+ok("buy now → checkout with only that item", nowAside.includes("Беговая дорожка") && nowAside.includes("только этот товар"));
+await p.goto(BASE + "/ru/cart", { waitUntil: "networkidle" });
+ok("buy now does not touch the cart", (await p.content()).includes("Корзина пуста"));
 await mctx.close();
 
 /* ---------------- admin (desktop) ---------------- */
@@ -190,6 +198,9 @@ ok("draft opens in product form with photos", (await a.locator('img[src*="/produ
 const draftSlugCheck = await fetch(BASE + "/ru/catalog?q=" + encodeURIComponent("Новый товар")).then((r) => r.text());
 ok("draft not visible on the site", !draftSlugCheck.includes("фото от"));
 
+// orders: new (unseen) ones are marked
+await a.goto(BASE + "/admin/orders", { waitUntil: "networkidle" });
+ok("new orders marked «Новый» in the list", (await a.locator('tbody tr:has-text("Регион Тест") span.animate-pulse').count()) === 1);
 // orders: set fee & status
 await a.goto(BASE + "/admin/orders?fee=pending", { waitUntil: "networkidle" });
 await a.locator("tbody a").first().click(); await a.waitForLoadState("networkidle");
@@ -208,6 +219,8 @@ ok("customer sees final total after fee set", (await cust.content()).includes("8
 
 // couriers: create, assign with deadline, deliver → customer page updates live, finance splits delivery
 const orderAdminUrl = a.url();
+await a.goto(BASE + "/admin/orders", { waitUntil: "networkidle" });
+ok("«Новый» mark disappears after opening the order", (await a.locator('tbody tr:has-text("Регион Тест") span.animate-pulse').count()) === 0);
 await a.goto(BASE + "/admin/couriers", { waitUntil: "networkidle" });
 await a.fill('input[placeholder="Имя"]', "Курьер Тест"); await a.fill('input[placeholder="Телефон"]', "+992900000001");
 await a.click('button:has-text("Добавить")'); await a.waitForTimeout(1500);

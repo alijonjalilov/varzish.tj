@@ -274,6 +274,8 @@ export const orders = pgTable("orders", {
   consentAt: timestamp("consent_at", { withTimezone: true }),
   /** COD = cash/transfer on delivery, ALIF / DC = online transfer to Alif or Dushanbe City */
   paymentMethod: varchar("payment_method", { length: 8 }).notNull().default("COD"),
+  /** first time a staff member opened the order — null = new, not yet seen ("НОВЫЙ" mark in admin) */
+  seenAt: timestamp("seen_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("orders_created_idx").on(t.createdAt), index("orders_status_idx").on(t.status)]);

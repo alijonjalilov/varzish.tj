@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { db, schema as s } from "@/db";
 import { requirePage } from "@/lib/auth";
 import { PageHead, Badge, ORDER_STATUS, METHOD, somoni, dt, inputCls } from "@/components/admin/ui";
+import { AutoRefresh } from "@/components/admin/AutoRefresh";
 
 export const metadata = { title: "Заказы" };
 export default async function Orders({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -17,11 +18,12 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
   if (sp.courier && /^\d+$/.test(sp.courier)) where.push(eq(s.orders.courierId, Number(sp.courier)));
   const rows = await db.select({ o: s.orders, courier: s.couriers.name, items: sql<number>`(select coalesce(sum(quantity),0)::int from ${s.orderItems} i where i.order_id = ${s.orders.id})` })
     .from(s.orders).leftJoin(s.couriers, eq(s.couriers.id, s.orders.courierId)).where(where.length ? and(...where) : undefined).orderBy(desc(s.orders.createdAt)).limit(300);
+  const [{ unseen }] = await db.select({ unseen: sql<number>`count(*)::int` }).from(s.orders).where(sql`${s.orders.seenAt} is null`);
   const counts = await db.select({ status: s.orders.status, n: sql<number>`count(*)::int` }).from(s.orders).groupBy(s.orders.status);
   const tab = (href: string, label: string, active: boolean, n?: number) => <Link href={href} className={`rounded-full px-3 py-1.5 text-sm font-semibold ${active ? "bg-zinc-900 text-white" : "bg-white text-zinc-600 ring-1 ring-zinc-200 hover:ring-zinc-400"}`}>{label}{n != null && <span className="ml-1 opacity-60">{n}</span>}</Link>;
   return (
     <>
-      <PageHead title="Заказы" subtitle="Оплата при получении. Регистрация покупателей не требуется." />
+      <PageHead title="Заказы" subtitle={unseen ? `Новых, ещё не открытых заказов: ${unseen}. Они отмечены оранжевым — пометка исчезнет, когда вы откроете заказ.` : "Новые заказы появятся здесь с оранжевой пометкой «Новый»."} actions={<AutoRefresh seconds={15} />} />
       <div className="mb-3 flex flex-wrap gap-2">
         {tab("/admin/orders", "Все", !sp.status && !sp.fee)}
         {Object.entries(ORDER_STATUS).map(([k, v]) => tab(`/admin/orders?status=${k}`, v.label, sp.status === k, counts.find((c) => c.status === k)?.n ?? 0))}
@@ -33,8 +35,8 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
           <thead className="bg-zinc-50 text-left text-xs uppercase tracking-wide text-zinc-500"><tr><th className="px-4 py-3">Заказ</th><th>Покупатель</th><th>Получение</th><th>Товаров</th><th>Сумма</th><th>Доставщик</th><th>Статус</th></tr></thead>
           <tbody>
             {rows.map(({ o, items, courier }) => (
-              <tr key={o.id} className="border-t border-zinc-100 hover:bg-zinc-50/60">
-                <td className="px-4 py-3"><Link href={`/admin/orders/${o.id}`} className="font-bold hover:text-brand">{o.number}</Link><div className="text-xs text-zinc-500">{dt(o.createdAt)}</div></td>
+              <tr key={o.id} className={`border-t border-zinc-100 ${!o.seenAt ? "bg-brand-50/70 hover:bg-brand-50" : "hover:bg-zinc-50/60"}`}>
+                <td className="px-4 py-3">{!o.seenAt && <span className="mr-2 inline-flex animate-pulse items-center rounded-full bg-brand px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">Новый</span>}<Link href={`/admin/orders/${o.id}`} className="font-bold hover:text-brand">{o.number}</Link><div className="text-xs text-zinc-500">{dt(o.createdAt)}</div></td>
                 <td>{o.name}<div className="text-xs text-zinc-500">{o.phone}</div></td>
                 <td>{METHOD[o.deliveryMethod]}<div className="text-xs text-zinc-500">{o.city}</div></td>
                 <td>{items}</td>

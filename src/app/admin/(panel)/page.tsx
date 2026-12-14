@@ -79,7 +79,7 @@ export default async function Dashboard() {
             <div className="-mx-5 overflow-x-auto"><table className="w-full min-w-[560px] text-sm"><tbody>
               {recent.map((o) => (
                 <tr key={o.id} className="border-t border-zinc-100 hover:bg-zinc-50">
-                  <td className="px-5 py-3"><Link href={`/admin/orders/${o.id}`} className="font-semibold hover:text-brand">{o.number}</Link><div className="text-xs text-zinc-500">{dt(o.createdAt)}</div></td>
+                  <td className="px-5 py-3">{!o.seenAt && <span className="mr-2 inline-flex animate-pulse rounded-full bg-brand px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">Новый</span>}<Link href={`/admin/orders/${o.id}`} className="font-semibold hover:text-brand">{o.number}</Link><div className="text-xs text-zinc-500">{dt(o.createdAt)}</div></td>
                   <td className="py-3">{o.name}<div className="text-xs text-zinc-500">{o.phone}</div></td>
                   <td className="py-3"><Badge tone={ORDER_STATUS[o.status].tone}>{ORDER_STATUS[o.status].label}</Badge></td>
                   <td className="px-5 py-3 text-right font-semibold">{somoni(o.subtotal + (o.deliveryFee ?? 0))}{o.deliveryFeeStatus === "PENDING" && <div className="text-xs font-normal text-amber-700">+ доставка уточняется</div>}</td>

@@ -17,7 +17,7 @@ const en: Dict = {
     suggestions: "Suggestions", byPhoto: "Similar to your photo:", photoButton: "Search by photo", photoSearching: "Looking for similar products…", photoError: "Couldn’t recognise the photo. Try another photo or search by name.", products: "Products", categories: "Categories", brands: "Brands", showAll: "Show all results",
   },
   product: {
-    inStock: "In stock", outOfStock: "Out of stock", addToCart: "Add to cart", added: "Added",
+    inStock: "In stock", outOfStock: "Out of stock", addToCart: "Add to cart", buyNow: "Buy now", added: "Added",
     addToFavorites: "Add to favorites", inFavorites: "In favorites", brand: "Brand", sku: "SKU",
     color: "Color", size: "Size", chooseSize: "Choose your size", chooseColor: "Choose a color",
     description: "Description", specs: "Specifications", reviews: "Reviews", video: "Video", similar: "Similar products",
@@ -57,7 +57,7 @@ const en: Dict = {
     payment: "Payment", cod: "Cash on delivery", codText: "Cash or transfer when you receive the order.",
     payOnline: "Pay online", payOnlineText: "Transfer to Alif or Dushanbe City", payAlif: "Alif", payDc: "Dushanbe City",
     payNumber: "Transfer number", payNumberLater: "We will send the transfer number when we confirm your order.", payHint: "Put your order number in the transfer comment.", copy: "Copy", copied: "Copied",
-    placeOrder: "Place order", placing: "Sending…", summary: "Your order",
+    placeOrder: "Place order", placing: "Sending…", summary: "Your order", buyNowNote: "Only this item is being ordered — your cart stays as it is.",
     methodDushanbe: "Delivery in Dushanbe", methodRegions: "Delivery to other cities and districts",
     methodPickup: "Store pickup", methodRegionsText: "We deliver to the taxi or carrier heading to your town or district — same price as in Dushanbe.",
     pickupAddress: "Pickup address", pickupTbd: "The manager will share the address after confirmation",

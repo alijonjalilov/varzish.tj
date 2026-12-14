@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Minus, Plus, Trash2, ShoppingBag, ArrowRight, Loader2, Truck, MapPin, Store, AlertTriangle, Wallet, CheckCircle2, Smartphone, Copy, Check } from "lucide-react";
 import clsx from "clsx";
-import { cart, useCart, type CartLine } from "@/lib/client-store";
+import { cart, useCart, buyNow, type CartLine } from "@/lib/client-store";
 import { getCartLines, placeOrder, type ResolvedLine } from "@/app/actions/store";
 import { formatPrice } from "@/lib/format";
 import { fmt, type Dict } from "@/lib/i18n";
@@ -13,8 +13,13 @@ import type { Locale } from "@/lib/i18n/config";
 
 type Delivery = NonNullable<Awaited<ReturnType<typeof getCartLines>>["delivery"]>;
 
-function useResolved(locale: Locale) {
-  const lines = useCart();
+function useResolved(locale: Locale, now = false) {
+  const cartLines = useCart();
+  // "Buy now" mode: a single item from sessionStorage instead of the cart
+  const [nowLines, setNowLines] = useState<CartLine[] | null | undefined>(now ? undefined : null);
+  useEffect(() => { if (now) setNowLines(buyNow.get()); }, [now]);
+  const lines = nowLines ?? cartLines;
+  const isNow = !!nowLines;
   const [data, setData] = useState<{ lines: Omit<ResolvedLine, "costPrice">[]; delivery: Delivery | null } | null>(null);
   const key = JSON.stringify(lines);
   useEffect(() => {
@@ -24,14 +29,14 @@ function useResolved(locale: Locale) {
       // drop lines whose product no longer exists
       if (r.ok && r.lines.length !== lines.length) {
         const keep = lines.filter((l) => r.lines.some((x) => x.productId === l.productId && x.variantId === l.variantId && x.colorId === l.colorId));
-        if (keep.length !== lines.length) cart.set(keep);
+        if (keep.length !== lines.length && !isNow) cart.set(keep);
       }
       setData({ lines: r.lines, delivery: r.delivery });
     });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, locale]);
-  return { raw: lines, data, loading: data === null };
+  return { raw: lines, data, loading: data === null || nowLines === undefined, isNow };
 }
 
 const idx = (raw: CartLine[], l: Omit<ResolvedLine, "costPrice">) => raw.findIndex((x) => x.productId === l.productId && x.variantId === l.variantId && x.colorId === l.colorId);
@@ -108,8 +113,8 @@ export function CartView({ locale, t }: { locale: Locale; t: Dict }) {
 
 type Method = "DUSHANBE" | "REGIONS" | "PICKUP";
 
-export function CheckoutForm({ locale, t }: { locale: Locale; t: Dict }) {
-  const { raw, data, loading } = useResolved(locale);
+export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Dict; now?: boolean }) {
+  const { raw, data, loading, isNow } = useResolved(locale, now);
   const router = useRouter();
   const [method, setMethod] = useState<Method>("DUSHANBE");
   const [pay, setPay] = useState<"COD" | "ALIF" | "DC">("COD");
@@ -129,7 +134,7 @@ export function CheckoutForm({ locale, t }: { locale: Locale; t: Dict }) {
     if (!enabled[method]) setMethod((["DUSHANBE", "REGIONS", "PICKUP"] as Method[]).find((m) => enabled[m]) ?? "DUSHANBE");
   }, [d, method]);
 
-  if (loading && raw.length) return <Skeleton />;
+  if (loading && (raw.length || now)) return <Skeleton />;
   if (!raw.length) return <Empty locale={locale} title={t.cart.empty} text={t.cart.emptyText} cta={t.cart.toCatalog} />;
 
   // Regions cost the same as Dushanbe: we deliver to the taxi/carrier leaving the city. Oversized → price set by manager.
@@ -155,7 +160,7 @@ export function CheckoutForm({ locale, t }: { locale: Locale; t: Dict }) {
     if (errs.length) { document.querySelector<HTMLInputElement>(`[name="${errs[0]}"]`)?.focus(); return; }
     start(async () => {
       const r = await placeOrder({ locale, name: v("name"), phone: v("phone"), city: v("city"), address: v("address"), comment: v("comment"), method, payment: pay, lines: raw, consent: true, website: v("website") });
-      if (r.ok) { cart.clear(); router.push(`/${locale}/order/${r.token}?new=1`); }
+      if (r.ok) { if (isNow) buyNow.clear(); else cart.clear(); router.push(`/${locale}/order/${r.token}?new=1`); }
       else if (r.error === "validation") setErrors(r.fields ?? []);
       else if (r.error === "unavailable") { setGeneral(tc.errorUnavailable); router.push(`/${locale}/cart`); }
       else setGeneral(tc.errorGeneric);
@@ -239,6 +244,7 @@ export function CheckoutForm({ locale, t }: { locale: Locale; t: Dict }) {
       </div>
       <aside className="h-fit rounded-[28px] bg-white p-6 shadow-soft lg:sticky lg:top-24">
         <h2 className="mb-4 font-display text-xl font-bold">{tc.summary}</h2>
+        {isNow && <p className="mb-3 rounded-xl bg-brand-50 px-3 py-2 text-xs font-medium text-brand">{tc.buyNowNote}</p>}
         <div className="max-h-72 space-y-3 overflow-y-auto">
           {lines.map((l) => (
             <div key={`${l.productId}-${l.variantId}-${l.colorId}`} className="flex gap-3">

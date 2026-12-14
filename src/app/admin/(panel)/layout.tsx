@@ -15,7 +15,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     );
   }
   const [[{ newOrders }], [{ pending }]] = await Promise.all([
-    db.select({ newOrders: sql<number>`count(*)::int` }).from(s.orders).where(eq(s.orders.status, "NEW")),
+    db.select({ newOrders: sql<number>`count(*)::int` }).from(s.orders).where(sql`${s.orders.seenAt} is null`),
     db.select({ pending: sql<number>`count(*)::int` }).from(s.reviews).where(eq(s.reviews.status, "PENDING")),
   ]);
   const all: (NavItem & { perm?: Parameters<typeof can>[1] })[] = [
