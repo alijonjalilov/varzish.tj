@@ -6,7 +6,7 @@ import { ShoppingBag, Check, ChevronLeft, ChevronRight, Truck, Play } from "luci
 import clsx from "clsx";
 import { cart } from "@/lib/client-store";
 import { formatPrice, discountPercent } from "@/lib/format";
-import { stageColors, textOn } from "@/lib/color";
+import { resolveStage, textOn } from "@/lib/color";
 import { sortSizes } from "@/lib/sizes";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dict } from "@/lib/i18n";
@@ -45,7 +45,7 @@ export default function ProductStage({ p, locale, t, tCart }: Props) {
     : variantsForColor.find((v) => colorId == null || v.colorId === colorId) ?? null;
   const available = p.inStock && (colorId == null || colorAvailable(colorId)) && (hasSizes ? (size ? sizeAvailable(size) : variantsForColor.some((v) => v.size && v.inStock)) : variant ? variant.inStock : true);
 
-  const [from, to] = stageColors(color?.hex, color?.bgFrom, color?.bgTo);
+  const [from, to] = resolveStage({ colorHex: p.colors.length > 1 || !p.bgAuto ? color?.hex : null, colorFrom: color?.bgFrom, colorTo: color?.bgTo, preset: p.bgPreset, auto: p.bgAuto });
   const tone = textOn(from);
   const light = tone === "light";
   const pct = discountPercent(p.price, p.oldPrice);

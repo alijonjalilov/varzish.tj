@@ -135,32 +135,28 @@ await a.screenshot({ path: `${OUT}/a_dashboard.png`, fullPage: true });
 
 // smart product creation
 await a.goto(BASE + "/admin/products/new", { waitUntil: "networkidle" });
-await a.fill('input.h-12.text-base', "Беговая дорожка Home Pro");
+const [chooser] = await Promise.all([a.waitForEvent("filechooser"), a.click("text=Перетащите фото сюда")]);
+await chooser.setFiles("public/demo/demo-treadmill-run-x-black-0.webp");
+await a.waitForSelector('text=ГЛАВНОЕ', { timeout: 15000 });
+ok("photo upload + compression", true);
+await a.fill('input[placeholder^="Например: Беговая"]', "Беговая дорожка Home Pro");
 await a.waitForTimeout(300);
-const sugText = await a.locator("text=Умные подсказки").count();
-ok("smart suggestion appears for treadmill", sugText === 1);
+ok("smart suggestion appears for treadmill", (await a.locator("text=Подсказки").count()) === 1);
 ok("suggests treadmill attributes", (await a.content()).includes("Мощность двигателя"));
 await a.screenshot({ path: `${OUT}/a_product_new.png`, fullPage: false });
 await a.locator('button:has-text("+ Характеристики")').click();
 await a.locator('button:has-text("+ Фитнес и тренажёры")').click();
-await a.locator('button:has-text("Крупногабаритный (доставка")').click();
-await a.locator('button:has-text("TJ")').first().click();
-await a.fill('input.h-12.text-base', "Роҳчаи давидан Home Pro");
-await a.locator('button:has-text("EN")').first().click();
-await a.fill('input.h-12.text-base', "Home Pro treadmill");
+await a.locator('button:has-text("Крупногабаритный")').first().click();
+ok("only Russian name field (no TJ/EN tabs in step 2)", (await a.locator('button:has-text("TJ")').count()) === 0);
 await a.locator('input[inputmode="decimal"]').first().fill("5999");
-// upload a photo
-const [chooser] = await Promise.all([a.waitForEvent("filechooser"), a.click("text=Перетащите фото")]);
-await chooser.setFiles("public/demo/demo-treadmill-run-x-black-0.webp");
-await a.waitForSelector('text=ГЛАВНОЕ', { timeout: 15000 });
-ok("photo upload + compression", true);
+ok("automatic background option selected by default", (await a.locator('button:has-text("Авто")').count()) === 1);
 await a.locator('button:has-text("Опубликовать")').first().click();
-await a.waitForURL(/\/admin\/products\/\d+$/, { timeout: 15000 });
-ok("product created & published", /\/admin\/products\/\d+$/.test(a.url()));
-const newId = a.url().split("/").pop();
+await a.waitForURL(/\/admin\/products\/\d+(\?.*)?$/, { timeout: 15000 });
+ok("product created & published", /\/admin\/products\/\d+/.test(a.url()));
+const newId = a.url().split("/").pop().split("?")[0];
 const page2 = await newPage(actx);
 await page2.goto(BASE + "/en/catalog?q=Home%20Pro", { waitUntil: "networkidle" });
-ok("new product visible on site (EN)", (await page2.content()).includes("Home Pro treadmill"));
+ok("new product visible on site (EN)", (await page2.content()).includes("Home Pro"));
 await page2.close();
 
 // orders: set fee & status

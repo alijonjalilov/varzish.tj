@@ -255,6 +255,7 @@ export async function getProductPage(slug: string, locale: Locale, opts: { inclu
   const rating = revs.length ? Math.round((revs.reduce((a, r) => a + r.rating, 0) / revs.length) * 10) / 10 : null;
   return {
     id: p.id, slug: p.slug, sku: p.sku, price: p.price, oldPrice: p.oldPrice, inStock: p.inStock, isOversized: p.isOversized,
+    bgPreset: p.bgPreset, bgAuto: p.bgAuto,
     flags: { isBestseller: p.isBestseller, isNew: p.isNew, isPopular: p.isPopular, isDiscount: p.isDiscount },
     name: tr?.name ?? "", description: tr?.description ?? "", seoTitle: tr?.seoTitle, seoDescription: tr?.seoDescription,
     translations: Object.fromEntries(p.translations.map((t) => [t.locale, { name: t.name }])) as Partial<Record<Locale, { name: string }>>,

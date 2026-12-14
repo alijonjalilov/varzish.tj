@@ -1,8 +1,7 @@
 "use client";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import clsx from "clsx";
 import {
   LayoutDashboard, Package, PlusCircle, FolderTree, Tags, ClipboardList, Users, MessageSquare, Flame, Sparkles, TrendingUp, Percent,
@@ -15,67 +14,73 @@ const ICONS = { LayoutDashboard, Package, PlusCircle, FolderTree, Tags, Clipboar
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; group: string; badge?: number };
 
 export default function Sidebar({ items, user }: { items: NavItem[]; user: { name: string; email: string; isOwner: boolean } }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false); // collapsed by default, remembered per browser
+  const [ready, setReady] = useState(false);
   const pathname = usePathname();
   const sp = useSearchParams();
+  useEffect(() => {
+    try { setOpen(localStorage.getItem("vz_admin_nav") === "open"); } catch { /* private mode */ }
+    setReady(true);
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    try { localStorage.setItem("vz_admin_nav", open ? "open" : "closed"); } catch { /* ignore */ }
+    const apply = () => document.documentElement.style.setProperty("--admin-nav", open && window.innerWidth >= 1024 ? "16rem" : "0px");
+    apply(); window.addEventListener("resize", apply); return () => window.removeEventListener("resize", apply);
+  }, [open, ready]);
+  const closeOnMobile = () => { if (window.innerWidth < 1024) setOpen(false); };
   const full = pathname + (sp.get("flag") ? `?flag=${sp.get("flag")}` : "");
   const isActive = (href: string) => href === "/admin" ? pathname === "/admin" : href.includes("?") ? full === href : pathname.startsWith(href) && !sp.get("flag") && !(href === "/admin/products" && pathname === "/admin/products/new");
   const groups = [...new Set(items.map((i) => i.group))];
-  const nav = (
-    <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
-      {groups.map((g) => (
-        <div key={g}>
-          <p className="mb-1 px-3 text-[11px] font-bold uppercase tracking-widest text-zinc-400">{g}</p>
-          {items.filter((i) => i.group === g).map((i) => {
-            const I = ICONS[i.icon];
-            return (
-              <Link key={i.href} href={i.href} onClick={() => setOpen(false)} className={clsx("flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition", isActive(i.href) ? "bg-brand text-white shadow-sm" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900")}>
-                <I className="size-[18px]" /> <span className="flex-1">{i.label}</span>
-                {i.badge ? <span className={clsx("rounded-full px-1.5 text-[11px] font-bold", isActive(i.href) ? "bg-white/25" : "bg-brand text-white")}>{i.badge}</span> : null}
-              </Link>
-            );
-          })}
-        </div>
-      ))}
-    </nav>
-  );
-  const shell = (
-    <>
-      <div className="flex items-center justify-between px-6 py-5">
-        <Link href="/admin"><Logo locale="ru" size={32} /></Link>
-        <span className="rounded-md bg-zinc-900 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">Admin</span>
-      </div>
-      {nav}
-      <div className="border-t border-zinc-200 p-3">
-        <div className="flex items-center gap-3 rounded-xl px-3 py-2">
-          <span className="grid size-9 place-items-center rounded-full bg-zinc-900 text-sm font-bold text-white">{user.name.slice(0, 1).toUpperCase()}</span>
-          <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{user.name}</span><span className="block truncate text-xs text-zinc-500">{user.isOwner ? "Владелец" : "Сотрудник"}</span></span>
-        </div>
-        <div className="mt-1 grid grid-cols-3 gap-1">
-          <Link href="/ru" target="_blank" className="grid place-items-center rounded-lg py-2 text-zinc-500 hover:bg-zinc-100" title="Открыть сайт"><ExternalLink className="size-4" /></Link>
-          <Link href="/admin/account" className="grid place-items-center rounded-lg py-2 text-zinc-500 hover:bg-zinc-100" title="Сменить пароль"><KeyRound className="size-4" /></Link>
-          <form action={logoutAction}><button className="grid w-full place-items-center rounded-lg py-2 text-zinc-500 hover:bg-red-50 hover:text-red-600" title="Выйти"><LogOut className="size-4" /></button></form>
-        </div>
-      </div>
-    </>
-  );
+  const current = items.find((i) => isActive(i.href));
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-zinc-200 bg-white lg:flex">{shell}</aside>
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
-        <button onClick={() => setOpen(true)} className="grid size-10 place-items-center rounded-xl hover:bg-zinc-100"><Menu className="size-5" /></button>
-        <Logo locale="ru" size={28} />
-        <span className="size-10" />
+      {/* top bar — always visible; the menu button opens/closes the side panel */}
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-zinc-200 bg-white/90 px-3 backdrop-blur transition-[margin]" style={{ marginLeft: "var(--admin-nav, 0px)" }}>
+        <button onClick={() => setOpen((v) => !v)} className="flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold hover:bg-zinc-100" aria-label="Меню" aria-expanded={open}>
+          {open ? <X className="size-5" /> : <Menu className="size-5" />}<span className="hidden sm:inline">{open ? "Скрыть меню" : "Меню"}</span>
+        </button>
+        {!open && <Link href="/admin" className="hidden sm:block"><Logo locale="ru" size={26} /></Link>}
+        {current && <span className="truncate text-sm text-zinc-500">· {current.label}</span>}
+        <span className="ml-auto flex items-center gap-1">
+          <Link href="/admin/products/new" className="hidden h-9 items-center gap-1.5 rounded-xl bg-brand px-3 text-sm font-semibold text-white hover:bg-brand-600 sm:flex"><PlusCircle className="size-4" />Товар</Link>
+          <Link href="/ru" target="_blank" className="grid size-9 place-items-center rounded-xl text-zinc-500 hover:bg-zinc-100" title="Открыть сайт"><ExternalLink className="size-4" /></Link>
+        </span>
       </header>
-      {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-72 flex-col bg-white">
-            <button onClick={() => setOpen(false)} className="absolute right-3 top-4 grid size-9 place-items-center rounded-lg hover:bg-zinc-100"><X className="size-5" /></button>
-            {shell}
-          </aside>
+
+      {open && <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setOpen(false)} />}
+      <aside className={clsx("fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-zinc-200 bg-white transition-transform duration-300", open ? "translate-x-0" : "-translate-x-full")}>
+        <div className="flex items-center justify-between px-5 py-4">
+          <Link href="/admin" onClick={closeOnMobile}><Logo locale="ru" size={30} /></Link>
+          <button onClick={() => setOpen(false)} className="grid size-9 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100" title="Скрыть меню"><X className="size-5" /></button>
         </div>
-      )}
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
+          {groups.map((g) => (
+            <div key={g}>
+              <p className="mb-1 px-3 text-[11px] font-bold uppercase tracking-widest text-zinc-400">{g}</p>
+              {items.filter((i) => i.group === g).map((i) => {
+                const I = ICONS[i.icon];
+                return (
+                  <Link key={i.href} href={i.href} onClick={closeOnMobile} className={clsx("flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition", isActive(i.href) ? "bg-brand text-white shadow-sm" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900")}>
+                    <I className="size-[18px]" /> <span className="flex-1">{i.label}</span>
+                    {i.badge ? <span className={clsx("rounded-full px-1.5 text-[11px] font-bold", isActive(i.href) ? "bg-white/25" : "bg-brand text-white")}>{i.badge}</span> : null}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+        <div className="border-t border-zinc-200 p-3">
+          <div className="flex items-center gap-3 rounded-xl px-3 py-2">
+            <span className="grid size-9 place-items-center rounded-full bg-zinc-900 text-sm font-bold text-white">{user.name.slice(0, 1).toUpperCase()}</span>
+            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{user.name}</span><span className="block truncate text-xs text-zinc-500">{user.isOwner ? "Владелец" : "Сотрудник"}</span></span>
+          </div>
+          <div className="mt-1 grid grid-cols-2 gap-1">
+            <Link href="/admin/account" onClick={closeOnMobile} className="flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs text-zinc-500 hover:bg-zinc-100" title="Сменить пароль"><KeyRound className="size-4" />Пароль</Link>
+            <form action={logoutAction}><button className="flex w-full items-center justify-center gap-1.5 rounded-lg py-2 text-xs text-zinc-500 hover:bg-red-50 hover:text-red-600" title="Выйти"><LogOut className="size-4" />Выйти</button></form>
+          </div>
+        </div>
+      </aside>
     </>
   );
 }

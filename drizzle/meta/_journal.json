@@ -15,6 +15,13 @@
       "when": 1797248839840,
       "tag": "0001_featured_section",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797256328100,
+      "tag": "0002_product_background",
+      "breakpoints": true
     }
   ]
 }

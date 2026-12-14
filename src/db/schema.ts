@@ -117,6 +117,10 @@ export const products = pgTable("products", {
   showOnHome: boolean("show_on_home").notNull().default(false),
   /** large items (treadmills, pools...) → negotiable delivery */
   isOversized: boolean("is_oversized").notNull().default(false),
+  /** presentation background: manual preset key (lib/color BG_PRESETS) or null = automatic */
+  bgPreset: varchar("bg_preset", { length: 32 }),
+  /** dominant colour of the main photo, computed on save; used for the automatic background */
+  bgAuto: varchar("bg_auto", { length: 9 }),
   viewCount: integer("view_count").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

@@ -17,7 +17,7 @@ export const emptyProduct = (): ProductFormState => ({
   slug: "", sku: "", brandId: null, productType: null, price: "", oldPrice: "", status: "DRAFT", inStock: true,
   isBestseller: false, isNew: true, isPopular: false, isDiscount: false, showOnHome: false, isOversized: false,
   name: { tg: "", ru: "", en: "" }, description: { tg: "", ru: "", en: "" }, seoTitle: { tg: "", ru: "", en: "" }, seoDescription: { tg: "", ru: "", en: "" },
-  categoryIds: [], colors: [], sizes: [], availability: {}, attributes: [], images: [], videos: [],
+  categoryIds: [], colors: [], sizes: [], availability: {}, attributes: [], images: [], videos: [], bgPreset: null, bgAuto: null,
 });
 
 export async function loadProduct(id: number): Promise<ProductFormState | null> {
@@ -34,6 +34,7 @@ export async function loadProduct(id: number): Promise<ProductFormState | null> 
   for (const v of p.variants) availability[`${ck(v.colorId)}|${v.size ?? "-"}`] = v.inStock;
   return {
     id: p.id, slug: p.slug, sku: p.sku ?? "", brandId: p.brandId, productType: p.productType, price: diramToInput(p.price), oldPrice: diramToInput(p.oldPrice),
+    bgPreset: p.bgPreset, bgAuto: p.bgAuto,
     status: p.status, inStock: p.inStock, isBestseller: p.isBestseller, isNew: p.isNew, isPopular: p.isPopular, isDiscount: p.isDiscount, showOnHome: p.showOnHome, isOversized: p.isOversized,
     name: L("name"), description: L("description"), seoTitle: L("seoTitle"), seoDescription: L("seoDescription"),
     categoryIds: p.categories.map((c) => c.categoryId),

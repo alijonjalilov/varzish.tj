@@ -6,6 +6,9 @@ import { db, schema as s } from "@/db";
 import { requireAction, can, audit, ForbiddenError } from "@/lib/auth";
 import { deleteObject } from "@/lib/storage";
 import { slugify } from "@/lib/format";
+import { translateBatch, translationProvider } from "@/lib/translate";
+import { dominantColor } from "@/lib/image-color";
+import { BG_PRESETS } from "@/lib/color";
 
 const L3 = z.object({ tg: z.string().trim().max(20000), ru: z.string().trim().max(20000), en: z.string().trim().max(20000) });
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -23,17 +26,18 @@ const ProductInput = z.object({
   isBestseller: z.boolean(), isNew: z.boolean(), isPopular: z.boolean(), isDiscount: z.boolean(), showOnHome: z.boolean(), isOversized: z.boolean(),
   name: L3, description: L3, seoTitle: L3, seoDescription: L3,
   categoryIds: z.array(z.number().int().positive()).min(1, "Выберите хотя бы одну категорию").max(20),
-  colors: z.array(z.object({ key: z.string().max(40), id: z.number().int().positive().optional(), nameTg: z.string().trim().min(1).max(60), nameRu: z.string().trim().min(1).max(60), nameEn: z.string().trim().min(1).max(60), hex, bgFrom: hex.nullable(), bgTo: hex.nullable() })).max(20),
+  colors: z.array(z.object({ key: z.string().max(40), id: z.number().int().positive().optional(), nameTg: z.string().trim().max(60), nameRu: z.string().trim().min(1, "Укажите название цвета").max(60), nameEn: z.string().trim().max(60), hex, bgFrom: hex.nullable(), bgTo: hex.nullable() })).max(20),
+  bgPreset: z.string().max(32).nullable().optional(),
   sizes: z.array(z.string().trim().min(1).max(32)).max(60),
   /** availability per `${colorKey}|${size}`; colorKey "-" when no colors, size "-" when no sizes */
   availability: z.record(z.string().max(80), z.boolean()),
-  attributes: z.array(z.object({ key: z.string().trim().min(1).max(64), labelTg: z.string().trim().max(120), labelRu: z.string().trim().min(1).max(120), labelEn: z.string().trim().max(120), valueTg: z.string().trim().max(500), valueRu: z.string().trim().max(500), valueEn: z.string().trim().max(500) })).max(60),
+  attributes: z.array(z.object({ key: z.string().trim().min(1).max(64), labelTg: z.string().trim().max(120), labelRu: z.string().trim().min(1, "Укажите название характеристики").max(120), labelEn: z.string().trim().max(120), valueTg: z.string().trim().max(500), valueRu: z.string().trim().max(500), valueEn: z.string().trim().max(500) })).max(60),
   images: z.array(z.object({ id: z.number().int().positive().optional(), url: z.string().max(1000), storageKey: z.string().max(500).nullable().optional(), colorKey: z.string().max(40).nullable(), width: z.number().int().nullable().optional(), height: z.number().int().nullable().optional() })).max(80),
   videos: z.array(z.object({ id: z.number().int().positive().optional(), url: z.string().max(1000), storageKey: z.string().max(500).nullable().optional() })).max(10),
 });
 export type ProductPayload = z.input<typeof ProductInput>;
 
-export type SaveResult = { ok: true; id: number; slug: string } | { ok: false; error: string };
+export type SaveResult = { ok: true; id: number; slug: string; warning?: string } | { ok: false; error: string };
 
 function okUrl(u: string) {
   return u.startsWith("/media/") || u.startsWith("/demo/") || (!!process.env.R2_PUBLIC_URL && u.startsWith(process.env.R2_PUBLIC_URL)) || /^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(u);
@@ -45,7 +49,8 @@ export async function saveProduct(payload: ProductPayload): Promise<SaveResult> 
   const parsed = ProductInput.safeParse(payload);
   if (!parsed.success) return { ok: false, error: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).slice(0, 3).join("; ") };
   const p = parsed.data;
-  if (!p.name.ru || !p.name.tg || !p.name.en) return { ok: false, error: "Заполните название на всех трёх языках (TJ, RU, EN)" };
+  if (!p.name.ru) return { ok: false, error: "Введите название товара" };
+  if (p.bgPreset && !BG_PRESETS[p.bgPreset]) p.bgPreset = null;
   if (p.status === "PUBLISHED" && p.images.length === 0) return { ok: false, error: "Для публикации добавьте хотя бы одну фотографию" };
   if (p.oldPrice != null && p.oldPrice <= p.price) p.oldPrice = null;
   const mediaAllowed = can(user, "products.media");
@@ -63,12 +68,54 @@ export async function saveProduct(payload: ProductPayload): Promise<SaveResult> 
     if (clash) return { ok: false, error: `Артикул ${p.sku} уже используется` };
   }
 
+  /* ---- automatic translation RU → TJ/EN (stored in DB, done once on save) ---- */
+  let warning: string | undefined;
+  const old = p.id ? await db.query.products.findFirst({ where: eq(s.products.id, p.id), with: { translations: true, colors: true, attributes: true } }) : null;
+  const oldRu = (k: "name" | "description" | "seoTitle" | "seoDescription") => old?.translations.find((t) => t.locale === "ru")?.[k] ?? "";
+  type Item = { ru: string; oldRu: string; tg: string; en: string; set: (tg: string, en: string) => void };
+  const items: Item[] = [];
+  for (const k of ["name", "description", "seoTitle", "seoDescription"] as const) {
+    items.push({ ru: p[k].ru, oldRu: oldRu(k), tg: p[k].tg, en: p[k].en, set: (tg, en) => { p[k].tg = tg; p[k].en = en; } });
+  }
+  for (const c of p.colors) {
+    const o = old?.colors.find((x) => x.id === c.id);
+    items.push({ ru: c.nameRu, oldRu: o?.nameRu ?? "", tg: c.nameTg, en: c.nameEn, set: (tg, en) => { c.nameTg = tg; c.nameEn = en; } });
+  }
+  for (const a of p.attributes) {
+    const o = old?.attributes.find((x) => x.key === a.key);
+    items.push({ ru: a.labelRu, oldRu: o?.labelRu ?? "", tg: a.labelTg, en: a.labelEn, set: (tg, en) => { a.labelTg = tg; a.labelEn = en; } });
+    items.push({ ru: a.valueRu, oldRu: o?.valueRu ?? "", tg: a.valueTg, en: a.valueEn, set: (tg, en) => { a.valueTg = tg; a.valueEn = en; } });
+  }
+  const todo = items.filter((i) => i.ru && (i.ru !== i.oldRu || !i.tg || !i.en));
+  if (todo.length) {
+    try {
+      const [tg, en] = await Promise.all([translateBatch(todo.map((i) => i.ru), "tg"), translateBatch(todo.map((i) => i.ru), "en")]);
+      if (tg && en) todo.forEach((i, k) => i.set(tg[k] || i.ru, en[k] || i.ru));
+      else {
+        todo.forEach((i) => i.set(i.tg || i.ru, i.en || i.ru));
+        warning = "Автоперевод не настроен: таджикская и английская версии пока показывают русский текст. Добавьте ключ перевода в Railway (см. README).";
+      }
+    } catch (e) {
+      console.error("translate", e);
+      todo.forEach((i) => i.set(i.tg || i.ru, i.en || i.ru));
+      warning = "Не удалось перевести автоматически, сохранено на русском. Попробуйте сохранить ещё раз позже.";
+    }
+  }
+  items.filter((i) => !i.ru).forEach((i) => i.set("", ""));
+
+  /* ---- automatic background: dominant colour of the main photo ---- */
+  let bgAuto = old?.bgAuto ?? null;
+  const firstImg = p.images[0]?.url;
+  const oldFirst = p.id ? (await db.query.productImages.findFirst({ where: eq(s.productImages.productId, p.id), orderBy: (i, { asc }) => [asc(i.sortOrder), asc(i.id)] }))?.url : undefined;
+  if (firstImg && (firstImg !== oldFirst || !bgAuto)) bgAuto = (await dominantColor(firstImg).catch(() => null)) ?? bgAuto;
+  if (!firstImg) bgAuto = null;
+
   const removedKeys: string[] = [];
   const id = await db.transaction(async (tx) => {
     const base = {
       slug, sku: p.sku || null, brandId: p.brandId, productType: p.productType, price: p.price, oldPrice: p.oldPrice, status: p.status,
       inStock: p.inStock, isBestseller: p.isBestseller, isNew: p.isNew, isPopular: p.isPopular, isDiscount: p.isDiscount || (p.oldPrice != null),
-      showOnHome: p.showOnHome, isOversized: p.isOversized, updatedAt: new Date(),
+      showOnHome: p.showOnHome, isOversized: p.isOversized, bgPreset: p.bgPreset ?? null, bgAuto, updatedAt: new Date(),
     };
     let productId = p.id;
     if (productId) {
@@ -143,7 +190,7 @@ export async function saveProduct(payload: ProductPayload): Promise<SaveResult> 
   await Promise.all(removedKeys.map(deleteObject));
   await audit(user.id, p.id ? "product.update" : "product.create", "product", id, { name: p.name.ru, status: p.status });
   revalidatePath("/", "layout");
-  return { ok: true, id, slug };
+  return { ok: true, id, slug, warning };
 }
 
 const FLAG = z.enum(["isBestseller", "isNew", "isPopular", "isDiscount", "showOnHome", "inStock"]);

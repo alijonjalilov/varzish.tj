@@ -363,7 +363,7 @@ export function SectionsManager({ sections, categories }: { sections: Sec[]; cat
       ))}
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-zinc-300 p-3">
         <span className="text-sm font-medium">Новая подборка «Всё для…»:</span>
-        <select value={newCat} onChange={(e) => setNewCat(e.target.value ? Number(e.target.value) : "")} className={inputCls + " w-auto"}><option value="">Выберите вид спорта</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+        <select value={newCat} onChange={(e) => setNewCat(e.target.value ? Number(e.target.value) : "")} className={inputCls.replace("w-full ", "") + " w-auto"}><option value="">Выберите вид спорта</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
         <ActBtn fn={() => newCat ? A.addCollection(newCat) : Promise.resolve({ ok: false, error: "Выберите категорию" })} variant="dark"><Plus className="size-4" />Добавить</ActBtn>
       </div>
     </div>
@@ -393,7 +393,7 @@ function SectionEditor({ s, categories }: { s: Sec; categories: { id: number; na
           <div className="space-y-2">
             {items.map((it, i) => (
               <div key={i} className="grid gap-2 rounded-xl border border-zinc-200 p-2 md:grid-cols-[auto_1fr_2fr_auto]">
-                <select value={it.icon} onChange={(e) => setItems(items.map((x, j) => j === i ? { ...x, icon: e.target.value } : x))} className={inputCls + " w-auto"}>{ADV_ICON_KEYS.map((k) => <option key={k}>{k}</option>)}</select>
+                <select value={it.icon} onChange={(e) => setItems(items.map((x, j) => j === i ? { ...x, icon: e.target.value } : x))} className={inputCls.replace("w-full ", "") + " w-auto"}>{ADV_ICON_KEYS.map((k) => <option key={k}>{k}</option>)}</select>
                 <input value={it.title} onChange={(e) => setItems(items.map((x, j) => j === i ? { ...x, title: e.target.value } : x))} className={inputCls} placeholder="Заголовок" />
                 <input value={it.text} onChange={(e) => setItems(items.map((x, j) => j === i ? { ...x, text: e.target.value } : x))} className={inputCls} placeholder="Текст" />
                 <Btn type="button" variant="danger" onClick={() => setItems(items.filter((_, j) => j !== i))}><Trash2 className="size-4" /></Btn>

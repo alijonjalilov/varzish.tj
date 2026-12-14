@@ -36,7 +36,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-screen">
       <Suspense><Sidebar items={items} user={{ name: u.name, email: u.email, isOwner: u.isOwner }} /></Suspense>
-      <main className="px-4 py-6 lg:ml-64 lg:px-8 lg:py-8"><div className="mx-auto max-w-[1280px]">{children}</div></main>
+      <main className="px-4 py-6 transition-[margin] lg:px-8 lg:py-8" style={{ marginLeft: "var(--admin-nav, 0px)" }}><div className="mx-auto max-w-[1280px]">{children}</div></main>
     </div>
   );
 }
