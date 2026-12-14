@@ -5,8 +5,10 @@ import * as schema from "./schema";
 const globalForDb = globalThis as unknown as { pool?: Pool };
 
 function makePool() {
+  // The pool connects lazily, so importing this module never needs the DB
+  // (important for `next build` on Railway, where the database is not reachable yet).
   const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL is not set");
+  if (!url && process.env.NEXT_PHASE !== "phase-production-build") console.warn("DATABASE_URL is not set");
   return new Pool({
     connectionString: url,
     max: Number(process.env.DB_POOL_MAX ?? 10),

@@ -2,6 +2,8 @@ import { promises as fs } from "fs";
 import path from "path";
 import { LOCAL_ROOT } from "@/lib/storage";
 
+export const dynamic = "force-dynamic";
+
 /** Serves files saved by the "local" storage driver (development only). */
 const TYPES: Record<string, string> = { webp: "image/webp", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime" };
 export async function GET(_: Request, { params }: { params: Promise<{ key: string[] }> }) {

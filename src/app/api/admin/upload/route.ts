@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { requireAction, ForbiddenError, audit } from "@/lib/auth";
 import { saveImage, saveVideo } from "@/lib/storage";
 
+export const dynamic = "force-dynamic";
+
 /** Multipart upload for admin media. Permission depends on the target scope. */
 const SCOPES = { product: "products.media", category: "categories.manage", banner: "homepage.manage", review: "reviews.manage" } as const;
 
