@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { requirePage, can } from "@/lib/auth";
 import { courierLedger } from "@/lib/couriers";
-import { PageHead } from "@/components/admin/ui";
+import { PageHead, TeamTabs } from "@/components/admin/ui";
 import { CouriersManager, type CourierRow } from "@/components/admin/editors";
 
 export const metadata = { title: "Доставщики" };
@@ -26,7 +26,8 @@ export default async function Couriers() {
   }));
   return (
     <>
-      <PageHead title="Доставщики" subtitle="Люди, которые развозят заказы. Плата за доставку доставленного заказа начисляется назначенному доставщику." />
+      <PageHead title="Сотрудники" subtitle="Доставщики видят только свои заказы: номер, товары, адрес, телефон, срок и комментарий. Плата за доставку начисляется назначенному доставщику." />
+      <TeamTabs active="couriers" showWorkers={u.isOwner} />
       <CouriersManager rows={full as CourierRow[]} canPay={canPay} canLogin={u.isOwner} />
       <p className="mt-6 text-xs text-zinc-400">Доставщик входит по своему логину и видит только свои заказы; при любом изменении заказа у него появляется уведомление. Отправка в Telegram будет подключена позже — поле Telegram уже сохраняется.</p>
     </>

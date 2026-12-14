@@ -1,3 +1,4 @@
+import { visualSearchEnabled } from "@/lib/vision";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -42,7 +43,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
     <html lang={locale === "tg" ? "tg" : locale}>
       <body>
         <Suspense fallback={<div className="h-16 md:h-20" />}>
-          <Header locale={locale} t={{ nav: t.nav, search: t.search }} categories={cats} />
+          <Header locale={locale} t={{ nav: t.nav, search: t.search }} categories={cats} visual={visualSearchEnabled()} />
         </Suspense>
         <main className="min-h-[60vh]">{children}</main>
         <Footer s={settings} locale={locale} t={t} categories={categories} />

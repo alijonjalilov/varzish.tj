@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Search, Heart, ShoppingBag, Menu, X, ChevronDown, Globe, ArrowRight, Loader2, LayoutGrid } from "lucide-react";
+import { Search, Heart, ShoppingBag, Menu, X, ChevronDown, Globe, ArrowRight, Loader2, LayoutGrid, Camera } from "lucide-react";
 import clsx from "clsx";
 import { useCart, useFavorites } from "@/lib/client-store";
 import { SportIcon } from "@/components/icons";
@@ -14,9 +14,9 @@ import type { Dict } from "@/lib/i18n";
 import { formatPrice } from "@/lib/format";
 
 type Cat = { slug: string; name: string; icon: string; color: string };
-type Props = { locale: Locale; t: Pick<Dict, "nav" | "search">; categories: Cat[] };
+type Props = { locale: Locale; t: Pick<Dict, "nav" | "search">; categories: Cat[]; visual?: boolean };
 
-export default function Header({ locale, t, categories }: Props) {
+export default function Header({ locale, t, categories, visual }: Props) {
   const [scrolled, setScrolled] = useState(false);
   const [mega, setMega] = useState(false);
   const [drawer, setDrawer] = useState(false);
@@ -136,7 +136,7 @@ export default function Header({ locale, t, categories }: Props) {
         </aside>
       </div>
 
-      <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} locale={locale} t={t.search} />
+      <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} locale={locale} t={t.search} visual={visual} />
     </>
   );
 }
@@ -197,11 +197,23 @@ export function LangPills({ locale }: { locale: Locale }) {
 
 type Sugg = { products: { id: number; slug: string; name: string; brand: string | null; price: number; image: string | null }[]; categories: { slug: string; name: string }[]; brands: { id: number; name: string }[] };
 
-function SearchOverlay({ open, onClose, locale, t }: { open: boolean; onClose: () => void; locale: Locale; t: Dict["search"] }) {
+function SearchOverlay({ open, onClose, locale, t, visual }: { open: boolean; onClose: () => void; locale: Locale; t: Dict["search"]; visual?: boolean }) {
+  const router = useRouter();
+  const [photo, setPhoto] = useState<"idle" | "busy" | "error">("idle");
+  const searchByPhoto = async (f: File | undefined) => {
+    if (!f) return;
+    setPhoto("busy");
+    try {
+      const fd = new FormData(); fd.append("file", f);
+      const r = await fetch(`/api/visual-search?l=${locale}`, { method: "POST", body: fd });
+      const j = r.ok ? await r.json() : null;
+      if (!j?.url) { setPhoto("error"); return; }
+      setPhoto("idle"); onClose(); router.push(j.url);
+    } catch { setPhoto("error"); }
+  };
   const [q, setQ] = useState("");
   const [data, setData] = useState<Sugg | null>(null);
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => { if (open) setTimeout(() => input.current?.focus(), 50); }, [open]);
   useEffect(() => {
@@ -237,9 +249,17 @@ function SearchOverlay({ open, onClose, locale, t }: { open: boolean; onClose: (
             <Search className="size-5 text-muted" />
             <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.placeholder} className="h-16 flex-1 bg-transparent text-lg outline-none" aria-label={t.placeholder} />
             {loading && <Loader2 className="size-5 animate-spin text-muted" />}
+            {visual && (
+              <label className="grid size-10 cursor-pointer place-items-center rounded-full bg-sand hover:bg-brand-50" title={t.photoButton} aria-label={t.photoButton}>
+                {photo === "busy" ? <Loader2 className="size-5 animate-spin text-brand" /> : <Camera className="size-5" />}
+                <input type="file" accept="image/*" className="sr-only" disabled={photo === "busy"} onChange={(e) => { searchByPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+              </label>
+            )}
             <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-full hover:bg-sand"><X className="size-5" /></button>
           </form>
           <div className="max-h-[70vh] overflow-y-auto p-3">
+            {photo === "busy" && <p className="flex items-center justify-center gap-2 p-4 text-muted"><Loader2 className="size-4 animate-spin" />{t.photoSearching}</p>}
+            {photo === "error" && <p className="p-4 text-center text-sm text-red-600">{t.photoError}</p>}
             {empty && <p className="p-4 text-center text-muted">{t.noResults}</p>}
             {data?.categories.length ? (
               <div className="flex flex-wrap gap-2 p-2">

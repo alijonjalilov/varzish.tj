@@ -40,7 +40,7 @@ export default async function CatalogView({ locale, sp, category, title, subtitl
   return (
     <div className="mx-auto max-w-[1400px] px-4 pb-10 pt-4 md:px-6">
       <nav className="mb-4 text-sm text-muted"><Link href={`/${locale}`} className="hover:text-ink">{t.nav.home}</Link> / <Link href={`/${locale}/catalog`} className="hover:text-ink">{t.catalog.title}</Link>{category && <> / <span className="text-ink">{title}</span></>}</nav>
-      <h1 className="font-display text-3xl font-extrabold md:text-5xl">{params.q ? <>{t.search.resultsFor} <span className="text-brand">«{params.q}»</span></> : title}</h1>
+      <h1 className="font-display text-3xl font-extrabold md:text-5xl">{one(sp.vs) ? <>{t.search.byPhoto} <span className="text-brand">«{one(sp.vs)!.slice(0, 60)}»</span></> : params.q ? <>{t.search.resultsFor} <span className="text-brand">«{params.q}»</span></> : title}</h1>
       {subtitle && <p className="mt-2 max-w-2xl text-muted">{subtitle}</p>}
       <div className="mt-6 flex gap-8">
         <Suspense>

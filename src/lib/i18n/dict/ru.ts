@@ -12,7 +12,7 @@ const ru = {
   search: {
     placeholder: "Поиск: бутсы, мяч, гантели…", button: "Найти", resultsFor: "Результаты по запросу",
     noResults: "Ничего не найдено", tryAnother: "Попробуйте другой запрос или посмотрите каталог.",
-    suggestions: "Подсказки", products: "Товары", categories: "Категории", brands: "Бренды", showAll: "Показать все результаты",
+    suggestions: "Подсказки", byPhoto: "Похоже на ваше фото:", photoButton: "Поиск по фото", photoSearching: "Ищем похожие товары…", photoError: "Не удалось распознать фото. Попробуйте другое фото или поиск по названию.", products: "Товары", categories: "Категории", brands: "Бренды", showAll: "Показать все результаты",
   },
   product: {
     inStock: "В наличии", outOfStock: "Нет в наличии", addToCart: "В корзину", added: "Добавлено",

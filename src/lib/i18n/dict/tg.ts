@@ -14,7 +14,7 @@ const tg: Dict = {
   search: {
     placeholder: "Ҷустуҷӯ: бутс, тӯб, гантел…", button: "Ёфтан", resultsFor: "Натиҷаҳо барои",
     noResults: "Ҳеҷ чиз ёфт нашуд", tryAnother: "Дархости дигарро санҷед ё каталогро бинед.",
-    suggestions: "Пешниҳодҳо", products: "Молҳо", categories: "Категорияҳо", brands: "Брендҳо", showAll: "Ҳамаи натиҷаҳоро нишон додан",
+    suggestions: "Пешниҳодҳо", byPhoto: "Монанди акси шумо:", photoButton: "Ҷустуҷӯ аз рӯи акс", photoSearching: "Молҳои монандро меҷӯем…", photoError: "Аксро шинохта натавонистем. Акси дигар ё ҷустуҷӯ аз рӯи номро санҷед.", products: "Молҳо", categories: "Категорияҳо", brands: "Брендҳо", showAll: "Ҳамаи натиҷаҳоро нишон додан",
   },
   product: {
     inStock: "Дар анбор ҳаст", outOfStock: "Дар анбор нест", addToCart: "Ба сабад", added: "Илова шуд",

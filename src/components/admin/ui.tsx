@@ -1,3 +1,4 @@
+import { twMerge } from "tailwind-merge";
 import clsx from "clsx";
 import Link from "next/link";
 
@@ -19,10 +20,10 @@ export function PageHead({ title, subtitle, actions }: { title: string; subtitle
 }
 const btn = { primary: "bg-brand text-white hover:bg-brand-600", dark: "bg-zinc-900 text-white hover:bg-zinc-800", ghost: "bg-white border border-zinc-200 hover:bg-zinc-50", danger: "bg-red-50 text-red-700 hover:bg-red-100 border border-red-100" };
 export function Btn({ variant = "primary", className, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof btn }) {
-  return <button {...p} className={clsx("inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition disabled:opacity-50", btn[variant], className)} />;
+  return <button {...p} className={twMerge(clsx("inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition disabled:opacity-50", btn[variant], className))} />;
 }
 export function BtnLink({ variant = "primary", className, ...p }: React.ComponentProps<typeof Link> & { variant?: keyof typeof btn }) {
-  return <Link {...p} className={clsx("inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition", btn[variant], className)} />;
+  return <Link {...p} className={twMerge(clsx("inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition", btn[variant], className))} />;
 }
 export const inputCls = "h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15";
 export function Field({ label, hint, children, className }: { label: React.ReactNode; hint?: React.ReactNode; children: React.ReactNode; className?: string }) {
@@ -46,4 +47,15 @@ export function somoni(diram: number | null | undefined) {
 }
 export function dt(d: Date | string) {
   return new Date(d).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dushanbe" });
+}
+
+/** Switcher between the two "Сотрудники" pages: couriers and office workers. */
+export function TeamTabs({ active, showWorkers }: { active: "couriers" | "workers"; showWorkers: boolean }) {
+  const tab = (href: string, label: string, on: boolean) => <Link href={href} className={clsx("rounded-xl px-4 py-2 text-sm font-semibold transition", on ? "bg-zinc-900 text-white" : "bg-white text-zinc-600 ring-1 ring-zinc-200 hover:ring-zinc-400")}>{label}</Link>;
+  return (
+    <div className="mb-5 flex gap-2">
+      {tab("/admin/couriers", "Доставщики", active === "couriers")}
+      {showWorkers && tab("/admin/users", "Работники (товары, заказы…)", active === "workers")}
+    </div>
+  );
 }

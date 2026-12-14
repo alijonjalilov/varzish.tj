@@ -21,16 +21,13 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const all: (NavItem & { perm?: Parameters<typeof can>[1] })[] = [
     { href: "/admin", label: "Dashboard", icon: "LayoutDashboard", group: "Обзор" },
     { href: "/admin/orders", label: "Заказы", icon: "ClipboardList", group: "Продажи", perm: "orders.manage", badge: newOrders },
-    { href: "/admin/couriers", label: "Доставщики", icon: "Truck", group: "Продажи", perm: "orders.manage" },
-    { href: "/admin/finance", label: "Финансы", icon: "Wallet", group: "Продажи", perm: "finance.view" },
     { href: "/admin/customers", label: "Покупатели", icon: "Users", group: "Продажи", perm: "customers.view" },
     { href: "/admin/reviews", label: "Отзывы", icon: "MessageSquare", group: "Продажи", perm: "reviews.manage", badge: pending },
+    { href: "/admin/finance", label: "Финансы", icon: "Wallet", group: "Продажи", perm: "finance.view" },
     { href: "/admin/products", label: "Товары", icon: "Package", group: "Каталог", perm: "products.view" },
     { href: "/admin/products/new", label: "Добавить товар", icon: "PlusCircle", group: "Каталог", perm: "products.create" },
     { href: "/admin/categories", label: "Категории", icon: "FolderTree", group: "Каталог", perm: "categories.manage" },
     { href: "/admin/brands", label: "Бренды", icon: "Tags", group: "Каталог", perm: "categories.manage" },
-    { href: "/admin/products?flag=variants", label: "Варианты товаров", icon: "Layers", group: "Каталог", perm: "products.view" },
-    { href: "/admin/products?flag=nophoto", label: "Фото и видео", icon: "ImageIcon", group: "Каталог", perm: "products.media" },
     { href: "/admin/products?flag=bestseller", label: "Хиты продаж", icon: "Flame", group: "Подборки", perm: "products.view" },
     { href: "/admin/products?flag=new", label: "Новинки", icon: "Sparkles", group: "Подборки", perm: "products.view" },
     { href: "/admin/products?flag=popular", label: "Популярные", icon: "TrendingUp", group: "Подборки", perm: "products.view" },
@@ -39,8 +36,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     { href: "/admin/banners", label: "Рекламные баннеры", icon: "ImageIcon", group: "Сайт", perm: "homepage.manage" },
     { href: "/admin/delivery", label: "Доставка и оплата", icon: "Truck", group: "Сайт", perm: "delivery.manage" },
     { href: "/admin/settings", label: "Настройки магазина", icon: "Settings", group: "Сайт", perm: "owner" },
-    { href: "/admin/users", label: "Администраторы и права", icon: "ShieldCheck", group: "Команда", perm: "owner" },
-    { href: "/admin/audit", label: "Журнал действий", icon: "ScrollText", group: "Команда", perm: "owner" },
+    { href: "/admin/couriers", label: "Доставщики", icon: "Truck", group: "Сотрудники", perm: "orders.manage" },
+    { href: "/admin/users", label: "Работники и права", icon: "ShieldCheck", group: "Сотрудники", perm: "owner" },
+    { href: "/admin/audit", label: "Журнал действий", icon: "ScrollText", group: "Сотрудники", perm: "owner" },
   ];
   const items = all.filter((i) => !i.perm || can(u, i.perm)).map(({ perm: _p, ...i }) => i);
   return (
