@@ -5,7 +5,15 @@ import { requirePage, can } from "@/lib/auth";
 import { db, schema as s } from "@/db";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
-  const u = await requirePage();
+  const u = await requirePage(undefined, { courier: true });
+  if (u.role === "COURIER") {
+    return (
+      <div className="min-h-screen">
+        <Suspense><Sidebar items={[{ href: "/admin/courier", label: "Мои доставки", icon: "Truck", group: "Доставка" }]} user={{ name: u.name, email: u.login, isOwner: false, isCourier: true }} /></Suspense>
+        <main className="px-4 py-6 transition-[margin] lg:px-8 lg:py-8" style={{ marginLeft: "var(--admin-nav, 0px)" }}><div className="mx-auto max-w-[1280px]">{children}</div></main>
+      </div>
+    );
+  }
   const [[{ newOrders }], [{ pending }]] = await Promise.all([
     db.select({ newOrders: sql<number>`count(*)::int` }).from(s.orders).where(eq(s.orders.status, "NEW")),
     db.select({ pending: sql<number>`count(*)::int` }).from(s.reviews).where(eq(s.reviews.status, "PENDING")),
@@ -37,7 +45,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const items = all.filter((i) => !i.perm || can(u, i.perm)).map(({ perm: _p, ...i }) => i);
   return (
     <div className="min-h-screen">
-      <Suspense><Sidebar items={items} user={{ name: u.name, email: u.email, isOwner: u.isOwner }} /></Suspense>
+      <Suspense><Sidebar items={items} user={{ name: u.name, email: u.login, isOwner: u.isOwner }} /></Suspense>
       <main className="px-4 py-6 transition-[margin] lg:px-8 lg:py-8" style={{ marginLeft: "var(--admin-nav, 0px)" }}><div className="mx-auto max-w-[1280px]">{children}</div></main>
     </div>
   );

@@ -48,7 +48,7 @@ npm run db:seed-demo            # (необязательно) демо-това
 npm run dev                     # http://localhost:3000
 ```
 
-Админ-панель: http://localhost:3000/admin — вход с `OWNER_EMAIL` / `OWNER_PASSWORD` из `.env`. Сразу смените пароль в разделе «Мой аккаунт» (иконка ключа внизу меню).
+Админ-панель: http://localhost:3000/admin — вход по логину `OWNER_LOGIN` (или старому `OWNER_EMAIL`) и `OWNER_PASSWORD` из `.env`. Сразу смените пароль в разделе «Мой аккаунт» (иконка ключа внизу меню).
 
 ### Переменные окружения
 | Переменная | Назначение |
@@ -56,7 +56,7 @@ npm run dev                     # http://localhost:3000
 | `DATABASE_URL` | строка подключения PostgreSQL |
 | `DATABASE_SSL` | `true`, если БД требует SSL |
 | `NEXT_PUBLIC_SITE_URL` | публичный адрес сайта (для SEO, sitemap) |
-| `OWNER_EMAIL`, `OWNER_PASSWORD`, `OWNER_NAME` | первый владелец; создаётся сидом, **только если в базе ещё нет пользователей** |
+| `OWNER_LOGIN` (или `OWNER_EMAIL`), `OWNER_PASSWORD` (от 5 символов), `OWNER_NAME` | первый владелец; создаётся сидом, **только если в базе ещё нет пользователей** |
 | `SESSION_SECRET` | случайная строка: `openssl rand -hex 32` |
 | `STORAGE_DRIVER` | `r2` в продакшене, `local` — только для разработки |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` | Cloudflare R2 |
@@ -94,7 +94,7 @@ git push -u origin main
 3. В сервисе приложения → *Variables*:
    - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}` (ссылка на переменную базы)
    - `NEXT_PUBLIC_SITE_URL` = адрес сайта (сначала `https://<сервис>.up.railway.app`, после подключения домена — ваш домен)
-   - `SESSION_SECRET`, `OWNER_EMAIL`, `OWNER_PASSWORD`, `OWNER_NAME`
+   - `SESSION_SECRET`, `OWNER_LOGIN`, `OWNER_PASSWORD`, `OWNER_NAME`
    - `STORAGE_DRIVER=r2` и все `R2_*`
 4. Railway возьмёт настройки из `railway.json`: сборка `npm run build`, запуск `npm run railway:start` — он применяет миграции, выполняет безопасный сид (ничего не перезаписывает) и запускает сервер.
 5. *Settings* → *Networking* → *Generate Domain*, позже — *Custom Domain* для вашего домена. После смены домена обновите `NEXT_PUBLIC_SITE_URL` и сделайте Redeploy.
@@ -110,7 +110,7 @@ npm run owner:reset -- --email owner@example.com --password "новый-длин
 ```
 Команда сбрасывает пароль, снимает блокировку попыток входа и завершает все сессии. Доступ к ней есть только у того, кто управляет проектом в Railway.
 
-**Без консоли:** в Railway → Variables задайте `OWNER_EMAIL`, `OWNER_PASSWORD` (10+ символов) и `OWNER_RESET=true`, дождитесь перезапуска и войдите. После входа **удалите** `OWNER_RESET`, иначе пароль будет сбрасываться при каждом перезапуске.
+**Без консоли:** в Railway → Variables задайте `OWNER_LOGIN`, `OWNER_PASSWORD` (от 5 символов) и `OWNER_RESET=true`, дождитесь перезапуска и войдите. После входа **удалите** `OWNER_RESET`, иначе пароль будет сбрасываться при каждом перезапуске.
 
 ---
 
@@ -145,3 +145,19 @@ scripts/               миграции, сиды, восстановление 
 
 ## Схема данных
 `users`, `roles`, `permissions`, `user_permissions`, `sessions`, `login_attempts` · `products`, `product_translations`, `categories`, `category_translations`, `product_categories` (many-to-many), `brands`, `product_colors`, `product_images` (привязка к цвету), `product_videos`, `product_variants` (цвет × размер, своё наличие), `variant_attributes`, `product_attributes` (3 языка) · `customers`, `orders`, `order_items`, `order_events` (история) · `reviews` · `homepage_sections`, `section_translations`, `section_products`, `homepage_banners`, `banner_translations` · `store_settings`, `delivery_settings`, `audit_logs`. Цены хранятся в дирамах (1 сомони = 100 дирамов), чтобы избежать ошибок округления.
+
+## Аккаунты и доставщики
+
+- Вход в панель — по **логину** (любые буквы/цифры, 3–40 символов) и паролю от 5 символов.
+- Владелец в «Администраторы и права» меняет имя, логин и пароль любого аккаунта — своего, сотрудника, доставщика.
+- «Доставщики»: карточка доставщика, вход в его панель («Создать вход»), начисления за доставленные заказы,
+  частичные выплаты (наличными / на карту) и полная история с остатком долга.
+- Доставщик после входа видит только свои заказы (`/admin/courier`): товары, телефон, адрес, сумму к получению,
+  срок и комментарий; отмечает «Забрал заказ» и «Доставлен». При любом изменении заказа владельцем — звук,
+  всплывающее уведомление и (если разрешено) системное уведомление браузера.
+
+## Черновики товаров из фото
+
+`POST /api/admin/drafts` (сессия админа, права products.create + products.media, тот же домен):
+multipart `file[]` + необязательное `name` → создаётся **неопубликованный** товар с этими фото.
+Дальше владелец заполняет цену, категории и публикует.

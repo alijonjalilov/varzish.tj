@@ -1,7 +1,7 @@
 /**
  * End-to-end smoke test of the main user & admin scenarios.
  * Requires: running server with demo data (npm run db:seed-demo), `npx playwright install chromium`.
- *   TEST_OWNER_EMAIL=... TEST_OWNER_PASSWORD=... npm run test:e2e
+ *   TEST_OWNER_EMAIL=<login> TEST_OWNER_PASSWORD=... npm run test:e2e
  * NOTE: creates test orders, a staff user and a test product — run only against a local/dev database.
  */
 import fs from "fs";
@@ -142,10 +142,10 @@ const actx = await browser.newContext({ viewport: { width: 1440, height: 900 } }
 const a = await newPage(actx);
 await a.goto(BASE + "/admin", { waitUntil: "networkidle" });
 ok("admin requires login", a.url().includes("/admin/login"));
-await a.fill('input[name="email"]', process.env.TEST_OWNER_EMAIL); await a.fill('input[name="password"]', "wrong-password");
+await a.fill('input[name="login"]', process.env.TEST_OWNER_EMAIL); await a.fill('input[name="password"]', "wrong-password");
 await a.click('button:has-text("Войти")'); await a.waitForTimeout(1200);
-ok("wrong password rejected", (await a.content()).includes("Неверный email или пароль"));
-await a.fill('input[name="email"]', process.env.TEST_OWNER_EMAIL); await a.fill('input[name="password"]', process.env.TEST_OWNER_PASSWORD); await a.click('button:has-text("Войти")');
+ok("wrong password rejected", (await a.content()).includes("Неверный логин или пароль"));
+await a.fill('input[name="login"]', process.env.TEST_OWNER_EMAIL); await a.fill('input[name="password"]', process.env.TEST_OWNER_PASSWORD); await a.click('button:has-text("Войти")');
 await a.waitForURL(BASE + "/admin", { timeout: 15000 });
 ok("owner login", a.url().endsWith("/admin"));
 await a.waitForTimeout(800);
@@ -176,6 +176,19 @@ const page2 = await newPage(actx);
 await page2.goto(BASE + "/en/catalog?q=Home%20Pro", { waitUntil: "networkidle" });
 ok("new product visible on site (EN)", (await page2.content()).includes("Home Pro"));
 await page2.close();
+// draft product straight from prepared photos
+const draft = await a.evaluate(async () => {
+  const c = document.createElement("canvas"); c.width = 600; c.height = 600; const g = c.getContext("2d");
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, 600, 600); g.fillStyle = "#1f6feb"; g.beginPath(); g.arc(300, 300, 200, 0, 7); g.fill();
+  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+  const fd = new FormData(); fd.append("file", blob, "a.png"); fd.append("file", blob, "b.png");
+  const r = await fetch("/api/admin/drafts", { method: "POST", body: fd }); return { status: r.status, j: await r.json() };
+});
+ok("draft from photos created (unpublished)", draft.status === 200 && !!draft.j.id, JSON.stringify(draft));
+await a.goto(BASE + draft.j.editUrl, { waitUntil: "networkidle" });
+ok("draft opens in product form with photos", (await a.locator('img[src*="/products/"], img[src*="products%2F"]').count()) >= 2);
+const draftSlugCheck = await fetch(BASE + "/ru/catalog?q=" + encodeURIComponent("Новый товар")).then((r) => r.text());
+ok("draft not visible on the site", !draftSlugCheck.includes("фото от"));
 
 // orders: set fee & status
 await a.goto(BASE + "/admin/orders?fee=pending", { waitUntil: "networkidle" });
@@ -212,7 +225,30 @@ await a.reload({ waitUntil: "networkidle" });
 ok("courier assigned & logged", (await a.content()).includes("Доставщик") && (await delivery.locator("select").inputValue()) === cv);
 await cust.goto(regionOrderUrl, { waitUntil: "networkidle" });
 ok("customer page shows live indicator", (await cust.content()).includes("Статус обновляется автоматически"));
-await a.click('button:has-text("Доставлен")'); await a.click('button:has-text("Применить статус")'); await a.waitForTimeout(1500);
+// courier login → courier panel with notifications
+await a.goto(BASE + "/admin/couriers", { waitUntil: "networkidle" });
+const cc = a.locator('section:has-text("Курьер Тест")');
+await cc.locator('button:has-text("Создать вход")').click();
+await cc.locator('input[placeholder="Логин"]').fill("kuryer1"); await cc.locator('input[placeholder^="Пароль"]').fill("12345");
+await cc.locator('button:has-text("Сохранить")').click(); await a.waitForTimeout(1500);
+ok("owner creates courier login (5-char password)", (await cc.innerText()).includes("kuryer1"));
+const kctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const k = await newPage(kctx); k.on("dialog", (d) => d.accept());
+await k.goto(BASE + "/admin/login"); await k.fill('input[name="login"]', "Kuryer1"); await k.fill('input[name="password"]', "12345");
+await k.click('button:has-text("Войти")'); await k.waitForURL(/\/admin\/courier/, { timeout: 15000 });
+const kt = await k.innerText("main");
+ok("courier sees own order with phone, address and note", kt.includes("Регион Тест") && kt.includes("Худжанд") && kt.includes("Позвонить за 30 минут"));
+await k.goto(BASE + "/admin/orders", { waitUntil: "networkidle" });
+ok("courier cannot open admin orders", k.url().includes("/admin/courier"));
+await k.goto(BASE + "/admin/courier", { waitUntil: "networkidle" });
+await a.goto(orderAdminUrl, { waitUntil: "networkidle" });
+await a.click('button:has-text("Передан доставке")'); await a.click('button:has-text("Применить статус")'); await a.waitForTimeout(1200);
+await k.waitForSelector('text=статус «Передан доставке»', { timeout: 9000 }).catch(() => null);
+ok("courier gets notification when owner changes status", (await k.locator('text=статус «Передан доставке»').count()) >= 1);
+await k.screenshot({ path: `${OUT}/m_courier.png`, fullPage: true });
+await k.click('button:has-text("Доставлен")'); await k.waitForTimeout(2000);
+ok("courier marks order delivered", !(await k.innerText("main")).includes("Позвонить за 30 минут"));
+await kctx.close();
 await cust.waitForSelector("text=Вы получили заказ?", { timeout: 6000 }).catch(() => null);
 ok("customer page updated without reload (received question)", (await cust.locator("text=Вы получили заказ?").count()) === 1);
 await cust.click('button:has-text("Да, получил")'); await cust.waitForTimeout(1200);
@@ -222,6 +258,12 @@ await a.reload({ waitUntil: "networkidle" });
 ok("admin sees customer's answer", (await a.content()).includes("получил заказ"));
 await a.goto(BASE + "/admin/couriers", { waitUntil: "networkidle" });
 ok("delivery fee credited to courier", (await a.locator('section:has-text("Курьер Тест")').innerText()).includes("80"));
+const ccard = a.locator('section:has-text("Курьер Тест")');
+await ccard.locator('input[inputmode="decimal"]').fill("50"); await ccard.locator("select").selectOption("CARD");
+await ccard.locator('button:has-text("Выплачено")').click(); await a.waitForTimeout(1500);
+await ccard.locator('button:has-text("История")').click();
+const ht = await ccard.innerText();
+ok("partial payout recorded in history, 30 left", ht.includes("на карту") && ht.includes("−50") && /К ВЫПЛАТЕ\s*30/i.test(ht));
 await a.goto(BASE + "/admin/finance?p=all", { waitUntil: "networkidle" });
 const fin = await a.innerText("main");
 ok("finance shows profit and separate delivery", fin.includes("Чистая прибыль") && fin.includes("Получено за доставку") && fin.includes("Курьер Тест"));
@@ -241,8 +283,8 @@ await a.screenshot({ path: `${OUT}/a_banners.png` });
 
 // staff + permissions
 await a.goto(BASE + "/admin/users", { waitUntil: "networkidle" });
-await a.fill('input[placeholder="Имя"]', "Сотрудник Тест"); await a.fill('input[placeholder="Email"]', "staff@varzish.tj");
-await a.fill('input[placeholder="Временный пароль (10+ символов)"]', "Staff-Password-1");
+await a.fill('input[placeholder="Имя"]', "Сотрудник Тест"); await a.fill('input[placeholder="Логин"]', "staff@varzish.tj");
+await a.fill('input[placeholder="Временный пароль (5+ символов)"]', "Staff-Password-1");
 await a.click('button:has-text("Создать")'); await a.waitForTimeout(1500);
 ok("staff created", (await a.content()).includes("staff@varzish.tj"));
 await a.screenshot({ path: `${OUT}/a_users.png`, fullPage: true });
@@ -250,7 +292,7 @@ await a.screenshot({ path: `${OUT}/a_users.png`, fullPage: true });
 const sctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const st = await newPage(sctx);
 await st.goto(BASE + "/admin/login", { waitUntil: "networkidle" });
-await st.fill('input[name="email"]', "staff@varzish.tj"); await st.fill('input[name="password"]', "Staff-Password-1");
+await st.fill('input[name="login"]', "staff@varzish.tj"); await st.fill('input[name="password"]', "Staff-Password-1");
 await st.click('button:has-text("Войти")'); await st.waitForURL(BASE + "/admin", { timeout: 15000 });
 const nav = await st.locator("aside nav").first().innerText();
 ok("staff menu hides owner sections", !nav.includes("Настройки магазина") && !nav.includes("Администраторы"));
@@ -286,7 +328,7 @@ ok("cross-origin API POST refused", csrf === 403 || csrf === "blocked", String(c
 
 // rate limit on login
 const rl = await browser.newContext(); const rp = await rl.newPage();
-for (let i = 0; i < 6; i++) { await rp.goto(BASE + "/admin/login"); await rp.fill('input[name="email"]', process.env.TEST_OWNER_EMAIL); await rp.fill('input[name="password"]', "bad-" + i); await rp.click('button:has-text("Войти")'); await rp.waitForTimeout(700); }
+for (let i = 0; i < 6; i++) { await rp.goto(BASE + "/admin/login"); await rp.fill('input[name="login"]', process.env.TEST_OWNER_EMAIL); await rp.fill('input[name="password"]', "bad-" + i); await rp.click('button:has-text("Войти")'); await rp.waitForTimeout(700); }
 ok("login rate-limited after 5 failures", (await rp.content()).includes("Слишком много попыток"));
 await rl.close();
 

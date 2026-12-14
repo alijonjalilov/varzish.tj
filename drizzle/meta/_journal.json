@@ -43,6 +43,13 @@
       "when": 1797261659349,
       "tag": "0005_payment_methods",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797262092553,
+      "tag": "0006_courier_logins",
+      "breakpoints": true
     }
   ]
 }

@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema as s } from "@/db";
-import { requireAction, audit, hashPassword } from "@/lib/auth";
+import { requireAction, audit, hashPassword, normLogin, LOGIN_RE, MIN_PASSWORD } from "@/lib/auth";
 import { slugify } from "@/lib/format";
 import { PERMISSIONS, DEFAULT_STAFF_PERMISSIONS } from "@/lib/permissions";
 
@@ -285,16 +285,18 @@ export async function findProducts(q: string) {
 }
 
 /* ============================== Users & permissions (owner only) ============================== */
-export async function createStaff(input: { email: string; name: string; password: string }): Promise<R> {
+const LoginIn = z.string().transform(normLogin).refine((v) => LOGIN_RE.test(v), "Логин: 3–40 символов — буквы, цифры, точка, дефис, _ или @");
+const PasswordIn = z.string().min(MIN_PASSWORD, `Пароль — минимум ${MIN_PASSWORD} символов`).max(200);
+export async function createStaff(input: { login: string; name: string; password: string }): Promise<R> {
   try {
     const u = await requireAction("owner");
-    const d = z.object({ email: z.string().trim().toLowerCase().email().max(191), name: z.string().trim().min(2).max(80), password: z.string().min(10).max(200) }).parse(input);
-    if (await db.query.users.findFirst({ where: eq(s.users.email, d.email) })) return { ok: false, error: "Пользователь с таким email уже есть" };
+    const d = z.object({ login: LoginIn, name: z.string().trim().min(2).max(80), password: PasswordIn }).parse(input);
+    if (await db.query.users.findFirst({ where: eq(s.users.login, d.login) })) return { ok: false, error: "Такой логин уже занят" };
     const staff = await db.query.roles.findFirst({ where: eq(s.roles.key, "STAFF") });
-    const [nu] = await db.insert(s.users).values({ email: d.email, name: d.name, passwordHash: await hashPassword(d.password), roleId: staff!.id }).returning();
+    const [nu] = await db.insert(s.users).values({ login: d.login, name: d.name, passwordHash: await hashPassword(d.password), roleId: staff!.id }).returning();
     const perms = await db.select().from(s.permissions).where(inArray(s.permissions.key, DEFAULT_STAFF_PERMISSIONS));
     if (perms.length) await db.insert(s.userPermissions).values(perms.map((p) => ({ userId: nu.id, permissionId: p.id })));
-    await audit(u.id, "user.create", "user", nu.id, { email: d.email }); revalidatePath("/admin/users"); return { ok: true };
+    await audit(u.id, "user.create", "user", nu.id, { login: d.login }); revalidatePath("/admin/users"); return { ok: true };
   } catch (e) { return fail(e); }
 }
 export async function setPermission(userId: number, key: string, on: boolean): Promise<R> {
@@ -323,12 +325,30 @@ export async function setUserActive(userId: number, active: boolean): Promise<R>
 export async function resetStaffPassword(userId: number, password: string): Promise<R> {
   try {
     const u = await requireAction("owner");
-    const pw = z.string().min(10).max(200).parse(password);
+    const pw = PasswordIn.parse(password);
     const target = await db.query.users.findFirst({ where: eq(s.users.id, userId), with: { role: true } });
     if (!target || (target.role.key === "OWNER" && target.id !== u.id)) return { ok: false, error: "Недопустимо" };
     await db.update(s.users).set({ passwordHash: await hashPassword(pw) }).where(eq(s.users.id, userId));
     await db.delete(s.sessions).where(eq(s.sessions.userId, userId));
     await audit(u.id, "user.password_reset", "user", userId); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+/** Owner edits any account — own, staff or courier: name, login, password (optional). */
+export async function updateAccount(userId: number, input: { name: string; login: string; password?: string }): Promise<R> {
+  try {
+    const u = await requireAction("owner");
+    const d = z.object({ name: z.string().trim().min(2).max(80), login: LoginIn, password: z.string().max(200).optional() }).parse(input);
+    const target = await db.query.users.findFirst({ where: eq(s.users.id, userId) });
+    if (!target) return { ok: false, error: "Аккаунт не найден" };
+    const taken = await db.query.users.findFirst({ where: eq(s.users.login, d.login) });
+    if (taken && taken.id !== userId) return { ok: false, error: "Такой логин уже занят" };
+    const set: Partial<typeof s.users.$inferInsert> = { name: d.name, login: d.login };
+    if (d.password) set.passwordHash = await hashPassword(PasswordIn.parse(d.password));
+    await db.update(s.users).set(set).where(eq(s.users.id, userId));
+    if (target.courierId) await db.update(s.couriers).set({ name: d.name }).where(eq(s.couriers.id, target.courierId));
+    if (d.password && userId !== u.id) await db.delete(s.sessions).where(eq(s.sessions.userId, userId));
+    await audit(u.id, "user.update", "user", userId, { login: d.login, passwordChanged: !!d.password });
+    revalidatePath("/admin/users"); revalidatePath("/admin/couriers"); return { ok: true };
   } catch (e) { return fail(e); }
 }
 export async function deleteStaff(userId: number): Promise<R> {
@@ -337,7 +357,7 @@ export async function deleteStaff(userId: number): Promise<R> {
     const target = await db.query.users.findFirst({ where: eq(s.users.id, userId), with: { role: true } });
     if (!target || target.role.key === "OWNER") return { ok: false, error: "Нельзя удалить владельца" };
     await db.delete(s.users).where(eq(s.users.id, userId));
-    await audit(u.id, "user.delete", "user", userId, { email: target.email }); revalidatePath("/admin/users"); return { ok: true };
+    await audit(u.id, "user.delete", "user", userId, { login: target.login }); revalidatePath("/admin/users"); return { ok: true };
   } catch (e) { return fail(e); }
 }
 
@@ -351,19 +371,56 @@ export async function saveCourier(input: z.input<typeof CourierIn>): Promise<R> 
     const u = await requireAction("orders.manage");
     const c = CourierIn.parse(input);
     const vals = { name: c.name, phone: c.phone || null, telegram: c.telegram.replace(/^@/, "") || null, note: c.note || null, isActive: c.isActive };
-    if (c.id) await db.update(s.couriers).set(vals).where(eq(s.couriers.id, c.id));
+    if (c.id) {
+      await db.update(s.couriers).set(vals).where(eq(s.couriers.id, c.id));
+      await db.update(s.users).set({ isActive: c.isActive, name: c.name }).where(eq(s.users.courierId, c.id));
+      if (!c.isActive) { const lu = await db.query.users.findFirst({ where: eq(s.users.courierId, c.id) }); if (lu) await db.delete(s.sessions).where(eq(s.sessions.userId, lu.id)); }
+    }
     else await db.insert(s.couriers).values(vals);
     await audit(u.id, c.id ? "courier.update" : "courier.create", "courier", c.id, { name: c.name });
     revalidatePath("/admin/couriers"); return { ok: true };
   } catch (e) { return fail(e); }
 }
-export async function recordPayout(courierId: number, amount: number, note: string): Promise<R> {
+export async function recordPayout(courierId: number, amount: number, note: string, method: "CASH" | "CARD" = "CASH"): Promise<R> {
   try {
     const u = await requireAction("finance.view");
     const a = z.number().int().positive().max(100_000_000).parse(amount);
-    await db.insert(s.courierPayouts).values({ courierId, amount: a, note: z.string().trim().max(300).parse(note) || null, userId: u.id });
-    await audit(u.id, "courier.payout", "courier", courierId, { amount: a });
+    const m = z.enum(["CASH", "CARD"]).parse(method);
+    await db.insert(s.courierPayouts).values({ courierId, amount: a, method: m, note: z.string().trim().max(300).parse(note) || null, userId: u.id });
+    await audit(u.id, "courier.payout", "courier", courierId, { amount: a, method: m });
     revalidatePath("/admin/couriers"); revalidatePath("/admin/finance"); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+/** Owner gives a courier a login for the courier panel (or changes it / resets the password). */
+export async function saveCourierLogin(courierId: number, login: string, password: string): Promise<R> {
+  try {
+    const u = await requireAction("owner");
+    const c = await db.query.couriers.findFirst({ where: eq(s.couriers.id, courierId) });
+    if (!c) return { ok: false, error: "Доставщик не найден" };
+    const lg = LoginIn.parse(login);
+    const existing = await db.query.users.findFirst({ where: eq(s.users.courierId, courierId) });
+    const taken = await db.query.users.findFirst({ where: eq(s.users.login, lg) });
+    if (taken && taken.id !== existing?.id) return { ok: false, error: "Такой логин уже занят" };
+    if (existing) {
+      const set: Partial<typeof s.users.$inferInsert> = { login: lg, name: c.name, isActive: c.isActive };
+      if (password) set.passwordHash = await hashPassword(PasswordIn.parse(password));
+      await db.update(s.users).set(set).where(eq(s.users.id, existing.id));
+      if (password) await db.delete(s.sessions).where(eq(s.sessions.userId, existing.id));
+    } else {
+      const role = await db.query.roles.findFirst({ where: eq(s.roles.key, "COURIER") });
+      if (!role) return { ok: false, error: "Роль «Доставщик» не создана — перезапустите сервер (seed)" };
+      await db.insert(s.users).values({ login: lg, name: c.name, passwordHash: await hashPassword(PasswordIn.parse(password)), roleId: role.id, courierId, isActive: c.isActive });
+    }
+    await audit(u.id, existing ? "courier.login_update" : "courier.login_create", "courier", courierId, { login: lg });
+    revalidatePath("/admin/couriers"); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+export async function removeCourierLogin(courierId: number): Promise<R> {
+  try {
+    const u = await requireAction("owner");
+    await db.delete(s.users).where(eq(s.users.courierId, courierId));
+    await audit(u.id, "courier.login_remove", "courier", courierId);
+    revalidatePath("/admin/couriers"); return { ok: true };
   } catch (e) { return fail(e); }
 }
 /** Hand an approved order to a courier with a deadline and instructions. The delivery fee is credited to that courier. */

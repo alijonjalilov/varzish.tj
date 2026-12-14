@@ -1,0 +1,45 @@
+import "server-only";
+import { sql } from "drizzle-orm";
+import { db, schema as s } from "@/db";
+
+export type LedgerEntry = {
+  at: string; kind: "EARN" | "PAY"; amount: number; balance: number;
+  orderId?: number; orderNumber?: string; method?: string; note?: string | null; by?: string | null;
+};
+
+/** Courier account statement: +fee for each delivered order, −amount for each payout, with running balance (oldest → newest). */
+export async function courierLedger(courierId: number): Promise<{ entries: LedgerEntry[]; earned: number; paid: number; balance: number }> {
+  const rows = (await db.execute(sql`
+    select * from (
+      select 'EARN' as kind, coalesce(o.delivered_at, o.updated_at) as at, coalesce(o.delivery_fee, 0)::int as amount,
+        o.id as order_id, o.number as order_number, null::text as method, null::text as note, null::text as by
+      from ${s.orders} o where o.courier_id = ${courierId} and o.status = 'DELIVERED' and coalesce(o.delivery_fee, 0) > 0
+      union all
+      select 'PAY', p.created_at, p.amount, null, null, p.method, p.note, u.name
+      from ${s.courierPayouts} p left join ${s.users} u on u.id = p.user_id where p.courier_id = ${courierId}
+    ) t order by at asc`)).rows as { kind: "EARN" | "PAY"; at: Date | string; amount: number; order_id: number | null; order_number: string | null; method: string | null; note: string | null; by: string | null }[];
+  let bal = 0, earned = 0, paid = 0;
+  const entries = rows.map((r) => {
+    if (r.kind === "EARN") { bal += r.amount; earned += r.amount; } else { bal -= r.amount; paid += r.amount; }
+    return {
+      at: new Date(r.at).toISOString(), kind: r.kind, amount: r.amount, balance: bal,
+      orderId: r.order_id ?? undefined, orderNumber: r.order_number ?? undefined, method: r.method ?? undefined, note: r.note, by: r.by,
+    };
+  });
+  return { entries, earned, paid, balance: bal };
+}
+
+/** Fingerprint of a courier's current orders — the courier panel polls this to notify about changes. */
+export async function courierFeed(courierId: number) {
+  const rows = (await db.execute(sql`
+    select o.id, o.number, o.status, o.delivery_deadline, o.courier_note, o.delivery_fee, o.updated_at
+    from ${s.orders} o
+    where o.courier_id = ${courierId}
+      and (o.status not in ('DELIVERED','CANCELLED') or o.updated_at > now() - interval '2 days')
+    order by o.id`)).rows as { id: number; number: string; status: string; delivery_deadline: Date | null; courier_note: string | null; delivery_fee: number | null; updated_at: Date }[];
+  return rows.map((r) => ({
+    id: r.id, number: r.number, status: r.status,
+    v: [r.status, r.delivery_deadline ? new Date(r.delivery_deadline).getTime() : "", r.courier_note ?? "", r.delivery_fee ?? "", new Date(r.updated_at).getTime()].join("|"),
+  }));
+}
+export type FeedItem = Awaited<ReturnType<typeof courierFeed>>[number];

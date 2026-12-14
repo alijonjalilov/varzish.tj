@@ -13,7 +13,7 @@ import Logo from "@/components/Logo";
 const ICONS = { LayoutDashboard, Package, PlusCircle, FolderTree, Tags, ClipboardList, Users, MessageSquare, Flame, Sparkles, TrendingUp, Percent, Home, ImageIcon, Truck, Settings, ShieldCheck, ScrollText, KeyRound, Layers, Wallet };
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; group: string; badge?: number };
 
-export default function Sidebar({ items, user }: { items: NavItem[]; user: { name: string; email: string; isOwner: boolean } }) {
+export default function Sidebar({ items, user }: { items: NavItem[]; user: { name: string; email: string; isOwner: boolean; isCourier?: boolean } }) {
   const [open, setOpen] = useState(false); // collapsed by default, remembered per browser
   const [ready, setReady] = useState(false);
   const pathname = usePathname();
@@ -43,7 +43,7 @@ export default function Sidebar({ items, user }: { items: NavItem[]; user: { nam
         {!open && <Link href="/admin" className="hidden sm:block"><Logo locale="ru" size={26} /></Link>}
         {current && <span className="truncate text-sm text-zinc-500">· {current.label}</span>}
         <span className="ml-auto flex items-center gap-1">
-          <Link href="/admin/products/new" className="hidden h-9 items-center gap-1.5 rounded-xl bg-brand px-3 text-sm font-semibold text-white hover:bg-brand-600 sm:flex"><PlusCircle className="size-4" />Товар</Link>
+          {!user.isCourier && <Link href="/admin/products/new" className="hidden h-9 items-center gap-1.5 rounded-xl bg-brand px-3 text-sm font-semibold text-white hover:bg-brand-600 sm:flex"><PlusCircle className="size-4" />Товар</Link>}
           <Link href="/ru" target="_blank" className="grid size-9 place-items-center rounded-xl text-zinc-500 hover:bg-zinc-100" title="Открыть сайт"><ExternalLink className="size-4" /></Link>
         </span>
       </header>
@@ -73,7 +73,7 @@ export default function Sidebar({ items, user }: { items: NavItem[]; user: { nam
         <div className="border-t border-zinc-200 p-3">
           <div className="flex items-center gap-3 rounded-xl px-3 py-2">
             <span className="grid size-9 place-items-center rounded-full bg-zinc-900 text-sm font-bold text-white">{user.name.slice(0, 1).toUpperCase()}</span>
-            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{user.name}</span><span className="block truncate text-xs text-zinc-500">{user.isOwner ? "Владелец" : "Сотрудник"}</span></span>
+            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{user.name}</span><span className="block truncate text-xs text-zinc-500">{user.isOwner ? "Владелец" : user.isCourier ? "Доставщик" : "Сотрудник"}</span></span>
           </div>
           <div className="mt-1 grid grid-cols-2 gap-1">
             <Link href="/admin/account" onClick={closeOnMobile} className="flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs text-zinc-500 hover:bg-zinc-100" title="Сменить пароль"><KeyRound className="size-4" />Пароль</Link>

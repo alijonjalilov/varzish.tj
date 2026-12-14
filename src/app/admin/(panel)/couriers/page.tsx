@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { requirePage, can } from "@/lib/auth";
+import { courierLedger } from "@/lib/couriers";
 import { PageHead } from "@/components/admin/ui";
 import { CouriersManager, type CourierRow } from "@/components/admin/editors";
 
@@ -17,11 +18,17 @@ export default async function Couriers() {
     paid: sql<number>`(select coalesce(sum(p.amount),0)::int from ${s.courierPayouts} p where p.courier_id = "couriers"."id")`,
   }).from(s.couriers).orderBy(sql`${s.couriers.isActive} desc, ${s.couriers.name}`);
   const canPay = can(u, "finance.view");
+  const logins = await db.select({ courierId: s.users.courierId, login: s.users.login, lastLoginAt: s.users.lastLoginAt }).from(s.users).where(sql`${s.users.courierId} is not null`);
+  const full = await Promise.all(rows.map(async (r) => {
+    const l = await courierLedger(r.id);
+    const acc = logins.find((x) => x.courierId === r.id);
+    return { ...r, ledger: canPay ? l.entries.slice().reverse() : [], login: acc?.login ?? null, lastLoginAt: acc?.lastLoginAt?.toISOString() ?? null };
+  }));
   return (
     <>
       <PageHead title="Доставщики" subtitle="Люди, которые развозят заказы. Плата за доставку доставленного заказа начисляется назначенному доставщику." />
-      <CouriersManager rows={rows as CourierRow[]} canPay={canPay} />
-      <p className="mt-6 text-xs text-zinc-400">Отправка заданий в Telegram будет подключена позже — поле Telegram уже сохраняется. Сейчас задание можно скопировать на странице заказа.</p>
+      <CouriersManager rows={full as CourierRow[]} canPay={canPay} canLogin={u.isOwner} />
+      <p className="mt-6 text-xs text-zinc-400">Доставщик входит по своему логину и видит только свои заказы; при любом изменении заказа у него появляется уведомление. Отправка в Telegram будет подключена позже — поле Telegram уже сохраняется.</p>
     </>
   );
 }

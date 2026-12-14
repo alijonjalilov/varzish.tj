@@ -9,7 +9,7 @@ export default function PasswordForm() {
     <form action={action} className="max-w-md space-y-3 rounded-2xl border border-zinc-200 bg-white p-5">
       <h2 className="font-semibold">Смена пароля</h2>
       <input name="current" type="password" placeholder="Текущий пароль" autoComplete="current-password" className={inputCls} required />
-      <input name="next" type="password" placeholder="Новый пароль (10+ символов)" autoComplete="new-password" className={inputCls} required minLength={10} />
+      <input name="next" type="password" placeholder="Новый пароль (5+ символов)" autoComplete="new-password" className={inputCls} required minLength={5} />
       {st?.error && <p className="text-sm text-red-600">{st.error}</p>}
       {st?.ok && <p className="text-sm text-emerald-700">Пароль изменён</p>}
       <button disabled={pending} className="h-10 rounded-xl bg-brand px-4 text-sm font-semibold text-white disabled:opacity-60">Сохранить</button>

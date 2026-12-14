@@ -10,6 +10,6 @@ export default async function Users() {
   const me = await requirePage("owner");
   const rows = await db.query.users.findMany({ orderBy: [asc(s.users.id)], with: { role: true, permissions: { with: { permission: true } } } });
   void eq;
-  return (<><PageHead title="Администраторы и права" subtitle="Включайте и выключайте права сотрудников галочками. Изменения действуют сразу — и в интерфейсе, и на сервере." />
-    <UsersManager meId={me.id} permissions={PERMISSIONS} users={rows.map((u) => ({ id: u.id, email: u.email, name: u.name, isOwner: u.role.key === "OWNER", isActive: u.isActive, lastLoginAt: u.lastLoginAt?.toISOString() ?? null, perms: u.permissions.map((p) => p.permission.key) }))} /></>);
+  return (<><PageHead title="Администраторы и права" subtitle="Вход — по логину и паролю (пароль от 5 символов). Права сотрудников включаются галочками и действуют сразу. Логин, имя и пароль любого аккаунта (и своего) можно изменить кнопкой «Изменить». Входы для доставщиков создаются в разделе «Доставщики»." />
+    <UsersManager meId={me.id} permissions={PERMISSIONS} users={rows.map((u) => ({ id: u.id, login: u.login, name: u.name, isOwner: u.role.key === "OWNER", isCourier: u.role.key === "COURIER", isActive: u.isActive, lastLoginAt: u.lastLoginAt?.toISOString() ?? null, perms: u.permissions.map((p) => p.permission.key) }))} /></>);
 }

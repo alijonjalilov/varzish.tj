@@ -4,6 +4,6 @@ import PasswordForm from "./PasswordForm";
 
 export const metadata = { title: "Мой аккаунт" };
 export default async function Account() {
-  const u = await requirePage();
-  return (<><PageHead title="Мой аккаунт" subtitle={`${u.name} · ${u.email}`} /><PasswordForm /></>);
+  const u = await requirePage(undefined, { courier: true });
+  return (<><PageHead title="Мой аккаунт" subtitle={`${u.name} · ${u.login}`} /><PasswordForm /></>);
 }

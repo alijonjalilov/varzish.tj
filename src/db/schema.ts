@@ -7,7 +7,7 @@ import { relations } from "drizzle-orm";
 /* ------------------------------------------------------------------ */
 /* Enums                                                               */
 /* ------------------------------------------------------------------ */
-export const userRole = pgEnum("user_role", ["OWNER", "STAFF"]);
+export const userRole = pgEnum("user_role", ["OWNER", "STAFF", "COURIER"]);
 export const productStatus = pgEnum("product_status", ["DRAFT", "PUBLISHED", "HIDDEN", "ARCHIVED"]);
 export const orderStatus = pgEnum("order_status", ["NEW", "CONFIRMED", "PREPARING", "SHIPPED", "DELIVERED", "CANCELLED"]);
 export const deliveryMethod = pgEnum("delivery_method", ["DUSHANBE", "REGIONS", "PICKUP"]);
@@ -37,10 +37,13 @@ export const permissions = pgTable("permissions", {
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
-  email: varchar("email", { length: 191 }).notNull().unique(),
+  /** sign-in login: any name/digits (stored lower-case). DB column kept as "email" for backward compatibility. */
+  login: varchar("email", { length: 191 }).notNull().unique(),
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
   roleId: integer("role_id").notNull().references(() => roles.id),
+  /** set for COURIER accounts — which courier this login belongs to */
+  courierId: integer("courier_id").references(() => couriers.id, { onDelete: "cascade" }),
   isActive: boolean("is_active").notNull().default(true),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -234,6 +237,8 @@ export const courierPayouts = pgTable("courier_payouts", {
   id: serial("id").primaryKey(),
   courierId: integer("courier_id").notNull().references(() => couriers.id, { onDelete: "cascade" }),
   amount: integer("amount").notNull(),
+  /** CASH or CARD */
+  method: varchar("method", { length: 8 }).notNull().default("CASH"),
   note: text("note"),
   userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

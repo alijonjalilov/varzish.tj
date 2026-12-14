@@ -1,6 +1,6 @@
 /**
  * Idempotent base seed: roles, permissions, categories, settings, delivery, homepage layout,
- * and the first OWNER account from OWNER_EMAIL / OWNER_PASSWORD (only if no users exist).
+ * and the first OWNER account from OWNER_LOGIN (or OWNER_EMAIL) / OWNER_PASSWORD (only if no users exist).
  * Safe to run on every deploy.
  */
 import { eq, sql } from "drizzle-orm";
@@ -12,7 +12,7 @@ import { DEFAULT_SETTINGS, DEFAULT_ADVANTAGES, OLD_PRIVACY } from "../src/data/d
 
 async function main() {
   // roles
-  await db.insert(s.roles).values([{ key: "OWNER", name: "Владелец" }, { key: "STAFF", name: "Сотрудник" }]).onConflictDoNothing();
+  await db.insert(s.roles).values([{ key: "OWNER", name: "Владелец" }, { key: "STAFF", name: "Сотрудник" }, { key: "COURIER", name: "Доставщик" }]).onConflictDoNothing();
   // permissions
   await db.insert(s.permissions).values(PERMISSIONS.map((p) => ({ key: p.key, label: p.ru }))).onConflictDoNothing();
 
@@ -84,35 +84,35 @@ async function main() {
   // first owner
   const [{ c: usersCount }] = await db.select({ c: sql<number>`count(*)::int` }).from(s.users);
   if (usersCount === 0) {
-    const email = process.env.OWNER_EMAIL?.trim().toLowerCase();
+    const email = (process.env.OWNER_LOGIN || process.env.OWNER_EMAIL)?.trim().toLowerCase();
     const password = process.env.OWNER_PASSWORD;
     if (!email || !password) {
-      console.warn("! No users yet. Set OWNER_EMAIL and OWNER_PASSWORD and run the seed again to create the owner.");
-    } else if (password.length < 10) {
-      console.warn("! OWNER_PASSWORD must be at least 10 characters. Owner not created.");
+      console.warn("! No users yet. Set OWNER_LOGIN and OWNER_PASSWORD and run the seed again to create the owner.");
+    } else if (password.length < 5) {
+      console.warn("! OWNER_PASSWORD must be at least 5 characters. Owner not created.");
     } else {
       const owner = await db.query.roles.findFirst({ where: eq(s.roles.key, "OWNER") });
-      await db.insert(s.users).values({ email, name: process.env.OWNER_NAME || "Owner", passwordHash: await bcrypt.hash(password, 12), roleId: owner!.id });
+      await db.insert(s.users).values({ login: email, name: process.env.OWNER_NAME || "Owner", passwordHash: await bcrypt.hash(password, 12), roleId: owner!.id });
       console.log(`✓ owner account created: ${email}`);
     }
   }
-  // Owner recovery without shell access: set OWNER_RESET=true (+ OWNER_EMAIL / OWNER_PASSWORD) in Railway Variables,
+  // Owner recovery without shell access: set OWNER_RESET=true (+ OWNER_LOGIN / OWNER_PASSWORD) in Railway Variables,
   // redeploy, log in, then REMOVE OWNER_RESET. Only someone with access to the Railway project can do this.
   if (process.env.OWNER_RESET === "true") {
-    const email = process.env.OWNER_EMAIL?.trim().toLowerCase();
+    const email = (process.env.OWNER_LOGIN || process.env.OWNER_EMAIL)?.trim().toLowerCase();
     const password = process.env.OWNER_PASSWORD;
-    if (!email || !password || password.length < 10) {
-      console.warn("! OWNER_RESET skipped: OWNER_EMAIL and OWNER_PASSWORD (10+ chars) are required.");
+    if (!email || !password || password.length < 5) {
+      console.warn("! OWNER_RESET skipped: OWNER_LOGIN and OWNER_PASSWORD (5+ chars) are required.");
     } else {
       const ownerRole = await db.query.roles.findFirst({ where: eq(s.roles.key, "OWNER") });
       const hash = await bcrypt.hash(password, 12);
-      let user = await db.query.users.findFirst({ where: eq(s.users.email, email) });
+      let user = await db.query.users.findFirst({ where: eq(s.users.login, email) });
       if (!user) user = await db.query.users.findFirst({ where: eq(s.users.roleId, ownerRole!.id) });
       if (user) {
-        await db.update(s.users).set({ email, passwordHash: hash, roleId: ownerRole!.id, isActive: true, name: process.env.OWNER_NAME || user.name }).where(eq(s.users.id, user.id));
+        await db.update(s.users).set({ login: email, passwordHash: hash, roleId: ownerRole!.id, isActive: true, name: process.env.OWNER_NAME || user.name }).where(eq(s.users.id, user.id));
         await db.delete(s.sessions).where(eq(s.sessions.userId, user.id));
       } else {
-        await db.insert(s.users).values({ email, name: process.env.OWNER_NAME || "Owner", passwordHash: hash, roleId: ownerRole!.id });
+        await db.insert(s.users).values({ login: email, name: process.env.OWNER_NAME || "Owner", passwordHash: hash, roleId: ownerRole!.id });
       }
       await db.delete(s.loginAttempts);
       console.log(`✓ OWNER_RESET: owner login set to ${email}. Remove OWNER_RESET from variables now.`);

@@ -13,9 +13,15 @@ const MAX_FAILS_PER_EMAIL = 5;
 const MAX_FAILS_PER_IP = 20;
 const WINDOW_MIN = 15;
 
+export type Role = "OWNER" | "STAFF" | "COURIER";
 export type AdminUser = {
-  id: number; email: string; name: string; isOwner: boolean; permissions: Set<string>;
+  id: number; login: string; name: string; role: Role; isOwner: boolean; courierId: number | null; permissions: Set<string>;
 };
+
+/** Logins: letters (any alphabet), digits, dot, dash, underscore, @ — 3–40 chars, case-insensitive. */
+export const LOGIN_RE = /^[\p{L}\p{N}._@-]{3,40}$/u;
+export const MIN_PASSWORD = 5;
+export const normLogin = (v: string) => v.trim().toLowerCase();
 
 const sha = (s: string) => createHash("sha256").update(s + (process.env.SESSION_SECRET ?? "")).digest("hex");
 
@@ -38,11 +44,11 @@ export async function isRateLimited(email: string, ip: string) {
 }
 
 /** Returns null on success, or an error code. */
-export async function login(emailRaw: string, password: string): Promise<null | "invalid" | "locked" | "disabled"> {
-  const email = emailRaw.trim().toLowerCase();
+export async function login(loginRaw: string, password: string): Promise<null | "invalid" | "locked" | "disabled"> {
+  const email = normLogin(loginRaw); // login_attempts.email stores the login
   const ip = await clientIp();
   if (await isRateLimited(email, ip)) return "locked";
-  const user = await db.query.users.findFirst({ where: eq(schema.users.email, email) });
+  const user = await db.query.users.findFirst({ where: eq(schema.users.login, email) });
   // constant-ish time: always run bcrypt
   const ok = await bcrypt.compare(password, user?.passwordHash ?? "$2a$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinv");
   await db.insert(schema.loginAttempts).values({ email, ip, success: !!(user && ok && user.isActive) });
@@ -84,13 +90,13 @@ export async function getAdmin(): Promise<AdminUser | null> {
   if (!r || !r.user.isActive) return null;
   const isOwner = r.role === "OWNER";
   let perms = new Set<string>();
-  if (!isOwner) {
+  if (!isOwner && r.role !== "COURIER") {
     const p = await db.select({ key: schema.permissions.key }).from(schema.userPermissions)
       .innerJoin(schema.permissions, eq(schema.permissions.id, schema.userPermissions.permissionId))
       .where(eq(schema.userPermissions.userId, r.user.id));
     perms = new Set(p.map((x) => x.key));
   }
-  return { id: r.user.id, email: r.user.email, name: r.user.name, isOwner, permissions: perms };
+  return { id: r.user.id, login: r.user.login, name: r.user.name, role: r.role as Role, isOwner, courierId: r.user.courierId, permissions: perms };
 }
 
 export function can(user: AdminUser | null, perm: PermissionKey | "owner") {
@@ -101,19 +107,29 @@ export function can(user: AdminUser | null, perm: PermissionKey | "owner") {
 }
 
 /** For pages: redirect to login / 403 page. */
-export async function requirePage(perm?: PermissionKey | "owner") {
+export async function requirePage(perm?: PermissionKey | "owner", opts: { courier?: boolean } = {}) {
   const user = await getAdmin();
   if (!user) redirect("/admin/login");
+  // Couriers only ever see their own panel (and their account page)
+  if (user.role === "COURIER" && !opts.courier) redirect("/admin/courier");
   if (perm && !can(user, perm)) redirect("/admin/forbidden");
   return user;
+}
+/** Courier panel pages/actions: only COURIER accounts linked to a courier. */
+export async function requireCourierPage() {
+  const user = await getAdmin();
+  if (!user) redirect("/admin/login");
+  if (user.role !== "COURIER" || !user.courierId) redirect("/admin");
+  return user as AdminUser & { courierId: number };
 }
 
 export class ForbiddenError extends Error { constructor() { super("FORBIDDEN"); } }
 
 /** For server actions & API routes — the real security boundary. */
-export async function requireAction(perm?: PermissionKey | "owner") {
+export async function requireAction(perm?: PermissionKey | "owner", opts: { courier?: boolean } = {}) {
   const user = await getAdmin();
   if (!user) throw new ForbiddenError();
+  if (user.role === "COURIER" && !opts.courier) throw new ForbiddenError();
   if (perm && !can(user, perm)) throw new ForbiddenError();
   return user;
 }
@@ -125,4 +141,10 @@ export async function audit(userId: number | null, action: string, entity?: stri
       data: data as object | undefined, ip: await clientIp(),
     });
   } catch { /* audit must never break the request */ }
+}
+
+export async function requireCourierAction() {
+  const user = await getAdmin();
+  if (!user || user.role !== "COURIER" || !user.courierId) throw new ForbiddenError();
+  return user as AdminUser & { courierId: number };
 }

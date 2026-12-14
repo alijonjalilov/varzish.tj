@@ -486,9 +486,9 @@ export function BannerList({ rows }: { rows: BannerT[] }) {
 }
 
 /* ---------------------------------- Users ---------------------------------- */
-type UserRow = { id: number; email: string; name: string; isOwner: boolean; isActive: boolean; lastLoginAt: string | null; perms: string[] };
+type UserRow = { id: number; login: string; name: string; isOwner: boolean; isCourier?: boolean; isActive: boolean; lastLoginAt: string | null; perms: string[] };
 export function UsersManager({ users, permissions, meId }: { users: UserRow[]; permissions: readonly { key: string; ru: string }[]; meId: number }) {
-  const [nu, setNu] = useState({ email: "", name: "", password: "" });
+  const [nu, setNu] = useState({ login: "", name: "", password: "" });
   const create = useAct();
   return (
     <div className="space-y-6">
@@ -496,9 +496,9 @@ export function UsersManager({ users, permissions, meId }: { users: UserRow[]; p
         <h2 className="mb-3 font-semibold">Новый сотрудник</h2>
         <div className="grid gap-3 md:grid-cols-[1fr_1fr_1fr_auto]">
           <input value={nu.name} onChange={(e) => setNu({ ...nu, name: e.target.value })} placeholder="Имя" className={inputCls} />
-          <input value={nu.email} onChange={(e) => setNu({ ...nu, email: e.target.value })} placeholder="Email" type="email" className={inputCls} />
-          <input value={nu.password} onChange={(e) => setNu({ ...nu, password: e.target.value })} placeholder="Временный пароль (10+ символов)" className={inputCls} />
-          <Btn type="button" disabled={create.pending} onClick={() => create.run(() => A.createStaff(nu), () => setNu({ email: "", name: "", password: "" }))}><Plus className="size-4" />Создать</Btn>
+          <input value={nu.login} onChange={(e) => setNu({ ...nu, login: e.target.value })} placeholder="Логин" autoCapitalize="none" className={inputCls} />
+          <input value={nu.password} onChange={(e) => setNu({ ...nu, password: e.target.value })} placeholder="Временный пароль (5+ символов)" className={inputCls} />
+          <Btn type="button" disabled={create.pending} onClick={() => create.run(() => A.createStaff(nu), () => setNu({ login: "", name: "", password: "" }))}><Plus className="size-4" />Создать</Btn>
         </div>
         <p className="mt-2 text-xs text-zinc-400">Публичной регистрации администраторов нет — сотрудников создаёт только владелец. По умолчанию: просмотр товаров и управление заказами.</p>
         <div className="mt-2"><Status err={create.err} ok={create.ok} /></div>
@@ -508,30 +508,33 @@ export function UsersManager({ users, permissions, meId }: { users: UserRow[]; p
   );
 }
 function UserCard({ u, permissions, me }: { u: UserRow; permissions: readonly { key: string; ru: string }[]; me: boolean }) {
-  const [pw, setPw] = useState("");
+  const [ed, setEd] = useState({ open: false, name: u.name, login: u.login, password: "" });
   const a = useAct();
   return (
     <section className={clsx("rounded-2xl border bg-white p-5", u.isActive ? "border-zinc-200" : "border-dashed border-red-200")}>
       <div className="flex flex-wrap items-center gap-3">
         <span className={clsx("grid size-11 place-items-center rounded-full font-bold text-white", u.isOwner ? "bg-brand" : "bg-zinc-900")}>{u.name.slice(0, 1).toUpperCase()}</span>
-        <div className="min-w-0 flex-1"><p className="font-semibold">{u.name} {me && <span className="text-xs text-zinc-400">(вы)</span>}</p><p className="text-sm text-zinc-500">{u.email} · {u.isOwner ? "Владелец — полный доступ" : "Сотрудник"}{!u.isActive && " · отключён"}</p>
+        <div className="min-w-0 flex-1"><p className="font-semibold">{u.name} {me && <span className="text-xs text-zinc-400">(вы)</span>}</p><p className="text-sm text-zinc-500">Логин: <b className="text-zinc-700">{u.login}</b> · {u.isOwner ? "Владелец — полный доступ" : u.isCourier ? "Доставщик — видит только свои заказы" : "Сотрудник"}{!u.isActive && " · отключён"}</p>
           <p className="text-xs text-zinc-400">Последний вход: {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString("ru-RU") : "—"}</p></div>
-        {!u.isOwner && <ActBtn fn={() => A.setUserActive(u.id, !u.isActive)} variant={u.isActive ? "ghost" : "primary"}>{u.isActive ? "Отключить" : "Включить"}</ActBtn>}
-        {!u.isOwner && <ActBtn fn={() => A.deleteStaff(u.id)} variant="danger" confirmText={`Удалить сотрудника ${u.email}?`}><Trash2 className="size-4" /></ActBtn>}
+        <Btn type="button" variant="ghost" onClick={() => setEd({ ...ed, open: !ed.open })}>{ed.open ? "Закрыть" : "Изменить"}</Btn>
+        {!u.isOwner && !u.isCourier && <ActBtn fn={() => A.setUserActive(u.id, !u.isActive)} variant={u.isActive ? "ghost" : "primary"}>{u.isActive ? "Отключить" : "Включить"}</ActBtn>}
+        {!u.isOwner && <ActBtn fn={() => A.deleteStaff(u.id)} variant="danger" confirmText={`Удалить сотрудника ${u.login}?`}><Trash2 className="size-4" /></ActBtn>}
       </div>
-      {!u.isOwner && (
+      {ed.open && (
+        <div className="mt-4 grid gap-2 border-t border-zinc-100 pt-4 sm:grid-cols-[1fr_1fr_1fr_auto]">
+          <Field label="Имя"><input value={ed.name} onChange={(e) => setEd({ ...ed, name: e.target.value })} className={inputCls} /></Field>
+          <Field label="Логин"><input value={ed.login} onChange={(e) => setEd({ ...ed, login: e.target.value })} autoCapitalize="none" className={inputCls} /></Field>
+          <Field label="Новый пароль" hint="Пусто — оставить прежний"><input value={ed.password} onChange={(e) => setEd({ ...ed, password: e.target.value })} placeholder="5+ символов" className={inputCls} /></Field>
+          <div className="flex items-end gap-2 pb-0.5"><Btn type="button" disabled={a.pending} onClick={() => a.run(() => A.updateAccount(u.id, { name: ed.name, login: ed.login, password: ed.password || undefined }), () => setEd({ ...ed, open: false, password: "" }))}>Сохранить</Btn></div>
+          <div className="sm:col-span-4"><Status err={a.err} ok={a.ok} /></div>
+        </div>
+      )}
+      {!u.isOwner && !u.isCourier && (
         <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {permissions.map((p) => <PermToggle key={p.key} userId={u.id} k={p.key} label={p.ru} on={u.perms.includes(p.key)} />)}
         </div>
       )}
-      {!u.isOwner && <p className="mt-3 text-xs text-zinc-400">Управление администраторами, системные настройки и журнал действий доступны только владельцу. Ограничения проверяются на сервере для каждого запроса.</p>}
-      {(!u.isOwner || me) && (
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-4">
-          <input value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Новый пароль (10+ символов)" className={inputCls + " max-w-xs"} />
-          <Btn type="button" variant="ghost" disabled={a.pending || pw.length < 10} onClick={() => a.run(() => A.resetStaffPassword(u.id, pw), () => setPw(""))}>Сменить пароль</Btn>
-          <Status err={a.err} ok={a.ok} />
-        </div>
-      )}
+      {!u.isOwner && !u.isCourier && <p className="mt-3 text-xs text-zinc-400">Управление администраторами, системные настройки и журнал действий доступны только владельцу. Ограничения проверяются на сервере для каждого запроса.</p>}
     </section>
   );
 }
@@ -586,8 +589,9 @@ export function CourierAssign({ orderId, couriers, current, task }: {
 }
 
 /* ---------------------------------- Couriers list ---------------------------------- */
-export type CourierRow = { id: number; name: string; phone: string | null; telegram: string | null; note: string | null; isActive: boolean; active: number; delivered: number; earned: number; paid: number };
-export function CouriersManager({ rows, canPay }: { rows: CourierRow[]; canPay: boolean }) {
+export type LedgerRow = { at: string; kind: "EARN" | "PAY"; amount: number; balance: number; orderId?: number; orderNumber?: string; method?: string; note?: string | null; by?: string | null };
+export type CourierRow = { id: number; name: string; phone: string | null; telegram: string | null; note: string | null; isActive: boolean; active: number; delivered: number; earned: number; paid: number; ledger: LedgerRow[]; login: string | null; lastLoginAt: string | null };
+export function CouriersManager({ rows, canPay, canLogin }: { rows: CourierRow[]; canPay: boolean; canLogin: boolean }) {
   const [n, setN] = useState({ name: "", phone: "", telegram: "" });
   const a = useAct();
   const som = (d: number) => `${(d / 100).toLocaleString("ru-RU")} смн`;
@@ -604,11 +608,15 @@ export function CouriersManager({ rows, canPay }: { rows: CourierRow[]; canPay: 
         <Status err={a.err} ok={false} />
       </section>
       {rows.length === 0 && <p className="rounded-2xl border border-zinc-200 bg-white p-10 text-center text-zinc-400">Доставщиков пока нет</p>}
-      {rows.map((r) => <CourierCard key={r.id} r={r} canPay={canPay} som={som} />)}
+      {rows.map((r) => <CourierCard key={r.id} r={r} canPay={canPay} canLogin={canLogin} som={som} />)}
     </div>
   );
 }
-function CourierCard({ r, canPay, som }: { r: CourierRow; canPay: boolean; som: (d: number) => string }) {
+function CourierCard({ r, canPay, canLogin, som }: { r: CourierRow; canPay: boolean; canLogin: boolean; som: (d: number) => string }) {
+  const [hist, setHist] = useState(false);
+  const [method, setMethod] = useState<"CASH" | "CARD">("CASH");
+  const [lg, setLg] = useState({ open: false, login: r.login ?? "", password: "" });
+  const s3 = useAct();
   const [edit, setEdit] = useState(false);
   const [d, setD] = useState({ name: r.name, phone: r.phone ?? "", telegram: r.telegram ?? "", note: r.note ?? "" });
   const [pay, setPay] = useState("");
@@ -646,9 +654,52 @@ function CourierCard({ r, canPay, som }: { r: CourierRow; canPay: boolean; som: 
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-4">
           <span className="text-sm font-medium">Отметить выплату:</span>
           <input inputMode="decimal" value={pay} onChange={(e) => setPay(e.target.value)} placeholder={String(balance / 100)} className={inputCls.replace("w-full ", "") + " w-28"} />
+          <select value={method} onChange={(e) => setMethod(e.target.value as "CASH")} className={inputCls.replace("w-full ", "") + " w-36"}><option value="CASH">Наличными</option><option value="CARD">На карту</option></select>
           <input value={payNote} onChange={(e) => setPayNote(e.target.value)} placeholder="Комментарий" className={inputCls.replace("w-full ", "") + " w-48"} />
-          <Btn type="button" variant="dark" disabled={s2.pending} onClick={() => { const v = Math.round(Number((pay || String(balance / 100)).replace(",", ".")) * 100); if (v > 0) s2.run(() => A.recordPayout(r.id, v, payNote), () => { setPay(""); setPayNote(""); }); }}>Выплачено</Btn>
+          <Btn type="button" variant="dark" disabled={s2.pending} onClick={() => { const v = Math.round(Number((pay || String(balance / 100)).replace(",", ".")) * 100); if (v > 0) s2.run(() => A.recordPayout(r.id, v, payNote, method), () => { setPay(""); setPayNote(""); }); }}>Выплачено</Btn>
+          <span className="w-full text-xs text-zinc-400">Можно выплатить часть — остаток останется в долге и будет виден в истории.</span>
           <Status err={s2.err} ok={s2.ok} />
+        </div>
+      )}
+      {canPay && (
+        <div className="mt-4 border-t border-zinc-100 pt-3">
+          <button type="button" onClick={() => setHist(!hist)} className="text-sm font-semibold text-brand">{hist ? "Скрыть историю" : `История начислений и выплат (${r.ledger.length})`}</button>
+          {hist && (r.ledger.length === 0 ? <p className="mt-2 text-sm text-zinc-400">Пока пусто</p> : (
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[560px] text-sm">
+                <thead className="text-left text-xs uppercase tracking-wide text-zinc-500"><tr><th className="py-2">Дата</th><th>Операция</th><th className="text-right">Сумма</th><th className="text-right">Остаток долга</th></tr></thead>
+                <tbody>
+                  {r.ledger.map((e, i) => (
+                    <tr key={i} className="border-t border-zinc-100">
+                      <td className="py-2 text-zinc-500">{new Date(e.at).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" })}</td>
+                      <td>{e.kind === "EARN" ? <>Доставка заказа <a href={`/admin/orders/${e.orderId}`} className="font-semibold hover:text-brand">№{e.orderNumber}</a></> : <>Выплата · {e.method === "CARD" ? "на карту" : "наличными"}{e.note && <span className="text-zinc-500"> · {e.note}</span>}{e.by && <span className="text-zinc-400"> · {e.by}</span>}</>}</td>
+                      <td className={clsx("text-right font-semibold", e.kind === "EARN" ? "text-zinc-900" : "text-emerald-700")}>{e.kind === "EARN" ? "+" : "−"}{som(e.amount)}</td>
+                      <td className={clsx("text-right", e.balance > 0 ? "text-brand" : "text-zinc-500")}>{som(e.balance)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </div>
+      )}
+      {canLogin && (
+        <div className="mt-3 border-t border-zinc-100 pt-3 text-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-zinc-500">Вход в панель доставщика:</span>
+            {r.login ? <b>{r.login}</b> : <span className="text-zinc-400">не создан</span>}
+            {r.lastLoginAt && <span className="text-xs text-zinc-400">· был {new Date(r.lastLoginAt).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>}
+            <button type="button" onClick={() => setLg({ ...lg, open: !lg.open })} className="font-semibold text-brand">{r.login ? "Изменить логин / пароль" : "Создать вход"}</button>
+            {r.login && <ActBtn fn={() => A.removeCourierLogin(r.id)} variant="ghost" confirmText={`Удалить вход «${r.login}»?`}>Удалить вход</ActBtn>}
+          </div>
+          {lg.open && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <input value={lg.login} onChange={(e) => setLg({ ...lg, login: e.target.value })} placeholder="Логин" autoCapitalize="none" className={inputCls.replace("w-full ", "") + " w-44"} />
+              <input value={lg.password} onChange={(e) => setLg({ ...lg, password: e.target.value })} placeholder={r.login ? "Новый пароль (необязательно)" : "Пароль (5+ символов)"} className={inputCls.replace("w-full ", "") + " w-56"} />
+              <Btn type="button" disabled={s3.pending} onClick={() => s3.run(() => A.saveCourierLogin(r.id, lg.login, lg.password), () => setLg({ ...lg, open: false, password: "" }))}>Сохранить</Btn>
+              <Status err={s3.err} ok={s3.ok} />
+            </div>
+          )}
         </div>
       )}
     </section>
