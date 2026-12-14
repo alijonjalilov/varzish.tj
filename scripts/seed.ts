@@ -90,6 +90,28 @@ async function main() {
       console.log(`✓ owner account created: ${email}`);
     }
   }
+  // Owner recovery without shell access: set OWNER_RESET=true (+ OWNER_EMAIL / OWNER_PASSWORD) in Railway Variables,
+  // redeploy, log in, then REMOVE OWNER_RESET. Only someone with access to the Railway project can do this.
+  if (process.env.OWNER_RESET === "true") {
+    const email = process.env.OWNER_EMAIL?.trim().toLowerCase();
+    const password = process.env.OWNER_PASSWORD;
+    if (!email || !password || password.length < 10) {
+      console.warn("! OWNER_RESET skipped: OWNER_EMAIL and OWNER_PASSWORD (10+ chars) are required.");
+    } else {
+      const ownerRole = await db.query.roles.findFirst({ where: eq(s.roles.key, "OWNER") });
+      const hash = await bcrypt.hash(password, 12);
+      let user = await db.query.users.findFirst({ where: eq(s.users.email, email) });
+      if (!user) user = await db.query.users.findFirst({ where: eq(s.users.roleId, ownerRole!.id) });
+      if (user) {
+        await db.update(s.users).set({ email, passwordHash: hash, roleId: ownerRole!.id, isActive: true, name: process.env.OWNER_NAME || user.name }).where(eq(s.users.id, user.id));
+        await db.delete(s.sessions).where(eq(s.sessions.userId, user.id));
+      } else {
+        await db.insert(s.users).values({ email, name: process.env.OWNER_NAME || "Owner", passwordHash: hash, roleId: ownerRole!.id });
+      }
+      await db.delete(s.loginAttempts);
+      console.log(`✓ OWNER_RESET: owner login set to ${email}. Remove OWNER_RESET from variables now.`);
+    }
+  }
   console.log("✓ seed complete");
   await pool.end();
 }
