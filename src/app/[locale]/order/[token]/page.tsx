@@ -76,9 +76,17 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         </div>
         <div className="mt-5 space-y-2 border-t border-line pt-4 text-sm">
           <div className="flex justify-between"><span className="text-muted">{t.cart.subtotal}</span><span>{formatPrice(o.subtotal, locale)}</span></div>
-          <div className="flex justify-between"><span className="text-muted">{t.cart.delivery}</span><span className={fee == null ? "font-semibold text-amber-700" : ""}>{fee == null ? t.checkout.feePending : fee === 0 ? t.checkout.free : formatPrice(fee, locale)}</span></div>
+          <div className="flex justify-between"><span className="text-muted">{t.cart.delivery}</span><span className={fee == null ? "font-semibold text-amber-700" : ""}>{o.deliveryMethod === "PICKUP" ? t.checkout.methodPickup : fee == null ? t.checkout.feePending : fee === 0 ? t.checkout.free : formatPrice(fee, locale)}</span></div>
           <div className="flex justify-between border-t border-line pt-3 text-base"><b>{t.cart.total}</b><b className="font-display text-2xl">{formatPrice(o.subtotal + (fee ?? 0), locale)}{fee == null ? " +" : ""}</b></div>
-          <p className="text-xs text-muted">{t.checkout.cod}</p>
+          {o.paymentMethod === "COD" ? <p className="text-xs text-muted">{t.checkout.cod}</p> : (
+            <div className="mt-2 rounded-2xl bg-sand p-4">
+              <p className="text-sm font-semibold">{t.checkout.payOnline}: {o.paymentMethod === "ALIF" ? t.checkout.payAlif : t.checkout.payDc}</p>
+              {(o.paymentMethod === "ALIF" ? d.alifNumber : d.dcNumber)
+                ? <p className="mt-1"><span className="text-xs uppercase tracking-wide text-muted">{t.checkout.payNumber}: </span><b className="font-display text-xl">{o.paymentMethod === "ALIF" ? d.alifNumber : d.dcNumber}</b></p>
+                : <p className="mt-1 text-sm text-muted">{t.checkout.payNumberLater}</p>}
+              <p className="mt-1 text-xs text-muted">{t.checkout.payHint} ({o.number})</p>
+            </div>
+          )}
         </div>
       </section>
 

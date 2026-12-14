@@ -36,6 +36,13 @@
       "when": 1797257809952,
       "tag": "0004_orders_v2",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797261659349,
+      "tag": "0005_payment_methods",
+      "breakpoints": true
     }
   ]
 }

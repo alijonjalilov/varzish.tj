@@ -88,6 +88,15 @@ await p.goto(BASE + "/ru/checkout", { waitUntil: "networkidle" }); await p.waitF
 await p.click('button:has-text("Подтвердить заказ")'); await p.waitForTimeout(300);
 ok("checkout validation", (await p.locator("text=Обязательное поле").count()) >= 1);
 ok("Dushanbe fee 20 TJS shown", (await p.content()).includes("20&nbsp;смн") || (await p.content()).includes("20 смн"));
+await p.click('button:has-text("Самовывоз")'); await p.waitForTimeout(200);
+ok("pickup: no city/address fields", (await p.locator('input[name="city"], input[name="address"]').count()) === 0);
+ok("pickup: summary says 'Самовывоз' not 'Бесплатно'", (await p.locator("aside.h-fit").innerText()).includes("Самовывоз"));
+await p.click('button:has-text("Доставка в другие города")'); await p.waitForTimeout(200);
+ok("regions cost the same as Dushanbe", (await p.locator("aside.h-fit").innerText()).includes("20"));
+await p.click('button:has-text("Оплата онлайн")'); await p.waitForTimeout(200);
+ok("online payment: Alif / Dushanbe City + number area", (await p.locator('button:text-is("Душанбе Сити")').count()) === 1 && (await p.content()).includes("Номер для перевода"));
+await p.click('button:has-text("Оплата при получении")');
+await p.click('button:has-text("Доставка по Душанбе")'); await p.waitForTimeout(200);
 await p.fill('input[name="name"]', "Тест Покупатель");
 await p.fill('input[name="phone"]', "+992 90 123 45 67");
 await p.fill('input[name="address"]', "ул. Рудаки 10, кв 5");

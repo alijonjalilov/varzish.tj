@@ -38,7 +38,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
                 <td>{o.name}<div className="text-xs text-zinc-500">{o.phone}</div></td>
                 <td>{METHOD[o.deliveryMethod]}<div className="text-xs text-zinc-500">{o.city}</div></td>
                 <td>{items}</td>
-                <td className="font-semibold">{somoni(o.subtotal + (o.deliveryFee ?? 0))}{o.deliveryFeeStatus === "PENDING" && <div><Badge tone="amber">доставка уточняется</Badge></div>}</td>
+                <td className="font-semibold">{somoni(o.subtotal + (o.deliveryFee ?? 0))}{o.deliveryFeeStatus === "PENDING" && <div><Badge tone="amber">доставка уточняется</Badge></div>}{o.paymentMethod !== "COD" && <div><Badge tone="blue">онлайн · {o.paymentMethod === "ALIF" ? "Алиф" : "ДС"}</Badge></div>}</td>
                 <td>{courier ?? (o.deliveryMethod === "PICKUP" ? <span className="text-zinc-400">—</span> : <span className="text-xs text-zinc-400">не назначен</span>)}
                   {o.deliveryDeadline && <div className={`text-xs ${o.deliveryDeadline < now && !["DELIVERED", "CANCELLED"].includes(o.status) ? "font-semibold text-red-600" : "text-zinc-500"}`}>до {dt(o.deliveryDeadline)}{o.deliveryDeadline < now && !["DELIVERED", "CANCELLED"].includes(o.status) && " · просрочено"}</div>}</td>
                 <td><Badge tone={ORDER_STATUS[o.status].tone}>{ORDER_STATUS[o.status].label}</Badge></td>

@@ -151,6 +151,7 @@ export async function replyReview(id: number, reply: string): Promise<R> {
 const DeliveryIn = z.object({
   dushanbeFee: z.number().int().min(0), oversizedFromFee: z.number().int().min(0),
   dushanbeEnabled: z.boolean(), regionsEnabled: z.boolean(), pickupEnabled: z.boolean(), pickupAddress: L3, pickupHours: L3,
+  onlinePayEnabled: z.boolean(), alifNumber: z.string().trim().max(40), dcNumber: z.string().trim().max(40),
 });
 export async function saveDelivery(input: z.input<typeof DeliveryIn>): Promise<R> {
   try {

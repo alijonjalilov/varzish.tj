@@ -81,6 +81,7 @@ export async function getCartLines(input: LineIn[], locale: string) {
         dushanbeFee: d?.dushanbeFee ?? 2000, oversizedFromFee: d?.oversizedFromFee ?? 5000,
         dushanbeEnabled: d?.dushanbeEnabled ?? true, regionsEnabled: d?.regionsEnabled ?? true, pickupEnabled: d?.pickupEnabled ?? true,
         pickupAddress: pickup?.[loc] || "", pickupHours: (d?.pickupHours as Record<string, string> | undefined)?.[loc] || "",
+        onlinePayEnabled: d?.onlinePayEnabled ?? true, alifNumber: d?.alifNumber ?? "", dcNumber: d?.dcNumber ?? "",
       },
     };
   } catch {
@@ -92,10 +93,11 @@ const OrderSchema = z.object({
   locale: z.string(),
   name: z.string().trim().min(2).max(80),
   phone: z.string().trim().min(7).max(25),
-  city: z.string().trim().min(2).max(80),
+  city: z.string().trim().max(80).optional().default(""), // not asked for pickup
   address: z.string().trim().max(300).optional().default(""),
   comment: z.string().trim().max(1000).optional().default(""),
   method: z.enum(["DUSHANBE", "REGIONS", "PICKUP"]),
+  payment: z.enum(["COD", "ALIF", "DC"]).default("COD"),
   lines: z.array(LineSchema).min(1).max(100),
   consent: z.literal(true), // "I agree to the processing of personal data" — must be ticked by the customer
   website: z.string().max(0).optional(), // honeypot
@@ -128,6 +130,7 @@ export async function placeOrder(input: z.input<typeof OrderSchema>): Promise<Pl
   const phone = normalizePhone(o.phone);
   if (!phone) return { ok: false, error: "validation", fields: ["phone"] };
   if (o.method !== "PICKUP" && o.address.length < 3) return { ok: false, error: "validation", fields: ["address"] };
+  if (o.method !== "PICKUP" && o.city.length < 2) return { ok: false, error: "validation", fields: ["city"] };
   if (await limited("order", 8, 60 * 60_000)) return { ok: false, error: "rate" };
 
   const lines = await resolveLines(o.lines, locale);
@@ -136,12 +139,15 @@ export async function placeOrder(input: z.input<typeof OrderSchema>): Promise<Pl
   const d = await db.query.deliverySettings.findFirst();
   const enabled = { DUSHANBE: d?.dushanbeEnabled ?? true, REGIONS: d?.regionsEnabled ?? true, PICKUP: d?.pickupEnabled ?? true };
   if (!enabled[o.method]) return { ok: false, error: "validation", fields: ["method"] };
+  if (o.payment !== "COD" && !(d?.onlinePayEnabled ?? true)) return { ok: false, error: "validation", fields: ["payment"] };
+  const city = o.method === "PICKUP" ? "" : o.city;
   const oversized = lines.some((l) => l.oversized);
-  // Fee rules from the spec: Dushanbe = fixed (20 TJS by default), regions and oversized = set by admin later, pickup = free
+  // Fee rules: Dushanbe and regions cost the same fixed fee (for regions we deliver to the taxi/carrier leaving Dushanbe),
+  // oversized items = set by admin later, pickup = free
   let fee: number | null = null;
   let feeStatus: "FIXED" | "PENDING" = "FIXED";
   if (o.method === "PICKUP") fee = 0;
-  else if (o.method === "DUSHANBE" && !oversized) fee = d?.dushanbeFee ?? 2000;
+  else if (!oversized) fee = d?.dushanbeFee ?? 2000;
   else feeStatus = "PENDING";
   const subtotal = lines.reduce((a, l) => a + l.price * l.qty, 0);
 
@@ -158,11 +164,11 @@ export async function placeOrder(input: z.input<typeof OrderSchema>): Promise<Pl
 
   try {
     const result = await db.transaction(async (tx) => {
-      const [cust] = await tx.insert(s.customers).values({ name: o.name, phone, city: o.city })
-        .onConflictDoUpdate({ target: s.customers.phone, set: { name: o.name, city: o.city } }).returning();
+      const [cust] = await tx.insert(s.customers).values({ name: o.name, phone, city: city || null })
+        .onConflictDoUpdate({ target: s.customers.phone, set: { name: o.name, ...(city ? { city } : {}) } }).returning();
       const token = randomBytes(18).toString("base64url");
       const [order] = await tx.insert(s.orders).values({
-        number: `TMP-${token.slice(0, 10)}`, publicToken: token, customerId: cust.id, name: o.name, phone, city: o.city,
+        number: `TMP-${token.slice(0, 10)}`, publicToken: token, customerId: cust.id, name: o.name, phone, city, paymentMethod: o.payment,
         address: o.method === "PICKUP" ? null : o.address, comment: o.comment || null, locale,
         deliveryMethod: o.method, deliveryFeeStatus: feeStatus, deliveryFee: fee, subtotal, consentAt: new Date(),
       }).returning();

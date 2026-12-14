@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { Minus, Plus, Trash2, ShoppingBag, ArrowRight, Loader2, Truck, MapPin, Store, AlertTriangle, Wallet, CheckCircle2 } from "lucide-react";
+import { Minus, Plus, Trash2, ShoppingBag, ArrowRight, Loader2, Truck, MapPin, Store, AlertTriangle, Wallet, CheckCircle2, Smartphone, Copy, Check } from "lucide-react";
 import clsx from "clsx";
 import { cart, useCart, type CartLine } from "@/lib/client-store";
 import { getCartLines, placeOrder, type ResolvedLine } from "@/app/actions/store";
@@ -112,6 +112,8 @@ export function CheckoutForm({ locale, t }: { locale: Locale; t: Dict }) {
   const { raw, data, loading } = useResolved(locale);
   const router = useRouter();
   const [method, setMethod] = useState<Method>("DUSHANBE");
+  const [pay, setPay] = useState<"COD" | "ALIF" | "DC">("COD");
+  const [copied, setCopied] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [general, setGeneral] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -130,10 +132,12 @@ export function CheckoutForm({ locale, t }: { locale: Locale; t: Dict }) {
   if (loading && raw.length) return <Skeleton />;
   if (!raw.length) return <Empty locale={locale} title={t.cart.empty} text={t.cart.emptyText} cta={t.cart.toCatalog} />;
 
-  const fee: number | null = method === "PICKUP" ? 0 : method === "DUSHANBE" && !oversized ? d?.dushanbeFee ?? 2000 : null;
+  // Regions cost the same as Dushanbe: we deliver to the taxi/carrier leaving the city. Oversized → price set by manager.
+  const fee: number | null = method === "PICKUP" ? 0 : !oversized ? d?.dushanbeFee ?? 2000 : null;
+  const payNumber = pay === "ALIF" ? d?.alifNumber : pay === "DC" ? d?.dcNumber : "";
   const methods = ([
     d?.dushanbeEnabled && { k: "DUSHANBE" as const, I: Truck, title: tc.methodDushanbe, text: oversized ? fmt(tc.oversizedText, { fee: formatPrice(d.oversizedFromFee, locale) }) : null, price: oversized ? tc.feePending : formatPrice(d.dushanbeFee, locale) },
-    d?.regionsEnabled && { k: "REGIONS" as const, I: MapPin, title: tc.methodRegions, text: tc.methodRegionsText, price: tc.feePending },
+    d?.regionsEnabled && { k: "REGIONS" as const, I: MapPin, title: tc.methodRegions, text: oversized ? `${tc.methodRegionsText} ${fmt(tc.oversizedText, { fee: formatPrice(d.oversizedFromFee, locale) })}` : tc.methodRegionsText, price: oversized ? tc.feePending : formatPrice(d.dushanbeFee, locale) },
     d?.pickupEnabled && { k: "PICKUP" as const, I: Store, title: tc.methodPickup, text: d.pickupAddress ? `${d.pickupAddress}${d.pickupHours ? " · " + d.pickupHours : ""}` : tc.pickupTbd, price: tc.free },
   ].filter(Boolean)) as { k: Method; I: typeof Truck; title: string; text: string | null; price: string }[];
 
@@ -144,13 +148,13 @@ export function CheckoutForm({ locale, t }: { locale: Locale; t: Dict }) {
     const errs: string[] = [];
     if (v("name").length < 2) errs.push("name");
     if (v("phone").replace(/\D/g, "").length < 9) errs.push("phone");
-    if (v("city").length < 2) errs.push("city");
+    if (method !== "PICKUP" && v("city").length < 2) errs.push("city");
     if (method !== "PICKUP" && v("address").length < 3) errs.push("address");
     if (f.get("consent") !== "on") errs.push("consent");
     setErrors(errs); setGeneral(null);
     if (errs.length) { document.querySelector<HTMLInputElement>(`[name="${errs[0]}"]`)?.focus(); return; }
     start(async () => {
-      const r = await placeOrder({ locale, name: v("name"), phone: v("phone"), city: v("city"), address: v("address"), comment: v("comment"), method, lines: raw, consent: true, website: v("website") });
+      const r = await placeOrder({ locale, name: v("name"), phone: v("phone"), city: v("city"), address: v("address"), comment: v("comment"), method, payment: pay, lines: raw, consent: true, website: v("website") });
       if (r.ok) { cart.clear(); router.push(`/${locale}/order/${r.token}?new=1`); }
       else if (r.error === "validation") setErrors(r.fields ?? []);
       else if (r.error === "unavailable") { setGeneral(tc.errorUnavailable); router.push(`/${locale}/cart`); }
@@ -187,20 +191,50 @@ export function CheckoutForm({ locale, t }: { locale: Locale; t: Dict }) {
               </button>
             ))}
           </div>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          {method !== "PICKUP" && <div className="mt-5 grid gap-4 sm:grid-cols-2">
             {field("city", tc.city, { required: true, autoComplete: "address-level2", maxLength: 80, defaultValue: method === "DUSHANBE" ? (locale === "en" ? "Dushanbe" : "Душанбе") : undefined }, undefined, method)}
-            {method !== "PICKUP" && field("address", tc.address, { required: true, autoComplete: "street-address", maxLength: 300 }, tc.addressHint)}
-          </div>
+            {field("address", tc.address, { required: true, autoComplete: "street-address", maxLength: 300 }, tc.addressHint)}
+          </div>}
           <label className="mt-4 block">
             <span className="mb-1.5 block text-sm font-semibold">{tc.comment}</span>
             <textarea name="comment" rows={3} maxLength={1000} className="w-full rounded-2xl border border-transparent bg-sand p-4 outline-none focus:border-brand focus:bg-white" />
           </label>
           <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
         </section>
-        <section className="flex items-start gap-4 rounded-[28px] bg-white p-6 shadow-soft">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-500 text-white"><Wallet className="size-5" /></span>
-          <div><h2 className="font-display text-xl font-bold">{tc.cod}</h2><p className="mt-1 text-sm text-muted">{tc.codText}</p></div>
-          <CheckCircle2 className="ml-auto size-6 shrink-0 text-emerald-500" />
+        <section className="rounded-[28px] bg-white p-6 shadow-soft">
+          <h2 className="mb-4 font-display text-xl font-bold">{tc.payment}</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {([
+              { k: "COD" as const, I: Wallet, title: tc.cod, text: tc.codText },
+              ...(d?.onlinePayEnabled ? [{ k: "ONLINE" as const, I: Smartphone, title: tc.payOnline, text: tc.payOnlineText }] : []),
+            ]).map((m) => {
+              const active = m.k === "COD" ? pay === "COD" : pay !== "COD";
+              return (
+                <button type="button" key={m.k} onClick={() => setPay(m.k === "COD" ? "COD" : pay === "COD" ? "ALIF" : pay)} className={clsx("flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition", active ? "border-brand bg-brand-50" : "border-line hover:border-ink/20")}>
+                  <span className={clsx("grid size-11 shrink-0 place-items-center rounded-xl", active ? "bg-brand text-white" : "bg-sand")}><m.I className="size-5" /></span>
+                  <span className="flex-1"><span className="block font-semibold">{m.title}</span><span className="mt-0.5 block text-sm text-muted">{m.text}</span></span>
+                  {active && <CheckCircle2 className="size-5 shrink-0 text-brand" />}
+                </button>
+              );
+            })}
+          </div>
+          {pay !== "COD" && (
+            <div className="mt-4 rounded-2xl bg-sand p-4">
+              <div className="flex gap-2">
+                {(["ALIF", "DC"] as const).map((k) => (
+                  <button type="button" key={k} onClick={() => setPay(k)} className={clsx("h-10 flex-1 rounded-full text-sm font-bold transition sm:flex-none sm:px-6", pay === k ? "bg-ink text-white" : "bg-white text-ink hover:bg-line")}>{k === "ALIF" ? tc.payAlif : tc.payDc}</button>
+                ))}
+              </div>
+              <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">{tc.payNumber}</p>
+              {payNumber ? (
+                <div className="mt-1 flex items-center gap-3">
+                  <span className="font-display text-2xl font-extrabold tracking-wide">{payNumber}</span>
+                  <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(payNumber); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* blocked */ } }} className="flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-sm font-semibold">{copied ? <Check className="size-4" /> : <Copy className="size-4" />}{copied ? tc.copied : tc.copy}</button>
+                </div>
+              ) : <p className="mt-1 min-h-8 text-sm text-muted">{tc.payNumberLater}</p>}
+              <p className="mt-2 text-xs text-muted">{tc.payHint}</p>
+            </div>
+          )}
         </section>
       </div>
       <aside className="h-fit rounded-[28px] bg-white p-6 shadow-soft lg:sticky lg:top-24">
@@ -216,7 +250,7 @@ export function CheckoutForm({ locale, t }: { locale: Locale; t: Dict }) {
         </div>
         <div className="mt-4 space-y-2 border-t border-line pt-4">
           <Row k={t.cart.subtotal} v={formatPrice(subtotal, locale)} />
-          <Row k={t.cart.delivery} v={fee == null ? <span className="font-semibold text-amber-700">{tc.feePending}</span> : fee === 0 ? tc.free : formatPrice(fee, locale)} />
+          <Row k={t.cart.delivery} v={method === "PICKUP" ? tc.methodPickup : fee == null ? <span className="font-semibold text-amber-700">{tc.feePending}</span> : fee === 0 ? tc.free : formatPrice(fee, locale)} />
           <div className="border-t border-line pt-3"><Row k={<b>{t.cart.total}</b>} v={<b className="font-display text-2xl">{formatPrice(subtotal + (fee ?? 0), locale)}{fee == null && " +"}</b>} /></div>
         </div>
         <label className={clsx("mt-4 flex cursor-pointer items-start gap-3 rounded-2xl p-3 text-sm transition", errors.includes("consent") ? "bg-red-50 ring-1 ring-red-300" : "bg-sand")}>

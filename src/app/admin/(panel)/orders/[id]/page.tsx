@@ -30,7 +30,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     `Покупатель: ${o.name}, ${o.phone}`,
     `Адрес: ${[o.city, o.address].filter(Boolean).join(", ") || "—"}`,
     o.comment ? `Комментарий покупателя: ${o.comment}` : "",
-    `Получить с покупателя: ${((o.subtotal + (fee ?? 0)) / 100).toLocaleString("ru-RU")} смн${fee == null ? " + доставка (уточняется)" : ""}`,
+    o.paymentMethod !== "COD" ? `Оплата: онлайн (${o.paymentMethod === "ALIF" ? "Алиф" : "Душанбе Сити"}) — проверьте поступление перевода перед выдачей` : "",
+    `${o.paymentMethod === "COD" ? "Получить с покупателя" : "Сумма заказа"}: ${((o.subtotal + (fee ?? 0)) / 100).toLocaleString("ru-RU")} смн${fee == null ? " + доставка (уточняется)" : ""}`,
     fee != null && fee > 0 ? `Ваша оплата за доставку: ${(fee / 100).toLocaleString("ru-RU")} смн` : "",
   ].filter(Boolean).join("\n");
   return (
@@ -50,8 +51,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             </div>
             <div className="mt-3 space-y-1 border-t border-zinc-100 pt-3 text-sm">
               <div className="flex justify-between"><span className="text-zinc-500">Товары</span><span>{somoni(o.subtotal)}</span></div>
-              <div className="flex justify-between"><span className="text-zinc-500">Доставка</span><span>{fee == null ? <Badge tone="amber">Уточняется</Badge> : fee === 0 ? "Бесплатно" : somoni(fee)}</span></div>
-              <div className="flex justify-between pt-2 text-base"><b>Итого к оплате при получении</b><b>{somoni(o.subtotal + (fee ?? 0))}{fee == null && " + доставка"}</b></div>
+              <div className="flex justify-between"><span className="text-zinc-500">Доставка</span><span>{o.deliveryMethod === "PICKUP" ? "Самовывоз" : fee == null ? <Badge tone="amber">Уточняется</Badge> : fee === 0 ? "Бесплатно" : somoni(fee)}</span></div>
+              <div className="flex justify-between"><span className="text-zinc-500">Оплата</span><span>{o.paymentMethod === "ALIF" ? <Badge tone="blue">Онлайн · Алиф</Badge> : o.paymentMethod === "DC" ? <Badge tone="blue">Онлайн · Душанбе Сити</Badge> : "При получении"}</span></div>
+            <div className="flex justify-between pt-2 text-base"><b>{o.paymentMethod === "COD" ? "Итого к оплате при получении" : "Итого (покупатель переводит онлайн)"}</b><b>{somoni(o.subtotal + (fee ?? 0))}{fee == null && " + доставка"}</b></div>
             </div>
           </Card>
           <Card title="История заказа">

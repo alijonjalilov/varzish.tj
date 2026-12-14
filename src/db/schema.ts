@@ -267,6 +267,8 @@ export const orders = pgTable("orders", {
   customerReceivedAt: timestamp("customer_received_at", { withTimezone: true }),
   /** when the customer ticked "I agree to the processing of personal data" */
   consentAt: timestamp("consent_at", { withTimezone: true }),
+  /** COD = cash/transfer on delivery, ALIF / DC = online transfer to Alif or Dushanbe City */
+  paymentMethod: varchar("payment_method", { length: 8 }).notNull().default("COD"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("orders_created_idx").on(t.createdAt), index("orders_status_idx").on(t.status)]);
@@ -386,6 +388,10 @@ export const deliverySettings = pgTable("delivery_settings", {
   /** {tg,ru,en} */
   pickupAddress: jsonb("pickup_address").notNull().default({}),
   pickupHours: jsonb("pickup_hours").notNull().default({}),
+  /** online transfer: Alif / Dushanbe City numbers shown to the customer (empty = "we'll send it after confirmation") */
+  onlinePayEnabled: boolean("online_pay_enabled").notNull().default(true),
+  alifNumber: varchar("alif_number", { length: 40 }).notNull().default(""),
+  dcNumber: varchar("dc_number", { length: 40 }).notNull().default(""),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

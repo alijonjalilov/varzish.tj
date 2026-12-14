@@ -223,7 +223,7 @@ export function ReviewActions({ id, status, reply, showOnHome }: { id: number; s
 }
 
 /* ---------------------------------- Delivery ---------------------------------- */
-export function DeliveryForm({ initial }: { initial: { dushanbeFee: number; oversizedFromFee: number; dushanbeEnabled: boolean; regionsEnabled: boolean; pickupEnabled: boolean; pickupAddress: L3; pickupHours: L3 } }) {
+export function DeliveryForm({ initial }: { initial: { dushanbeFee: number; oversizedFromFee: number; dushanbeEnabled: boolean; regionsEnabled: boolean; pickupEnabled: boolean; pickupAddress: L3; pickupHours: L3; onlinePayEnabled: boolean; alifNumber: string; dcNumber: string } }) {
   const [d, setD] = useState({ ...initial, dushanbeFeeS: String(initial.dushanbeFee / 100), oversizedS: String(initial.oversizedFromFee / 100) });
   const { pending, err, ok, run } = useAct();
   return (
@@ -234,7 +234,7 @@ export function DeliveryForm({ initial }: { initial: { dushanbeFee: number; over
           <Field label="Стоимость, смн"><input inputMode="decimal" value={d.dushanbeFeeS} onChange={(e) => setD({ ...d, dushanbeFeeS: e.target.value })} className={inputCls} /></Field>
         </div>
         <div className="space-y-3 rounded-2xl border border-zinc-200 p-4">
-          <Toggle on={d.regionsEnabled} onChange={(v) => setD({ ...d, regionsEnabled: v })} label="Доставка в другие города и районы" hint="Стоимость устанавливается в каждом заказе" />
+          <Toggle on={d.regionsEnabled} onChange={(v) => setD({ ...d, regionsEnabled: v })} label="Доставка в другие города и районы" hint="Доставляем до такси/перевозчика — цена как по Душанбе" />
           <Field label="Крупногабаритные товары: «ориентировочно от», смн"><input inputMode="decimal" value={d.oversizedS} onChange={(e) => setD({ ...d, oversizedS: e.target.value })} className={inputCls} /></Field>
         </div>
       </div>
@@ -243,6 +243,14 @@ export function DeliveryForm({ initial }: { initial: { dushanbeFee: number; over
         <L3Input label="Адрес пункта самовывоза" value={d.pickupAddress} onChange={(pickupAddress) => setD({ ...d, pickupAddress })} />
         <L3Input label="Часы работы пункта" value={d.pickupHours} onChange={(pickupHours) => setD({ ...d, pickupHours })} />
         {!d.pickupAddress.ru && <p className="text-xs text-amber-700">Пока адрес пустой, покупатели увидят: «Адрес уточнит менеджер после подтверждения».</p>}
+      </div>
+      <div className="space-y-3 rounded-2xl border border-zinc-200 p-4">
+        <Toggle on={d.onlinePayEnabled} onChange={(v) => setD({ ...d, onlinePayEnabled: v })} label="Оплата онлайн (Алиф, Душанбе Сити)" hint="Покупатель видит номер и переводит сам. Поступление денег проверяйте в приложении банка." className="max-w-xl" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Номер Алиф для перевода"><input value={d.alifNumber} onChange={(e) => setD({ ...d, alifNumber: e.target.value })} placeholder="Пока пусто" className={inputCls} /></Field>
+          <Field label="Номер Душанбе Сити для перевода"><input value={d.dcNumber} onChange={(e) => setD({ ...d, dcNumber: e.target.value })} placeholder="Пока пусто" className={inputCls} /></Field>
+        </div>
+        {(!d.alifNumber || !d.dcNumber) && <p className="text-xs text-amber-700">Пока номер пустой, покупатель увидит: «Номер для перевода сообщим при подтверждении заказа».</p>}
       </div>
       <div className="flex items-center gap-3">
         <Btn type="button" disabled={pending} onClick={() => run(() => A.saveDelivery({ ...d, dushanbeFee: Math.round(Number(d.dushanbeFeeS.replace(",", ".")) * 100), oversizedFromFee: Math.round(Number(d.oversizedS.replace(",", ".")) * 100) }))}>{pending && <Loader2 className="size-4 animate-spin" />}Сохранить</Btn>

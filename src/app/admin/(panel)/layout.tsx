@@ -29,7 +29,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     { href: "/admin/products?flag=discount", label: "Скидки", icon: "Percent", group: "Подборки", perm: "products.view" },
     { href: "/admin/homepage", label: "Главная страница", icon: "Home", group: "Сайт", perm: "homepage.manage" },
     { href: "/admin/banners", label: "Рекламные баннеры", icon: "ImageIcon", group: "Сайт", perm: "homepage.manage" },
-    { href: "/admin/delivery", label: "Доставка", icon: "Truck", group: "Сайт", perm: "delivery.manage" },
+    { href: "/admin/delivery", label: "Доставка и оплата", icon: "Truck", group: "Сайт", perm: "delivery.manage" },
     { href: "/admin/settings", label: "Настройки магазина", icon: "Settings", group: "Сайт", perm: "owner" },
     { href: "/admin/users", label: "Администраторы и права", icon: "ShieldCheck", group: "Команда", perm: "owner" },
     { href: "/admin/audit", label: "Журнал действий", icon: "ScrollText", group: "Команда", perm: "owner" },
