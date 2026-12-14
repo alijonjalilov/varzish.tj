@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight, ArrowRight, Star, Phone, Mail, MapPin, Clock } from "lucide-react";
 import { SportIcon, AdvIcon, Social } from "@/components/icons";
+import Logo from "@/components/Logo";
 import ProductCard, { type CardT } from "./ProductCard";
 import type { CategoryDTO, ProductCardDTO, StoreSettings } from "@/lib/queries";
 import { pick, type Locale } from "@/lib/i18n/config";
@@ -155,7 +156,7 @@ export function Footer({ s, locale, t, categories }: { s: StoreSettings; locale:
     <footer className="mt-20 bg-graphite pb-24 text-white lg:pb-0">
       <div className="mx-auto grid max-w-[1400px] gap-10 px-4 py-14 md:grid-cols-2 md:px-6 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
         <div>
-          <Image src="/brand/logo-white.png" alt="Varzish TJ" width={900} height={262} className="h-10 w-auto" />
+          <Logo locale={locale} white size={42} />
           <p className="mt-4 max-w-xs text-sm text-white/60">{t.footer.about}</p>
           <SocialLinks socials={s.socials} className="mt-6" />
         </div>

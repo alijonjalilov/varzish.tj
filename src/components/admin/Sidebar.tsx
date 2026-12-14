@@ -9,6 +9,7 @@ import {
   Home, Image as ImageIcon, Truck, Settings, ShieldCheck, ScrollText, Menu, X, LogOut, ExternalLink, KeyRound, Layers,
 } from "lucide-react";
 import { logoutAction } from "@/app/admin/actions/auth";
+import Logo from "@/components/Logo";
 
 const ICONS = { LayoutDashboard, Package, PlusCircle, FolderTree, Tags, ClipboardList, Users, MessageSquare, Flame, Sparkles, TrendingUp, Percent, Home, ImageIcon, Truck, Settings, ShieldCheck, ScrollText, KeyRound, Layers };
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; group: string; badge?: number };
@@ -41,7 +42,7 @@ export default function Sidebar({ items, user }: { items: NavItem[]; user: { nam
   const shell = (
     <>
       <div className="flex items-center justify-between px-6 py-5">
-        <Link href="/admin"><Image src="/brand/logo.png" alt="Varzish" width={900} height={262} className="h-7 w-auto" /></Link>
+        <Link href="/admin"><Logo locale="ru" size={32} /></Link>
         <span className="rounded-md bg-zinc-900 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">Admin</span>
       </div>
       {nav}
@@ -63,7 +64,7 @@ export default function Sidebar({ items, user }: { items: NavItem[]; user: { nam
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-zinc-200 bg-white lg:flex">{shell}</aside>
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
         <button onClick={() => setOpen(true)} className="grid size-10 place-items-center rounded-xl hover:bg-zinc-100"><Menu className="size-5" /></button>
-        <Image src="/brand/logo.png" alt="Varzish" width={900} height={262} className="h-6 w-auto" />
+        <Logo locale="ru" size={28} />
         <span className="size-10" />
       </header>
       {open && (

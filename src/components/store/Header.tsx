@@ -7,6 +7,7 @@ import { Search, Heart, ShoppingBag, Menu, X, ChevronDown, Globe, ArrowRight, Lo
 import clsx from "clsx";
 import { useCart, useFavorites } from "@/lib/client-store";
 import { SportIcon } from "@/components/icons";
+import Logo from "@/components/Logo";
 import type { Locale } from "@/lib/i18n/config";
 import { locales, localeNames, localeShort } from "@/lib/i18n/config";
 import type { Dict } from "@/lib/i18n";
@@ -50,7 +51,7 @@ export default function Header({ locale, t, categories }: Props) {
             <Menu className="size-5" />
           </button>
           <Link href={`/${locale}`} className="flex shrink-0 items-center" aria-label="Varzish TJ">
-            <Image src="/brand/logo.png" alt="Varzish TJ" width={900} height={262} priority className="hidden h-8 w-auto sm:block md:h-9" />
+            <Logo locale={locale} size={38} priority className="hidden sm:block" />
             <Image src="/brand/mark.png" alt="Varzish TJ" width={400} height={485} priority className="h-8 w-auto sm:hidden" />
           </Link>
 
@@ -109,7 +110,7 @@ export default function Header({ locale, t, categories }: Props) {
         <div className={clsx("absolute inset-0 bg-black/40 transition-opacity", drawer ? "opacity-100" : "opacity-0")} onClick={() => setDrawer(false)} />
         <aside className={clsx("absolute inset-y-0 left-0 flex w-[88%] max-w-sm flex-col bg-graphite text-white transition-transform duration-500 ease-[var(--ease-out-expo)]", drawer ? "translate-x-0" : "-translate-x-full")}>
           <div className="flex items-center justify-between p-4">
-            <Image src="/brand/logo-white.png" alt="Varzish TJ" width={900} height={262} className="h-8 w-auto" />
+            <Logo locale={locale} white size={32} />
             <button onClick={() => setDrawer(false)} className="grid size-10 place-items-center rounded-full bg-white/10" aria-label={t.nav.close}><X className="size-5" /></button>
           </div>
           <div className="flex-1 overflow-y-auto px-4 pb-6">
