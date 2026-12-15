@@ -1,7 +1,7 @@
 /**
  * OPTIONAL demo catalog to review the storefront before real products are added.
  * Everything is marked "DEMO": brand "Varzish Demo", placeholder prices and illustrations.
- * Remove these products in the admin panel (Товары → filter brand "Varzish Demo" → Удалить) before launch.
+ * Remove before launch: set REMOVE_DEMO=true on the host (or run `npm run db:seed-demo -- --remove`).
  *   npm run db:seed-demo
  */
 import { eq, inArray, like } from "drizzle-orm";
@@ -102,7 +102,18 @@ const PRODUCTS: Demo[] = [
     colors: [C.yellow], attrs: Object.fromEntries([A("ballSize", "5", "5", "5")]) },
 ];
 
+/** Removes all demo data (products, their reviews/photos, demo banners, demo brand). Real data is untouched. */
+async function removeDemo() {
+  const demo = await db.select({ id: s.products.id }).from(s.products).where(like(s.products.slug, "demo-%"));
+  if (demo.length) await db.delete(s.products).where(like(s.products.slug, "demo-%")); // cascades reviews, photos, variants
+  await db.delete(s.homepageBanners).where(like(s.homepageBanners.link, "/p/demo-%"));
+  const left = await db.select({ id: s.products.id }).from(s.products).innerJoin(s.brands, eq(s.brands.id, s.products.brandId)).where(eq(s.brands.slug, "varzish-demo")).limit(1);
+  if (!left.length) await db.delete(s.brands).where(eq(s.brands.slug, "varzish-demo"));
+  console.log(`✓ demo data removed (${demo.length} products)`);
+}
+
 async function main() {
+  if (process.env.REMOVE_DEMO === "true" || process.argv.includes("--remove")) { await removeDemo(); await pool.end(); return; }
   if (process.argv.includes("--if-empty")) {
     if (process.env.SEED_DEMO !== "true") { await pool.end(); return; }
     const any = await db.select({ id: s.products.id }).from(s.products).limit(1);
@@ -154,13 +165,7 @@ async function main() {
     console.log("✓", d.slug);
   }
 
-  // pending reviews to try moderation in the admin panel
-  await db.insert(s.reviews).values([
-    { productId: ids["demo-football-boots-strike-fg"], name: "Фаррух", rating: 5, text: "Бутсы удобные, размер подошёл. Доставили по Душанбе на следующий день.", status: "PENDING", showOnHome: true },
-    { productId: ids["demo-yoga-mat-flow"], name: "Мадина", rating: 5, text: "Коврик не скользит, хорошая толщина. Рекомендую!", status: "PENDING", showOnHome: true },
-    { productId: ids["demo-sport-bottle-750"], name: "Alex", rating: 4, text: "Good bottle, does not leak. Would like a wider mouth.", status: "PENDING", showOnHome: true },
-    { productId: ids["demo-boxing-gloves-pro"], name: "Шерзод", rating: 5, text: "Дастпӯшакҳо хуб, сифаташон баланд. Ташаккур!", status: "PENDING", showOnHome: true },
-  ]);
+  // No demo reviews: made-up customer reviews must never appear on a live store.
 
   // a second hero banner featuring a demo product
   const [b] = await db.insert(s.homepageBanners).values({ productId: ids["demo-football-boots-strike-fg"], bgFrom: "#4A382D", bgTo: "#1B1411", sortOrder: 1, link: "/p/demo-football-boots-strike-fg" }).returning();

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { ipFrom } from "@/lib/ip";
+import { hit } from "@/lib/ratelimit";
 import { and, eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { getCategories, searchCatalog } from "@/lib/queries";
@@ -7,18 +9,11 @@ import { identifyProduct, visualSearchEnabled } from "@/lib/vision";
 
 export const dynamic = "force-dynamic";
 
-const buckets = new Map<string, number[]>();
-function limited(ip: string) {
-  const now = Date.now(); const arr = (buckets.get(ip) ?? []).filter((t) => now - t < 3600_000);
-  if (arr.length >= 30) return true;
-  arr.push(now); buckets.set(ip, arr); return false;
-}
 
 /** Photo → "what is it" → the closest catalog page (same product type / category), even if the exact item isn't sold. */
 export async function POST(req: Request) {
   if (!visualSearchEnabled()) return NextResponse.json({ error: "disabled" }, { status: 404 });
-  const ip = (req.headers.get("x-forwarded-for")?.split(",")[0] ?? "local").trim();
-  if (limited(ip)) return NextResponse.json({ error: "rate" }, { status: 429 });
+  if (hit(`vs:${ipFrom(req.headers)}`, 30, 3600_000)) return NextResponse.json({ error: "rate" }, { status: 429 });
   const url = new URL(req.url);
   const l = url.searchParams.get("l") ?? "ru";
   const locale: Locale = isLocale(l) ? l : "ru";

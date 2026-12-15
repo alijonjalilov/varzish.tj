@@ -27,6 +27,9 @@ export async function POST(req: Request) {
     await audit(user.id, "media.upload", scope, undefined, { count: out.length });
     return NextResponse.json({ files: out });
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 400 });
+    console.error("upload", e);
+    const m = (e as Error).message;
+    const known = /Unsupported|too large|не поддерж|слишком/i.test(m);
+    return NextResponse.json({ error: known ? m : "Не удалось загрузить файл" }, { status: 400 });
   }
 }

@@ -179,7 +179,7 @@ export default function ProductStage({ p, locale, t, tCart, fromCategory }: Prop
             {images.length > 1 && (
               <div className="no-scrollbar mt-3 hidden justify-center gap-2 overflow-x-auto p-1 lg:flex">
                 {images.map((im, i) => (
-                  <button key={im.id} onClick={() => setImgIdx(i)} className={clsx("relative size-14 shrink-0 overflow-hidden rounded-2xl bg-white/15 backdrop-blur transition md:size-16", i === imgIdx ? "ring-2 ring-white" : "opacity-70 hover:opacity-100")}>
+                  <button key={im.id} onClick={() => setImgIdx(i)} aria-label={`${p.name} — ${i + 1} / ${images.length}`} aria-current={i === imgIdx} className={clsx("relative size-14 shrink-0 overflow-hidden rounded-2xl bg-white/15 backdrop-blur transition md:size-16", i === imgIdx ? "ring-2 ring-white" : "opacity-70 hover:opacity-100")}>
                     <Image src={im.url} alt="" fill sizes="64px" className="object-contain p-1.5" />
                   </button>
                 ))}

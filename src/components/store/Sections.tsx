@@ -174,6 +174,7 @@ export function Footer({ s, locale, t, categories }: { s: StoreSettings; locale:
             <li><Link href={`/${locale}/info/about`} className="hover:text-brand">{t.nav.about}</Link></li>
             <li><Link href={`/${locale}/info/privacy`} className="hover:text-brand">{t.footer.privacy}</Link></li>
             <li><Link href={`/${locale}/info/terms`} className="hover:text-brand">{t.footer.terms}</Link></li>
+            {s.returns?.[locale] && <li><Link href={`/${locale}/info/returns`} className="hover:text-brand">{t.footer.returns}</Link></li>}
             <li><Link href={`/${locale}/favorites`} className="hover:text-brand">{t.nav.favorites}</Link></li>
           </ul>
         </div>
@@ -192,7 +193,7 @@ export function Footer({ s, locale, t, categories }: { s: StoreSettings; locale:
         </div>
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-[1400px] px-4 py-6 text-xs text-white/40 md:px-6">© {new Date().getFullYear()} Varzish TJ. {t.footer.rights} · TJS</p>
+        <p className="mx-auto max-w-[1400px] px-4 py-6 text-xs text-white/40 md:px-6">© {new Date().getFullYear()} Varzish TJ. {t.footer.rights} · TJS{s.seller?.[locale] && <><br />{t.footer.seller}: {s.seller[locale]}</>}</p>
       </div>
     </footer>
   );

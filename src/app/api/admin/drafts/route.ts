@@ -40,6 +40,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ id, editUrl: `/admin/products/${id}` });
   } catch (e) {
     console.error("drafts", e);
-    return NextResponse.json({ error: (e as Error).message }, { status: 400 });
+    return NextResponse.json({ error: "Не удалось обработать фото" }, { status: 400 });
   }
 }

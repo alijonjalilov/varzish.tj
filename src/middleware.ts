@@ -12,6 +12,38 @@ function detect(req: NextRequest) {
   return "tg";
 }
 
+/** Content-Security-Policy with a per-request nonce: only our own scripts may run. */
+function csp(nonce: string) {
+  const dev = process.env.NODE_ENV !== "production";
+  const r2 = (() => { try { return process.env.R2_PUBLIC_URL ? new URL(process.env.R2_PUBLIC_URL).origin : ""; } catch { return ""; } })();
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    `img-src 'self' data: blob: ${r2}`.trim(),
+    `media-src 'self' blob: ${r2}`.trim(),
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "frame-src https://www.youtube-nocookie.com",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
+    ...(dev ? [] : ["upgrade-insecure-requests"]),
+  ].join("; ");
+}
+/** Pass the request on, with the CSP nonce visible to Next.js (it adds the nonce to its own scripts). */
+function next(req: NextRequest) {
+  const nonce = btoa(crypto.randomUUID());
+  const policy = csp(nonce);
+  const headers = new Headers(req.headers);
+  headers.set("x-nonce", nonce);
+  headers.set("content-security-policy", policy);
+  const res = NextResponse.next({ request: { headers } });
+  res.headers.set("content-security-policy", policy);
+  return res;
+}
+
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const first = pathname.split("/")[1];
@@ -24,13 +56,12 @@ export function middleware(req: NextRequest) {
       return new NextResponse("Forbidden", { status: 403 });
     }
   }
-  if (pathname.startsWith("/admin") || pathname.startsWith("/api") || pathname.startsWith("/media")) {
-    return NextResponse.next();
-  }
+  if (pathname.startsWith("/api") || pathname.startsWith("/media")) return NextResponse.next();
+  if (pathname.startsWith("/admin")) return next(req);
   if (LOCALES.includes(first)) {
-    const res = NextResponse.next();
+    const res = next(req);
     if (req.cookies.get(COOKIE)?.value !== first) {
-      res.cookies.set(COOKIE, first, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+      res.cookies.set(COOKIE, first, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
     }
     return res;
   }

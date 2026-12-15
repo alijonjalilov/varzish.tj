@@ -8,7 +8,7 @@ import bcrypt from "bcryptjs";
 import { db, pool, schema as s } from "../src/db";
 import { PERMISSIONS } from "../src/lib/permissions";
 import { CATEGORY_SEED } from "../src/data/categories";
-import { DEFAULT_SETTINGS, DEFAULT_ADVANTAGES, OLD_PRIVACY } from "../src/data/defaults";
+import { DEFAULT_SETTINGS, DEFAULT_ADVANTAGES, OLD_PRIVACY, OLD_TERMS } from "../src/data/defaults";
 
 async function main() {
   // roles
@@ -33,8 +33,13 @@ async function main() {
   // upgrade the default privacy policy (mentions couriers, cookies and consent) unless the owner already edited it
   const pr = await db.query.storeSettings.findFirst({ where: eq(s.storeSettings.key, "privacy") });
   const prv = (pr?.value ?? {}) as Record<string, string>;
-  if (pr && ["tg", "ru", "en"].every((l) => prv[l] === OLD_PRIVACY[l])) {
+  if (pr && OLD_PRIVACY.some((old) => ["tg", "ru", "en"].every((l) => prv[l] === old[l]))) {
     await db.update(s.storeSettings).set({ value: DEFAULT_SETTINGS.privacy as object }).where(eq(s.storeSettings.key, "privacy"));
+  }
+  const tr = await db.query.storeSettings.findFirst({ where: eq(s.storeSettings.key, "terms") });
+  const trv = (tr?.value ?? {}) as Record<string, string>;
+  if (tr && OLD_TERMS.some((old) => ["tg", "ru", "en"].every((l) => trv[l] === old[l]))) {
+    await db.update(s.storeSettings).set({ value: DEFAULT_SETTINGS.terms as object }).where(eq(s.storeSettings.key, "terms"));
   }
   await db.insert(s.deliverySettings).values({
     id: 1, dushanbeFee: 2000, oversizedFromFee: 5000,

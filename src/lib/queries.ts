@@ -13,11 +13,14 @@ export { searchTerms };
 export type StoreSettings = {
   storeName: string; phone: string; phone2: string; email: string;
   workingHours: L10n; address: L10n; about: L10n; deliveryInfo: L10n; privacy: L10n; terms: L10n;
+  /** return/exchange policy and seller legal details — shown only when filled in */
+  returns: L10n; seller: L10n;
   socials: Record<string, string>; seoTitle: L10n; seoDescription: L10n;
 };
 export const getSettings = cache(async (): Promise<StoreSettings> => {
   const rows = await db.select().from(s.storeSettings);
-  const o: Record<string, unknown> = {};
+  const blank = { tg: "", ru: "", en: "" };
+  const o: Record<string, unknown> = { returns: blank, seller: blank };
   for (const r of rows) o[r.key] = r.value;
   return o as StoreSettings;
 });

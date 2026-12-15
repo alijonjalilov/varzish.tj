@@ -13,7 +13,8 @@
     "owner:reset": "tsx scripts/owner-reset.ts",
     "typecheck": "tsc --noEmit",
     "railway:start": "tsx scripts/migrate.ts && tsx scripts/seed.ts && tsx scripts/seed-demo.ts --if-empty && next start -p ${PORT:-3000}",
-    "test:e2e": "node tests/e2e.mjs"
+    "test:e2e": "node tests/e2e.mjs",
+    "test:security": "node tests/security.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",
@@ -21,7 +22,6 @@
     "@fontsource-variable/montserrat": "^5.3.1",
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
-    "drizzle-kit": "^0.31.11",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.91.0",
     "next": "^15.5.29",
@@ -45,9 +45,13 @@
     "playwright": "^1.66.0",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "drizzle-kit": "^0.31.11"
   },
   "engines": {
     "node": ">=20.9"
+  },
+  "overrides": {
+    "postcss": "$postcss"
   }
 }

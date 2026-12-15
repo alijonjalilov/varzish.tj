@@ -1,3 +1,4 @@
+import { ipFrom } from "@/lib/ip";
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -26,8 +27,7 @@ export const normLogin = (v: string) => v.trim().toLowerCase();
 const sha = (s: string) => createHash("sha256").update(s + (process.env.SESSION_SECRET ?? "")).digest("hex");
 
 export async function clientIp() {
-  const h = await headers();
-  return (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "unknown").trim().slice(0, 64);
+  return ipFrom(await headers());
 }
 
 export async function hashPassword(pw: string) {

@@ -54,3 +54,9 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* visible keyboard focus everywhere (accessibility) */
+:where(a, button, [role="button"], summary, select, input[type="checkbox"], input[type="radio"]):focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}

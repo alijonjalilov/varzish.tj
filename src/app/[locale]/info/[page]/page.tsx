@@ -4,12 +4,12 @@ import { getSettings, getDelivery } from "@/lib/queries";
 import { getDict, isLocale, pick, locales, type Locale } from "@/lib/i18n";
 import { ContactsBlock } from "@/components/store/Sections";
 
-const PAGES = ["delivery", "about", "privacy", "terms", "contacts"] as const;
+const PAGES = ["delivery", "about", "privacy", "terms", "returns", "contacts"] as const;
 type Page = (typeof PAGES)[number];
 const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 function title(p: Page, t: ReturnType<typeof getDict>) {
-  return { delivery: t.footer.delivery, about: t.nav.about, privacy: t.footer.privacy, terms: t.footer.terms, contacts: t.nav.contacts }[p];
+  return { delivery: t.footer.delivery, about: t.nav.about, privacy: t.footer.privacy, terms: t.footer.terms, returns: t.footer.returns, contacts: t.nav.contacts }[p];
 }
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; page: string }> }): Promise<Metadata> {
   const { locale, page } = await params;
@@ -22,7 +22,7 @@ export default async function InfoPage({ params }: { params: Promise<{ locale: s
   const locale = l as Locale;
   const t = getDict(locale);
   const [s, d] = await Promise.all([getSettings(), getDelivery()]);
-  const key = { delivery: "deliveryInfo", about: "about", privacy: "privacy", terms: "terms", contacts: "about" }[page as Page] as "deliveryInfo";
+  const key = { delivery: "deliveryInfo", about: "about", privacy: "privacy", terms: "terms", returns: "returns", contacts: "about" }[page as Page] as "deliveryInfo";
   const pickupAddr = pick(d.pickupAddress as Record<string, string>, locale);
   return (
     <div className="mx-auto max-w-4xl px-4 pb-10 pt-4 md:px-6">

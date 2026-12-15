@@ -97,9 +97,9 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     <div className="space-y-16 pb-4 pt-2 md:space-y-24 md:pt-4">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
         "@context": "https://schema.org", "@type": "Store", name: "Varzish TJ", url: `${site}/${locale}`, logo: `${site}/brand/icon-512.png`,
-        currenciesAccepted: "TJS", paymentAccepted: "Cash", address: { "@type": "PostalAddress", addressCountry: "TJ", addressLocality: "Dushanbe" },
+        currenciesAccepted: "TJS", paymentAccepted: "Cash, Bank transfer", address: { "@type": "PostalAddress", addressCountry: "TJ", addressLocality: "Dushanbe" },
         ...(settings.phone ? { telephone: settings.phone } : {}),
-      }) }} />
+      }).replace(/</g, "\\u003c") }} />
       {blocks}
     </div>
   );

@@ -187,7 +187,11 @@ export async function saveProduct(payload: ProductPayload): Promise<SaveResult> 
     }
     return pid;
   }).catch((e: Error) => e);
-  if (id instanceof Error) return { ok: false, error: id.message };
+  if (id instanceof Error) {
+    console.error("[saveProduct]", id);
+    const dup = /unique|duplicate/i.test(id.message);
+    return { ok: false, error: id.message === "Товар не найден" ? id.message : dup ? "Такой адрес (slug) или артикул уже занят другим товаром" : "Не удалось сохранить товар. Попробуйте ещё раз." };
+  }
   await Promise.all(removedKeys.map(deleteObject));
   await audit(user.id, p.id ? "product.update" : "product.create", "product", id, { name: p.name.ru, status: p.status });
   revalidatePath("/", "layout");

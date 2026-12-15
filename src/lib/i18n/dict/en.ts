@@ -79,7 +79,7 @@ const en: Dict = {
   footer: {
     about: "Varzish TJ — sports goods and equipment for all of Tajikistan.",
     shop: "Shop", info: "Information", contacts: "Contacts", privacy: "Privacy policy",
-    terms: "Terms of use", delivery: "Delivery & payment", rights: "All rights reserved.", follow: "Follow us",
+    terms: "Terms of use", returns: "Returns & exchanges", seller: "Seller", delivery: "Delivery & payment", rights: "All rights reserved.", follow: "Follow us",
   },
   common: {
     currency: "TJS", currencyShort: "TJS", loading: "Loading…", error: "Error", back: "Back", save: "Save",

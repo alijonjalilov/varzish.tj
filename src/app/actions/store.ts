@@ -6,18 +6,12 @@ import { z } from "zod";
 import { db, schema as s } from "@/db";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { normalizePhone } from "@/lib/format";
+import { ipFrom } from "@/lib/ip";
+import { hit } from "@/lib/ratelimit";
 
-/* ---------------- simple in-memory rate limiter (per process) ---------------- */
-const buckets = new Map<string, number[]>();
+/* ---------------- rate limiting (per visitor IP) ---------------- */
 async function limited(kind: string, max: number, windowMs: number) {
-  const h = await headers();
-  const ip = (h.get("x-forwarded-for")?.split(",")[0] ?? "local").trim();
-  const key = `${kind}:${ip}`;
-  const now = Date.now();
-  const arr = (buckets.get(key) ?? []).filter((t) => now - t < windowMs);
-  if (arr.length >= max) return true;
-  arr.push(now); buckets.set(key, arr);
-  return false;
+  return hit(`${kind}:${ipFrom(await headers())}`, max, windowMs);
 }
 
 const LineSchema = z.object({

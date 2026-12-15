@@ -10,7 +10,13 @@ import { PERMISSIONS, DEFAULT_STAFF_PERMISSIONS } from "@/lib/permissions";
 type R = { ok: boolean; error?: string };
 const L3 = z.object({ tg: z.string().trim().max(20000), ru: z.string().trim().max(20000), en: z.string().trim().max(20000) });
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
-const fail = (e: unknown): R => ({ ok: false, error: e instanceof z.ZodError ? e.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") : (e as Error).message === "FORBIDDEN" ? "Недостаточно прав" : (e as Error).message });
+/** Turns an error into a message for the admin UI without leaking internals (SQL, file paths, stack traces). */
+const fail = (e: unknown): R => {
+  if (e instanceof z.ZodError) return { ok: false, error: e.issues.map((i) => i.message).join("; ") };
+  if ((e as Error)?.message === "FORBIDDEN" || (e as Error)?.name === "ForbiddenError") return { ok: false, error: "Недостаточно прав" };
+  console.error("[admin action]", e);
+  return { ok: false, error: "Не удалось сохранить. Проверьте данные и попробуйте ещё раз." };
+};
 const refresh = () => revalidatePath("/", "layout");
 
 /* ============================== Categories ============================== */
@@ -166,7 +172,7 @@ export async function saveDelivery(input: z.input<typeof DeliveryIn>): Promise<R
 /* ============================== Store settings (owner) ============================== */
 const SettingsIn = z.object({
   storeName: z.string().trim().max(80), phone: z.string().trim().max(40), phone2: z.string().trim().max(40), email: z.string().trim().max(120),
-  workingHours: L3, address: L3, about: L3, deliveryInfo: L3, privacy: L3, terms: L3, seoTitle: L3, seoDescription: L3,
+  workingHours: L3, address: L3, about: L3, deliveryInfo: L3, privacy: L3, terms: L3, returns: L3, seller: L3, seoTitle: L3, seoDescription: L3,
   socials: z.object({ instagram: z.string().trim().max(200), telegram: z.string().trim().max(200), whatsapp: z.string().trim().max(200), facebook: z.string().trim().max(200), tiktok: z.string().trim().max(200) }),
 });
 export async function saveSettings(input: z.input<typeof SettingsIn>): Promise<R> {
@@ -444,5 +450,17 @@ export async function assignCourier(orderId: number, input: { courierId: number 
     });
     await audit(u.id, "order.courier", "order", orderId, { courierId: d.courierId, deadline: d.deadline });
     revalidatePath(`/admin/orders/${orderId}`); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/** Owner erases a customer's personal data on request ("delete my data"). */
+export async function eraseCustomerData(customerId: number): Promise<R> {
+  try {
+    const u = await requireAction("owner");
+    const { eraseCustomer } = await import("@/lib/privacy");
+    const r = await eraseCustomer(z.number().int().positive().parse(customerId));
+    if (!r.ok) return { ok: false, error: r.error };
+    await audit(u.id, "customer.erase", "customer", customerId, { orders: r.orders });
+    revalidatePath("/admin/customers"); return { ok: true };
   } catch (e) { return fail(e); }
 }

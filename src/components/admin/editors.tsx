@@ -289,6 +289,8 @@ export function SettingsForm({ initial }: { initial: SettingsT }) {
         {L("deliveryInfo", "Доставка и оплата (каждый абзац с новой строки)", true, 6)}
         {L("privacy", "Политика конфиденциальности", true, 6)}
         {L("terms", "Условия использования", true, 6)}
+        {L("returns", "Возврат и обмен (если пусто — ссылка на сайте не показывается)", true, 6)}
+        {L("seller", "Сведения о продавце: ИП/ООО, ИНН, адрес (показываются внизу сайта)", false, 1)}
       </section>
       <section className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-5">
         <h2 className="font-semibold">SEO главной страницы</h2>
