@@ -67,8 +67,8 @@ export default function Sidebar({ items, user }: { items: NavItem[]; user: { nam
               const on = isActive(i.href);
               return (
                 <Link key={i.href} href={i.href} onClick={closeOnMobile}
-                  className={clsx("flex items-center gap-2.5 rounded-lg transition", sub ? "px-2.5 py-1.5 text-[13px]" : "px-3 py-2 text-sm font-semibold",
-                    on ? "bg-brand text-white" : sub ? "text-zinc-400 group-hover/nav:text-zinc-600 hover:!bg-zinc-100 hover:!text-zinc-900" : "text-zinc-800 hover:bg-zinc-100")}>
+                  className={clsx("flex origin-left items-center gap-2.5 rounded-lg transition duration-150", sub ? "px-2.5 py-1.5 text-[13px]" : "px-3 py-2 text-sm font-semibold",
+                    on ? "bg-brand text-white" : sub ? "text-zinc-400 hover:scale-[1.04] hover:bg-zinc-100 hover:font-semibold hover:text-zinc-950 hover:shadow-sm" : "text-zinc-800 hover:bg-zinc-100")}>
                   <I className={sub ? "size-4" : "size-[18px]"} /> <span className="flex-1">{i.label}</span>
                   {i.badge ? <span className={clsx("rounded-full px-1.5 text-[11px] font-bold", on ? "bg-white/25" : "bg-brand text-white")}>{i.badge}</span> : null}
                 </Link>
