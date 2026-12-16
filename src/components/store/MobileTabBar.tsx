@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, LayoutGrid, Search, Heart, ShoppingBag } from "lucide-react";
+import { Home, LayoutGrid, Search, Heart, ShoppingCart } from "lucide-react";
 import clsx from "clsx";
 import { useCart, useFavorites } from "@/lib/client-store";
 import type { Dict } from "@/lib/i18n";
@@ -18,7 +18,7 @@ export function MobileTabBar({ locale, t }: { locale: Locale; t: Dict["nav"] }) 
     { href: `/${locale}/catalog`, I: LayoutGrid, label: t.catalog, on: path.startsWith(`/${locale}/catalog`) || path.startsWith(`/${locale}/c/`) },
     { href: `#search`, I: Search, label: t.searchTab, on: false, search: true },
     { href: `/${locale}/favorites`, I: Heart, label: t.favorites, on: path.startsWith(`/${locale}/favorites`), badge: favs.length },
-    { href: `/${locale}/cart`, I: ShoppingBag, label: t.cart, on: path.startsWith(`/${locale}/cart`), badge: count },
+    { href: `/${locale}/cart`, I: ShoppingCart, label: t.cart, on: path.startsWith(`/${locale}/cart`), badge: count },
   ];
   return (
     <nav aria-label="Навигация" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">

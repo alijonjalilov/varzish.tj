@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Search, Heart, ShoppingBag, Menu, X, ChevronDown, Globe, ArrowRight, Loader2, LayoutGrid, Camera, UserRound } from "lucide-react";
+import { Search, Heart, ShoppingCart, Menu, X, ChevronDown, Globe, ArrowRight, Loader2, LayoutGrid, Camera, UserRound } from "lucide-react";
 import clsx from "clsx";
 import { useCart, useFavorites, favorites, cart } from "@/lib/client-store";
 import { existingProductIds } from "@/app/actions/store";
@@ -55,7 +55,6 @@ export default function Header({ locale, t, categories, visual }: Props) {
     { href: `/${locale}/catalog?flag=bestseller`, label: t.nav.bestsellers },
     { href: `/${locale}/catalog?flag=new`, label: t.nav.newArrivals },
     { href: `/${locale}/catalog?flag=sale`, label: t.nav.sale },
-    { href: `/${locale}/info/delivery`, label: t.nav.delivery },
   ];
 
   return (
@@ -71,13 +70,16 @@ export default function Header({ locale, t, categories, visual }: Props) {
           </Link>
 
           {/* desktop pill nav (from the reference) */}
-          <nav data-ui="nav" className="mx-auto hidden items-center gap-1 rounded-full bg-graphite p-1.5 text-[13px] font-semibold uppercase tracking-wide text-white/80 shadow-soft lg:flex">
-            <button data-ui="nav-cat" onClick={() => setMega((v) => !v)} className={clsx("flex items-center gap-2 rounded-full px-4 py-2 transition", mega ? "bg-white text-ink" : "bg-brand text-white hover:bg-brand-600")}>
+          <nav data-ui="nav" className="mx-auto hidden h-10 min-w-0 items-center whitespace-nowrap rounded-full bg-graphite p-1 text-[12.5px] font-semibold uppercase tracking-wide text-white/80 lg:flex">
+            <button data-ui="nav-cat" onClick={() => setMega((v) => !v)} className={clsx("flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 transition", mega ? "bg-white text-ink" : "bg-brand text-white hover:bg-brand-600")}>
               <LayoutGrid className="size-4" /> {t.nav.catalog}
               <ChevronDown className={clsx("size-4 transition", mega && "rotate-180")} />
             </button>
-            {nav.map((n) => (
-              <Link key={n.href} href={n.href} className="rounded-full px-4 py-2 transition hover:bg-white/10 hover:text-white">{n.label}</Link>
+            {nav.map((n, i) => (
+              <span key={n.href} className="flex items-center">
+                {i > 0 && <span aria-hidden data-ui="nav-dot" className="text-white/35">·</span>}
+                <Link href={n.href} className="rounded-full px-2 py-1.5 transition hover:bg-white/10 hover:text-white xl:px-3.5">{n.label}</Link>
+              </span>
             ))}
           </nav>
 
@@ -91,8 +93,8 @@ export default function Header({ locale, t, categories, visual }: Props) {
               <Heart className="size-5" />
               {favs.length > 0 && <Badge n={favs.length} />}
             </Link>
-            <Link href={`/${locale}/cart`} data-ui="cart-btn" data-tip={t.nav.cart} data-m="hdr-cart" className="relative grid size-10 place-items-center rounded-full bg-ink text-white hover:bg-graphite-2" aria-label={t.nav.cart}>
-              <ShoppingBag className="size-[18px]" />
+            <Link href={`/${locale}/cart`} data-ui="cart-btn" data-tip={t.nav.cart} data-m="hdr-cart" className="relative grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.nav.cart}>
+              <ShoppingCart className="size-5" />
               {cartCount > 0 && <Badge n={cartCount} />}
             </Link>
             <LangSwitch locale={locale} label={t.nav.language} className="hidden sm:block" />
@@ -278,7 +280,7 @@ function InlineSearch({ locale, t, visual, placeholder }: { locale: Locale; t: D
   const showList = focus && (data || photo !== "idle");
   return (
     <div ref={ref} data-ui="inline-search" className="relative mr-1 hidden sm:block">
-      <form onSubmit={go} className={clsx("flex h-10 items-center gap-2 rounded-full border bg-white pl-3.5 pr-1.5 transition-all duration-300", focus ? "w-[300px] border-ink/40 xl:w-[360px]" : "w-[180px] border-line hover:border-ink/30 xl:w-[210px]")}>
+      <form onSubmit={go} className={clsx("flex h-10 items-center gap-2 rounded-full border bg-white pl-3.5 pr-1.5 transition-all duration-300", focus ? "w-[230px] border-ink/40 lg:w-[150px] xl:w-[340px]" : "w-[170px] border-line hover:border-ink/30 lg:w-[128px] xl:w-[210px]")}>
         <Search className="size-4 shrink-0 text-muted" />
         <input value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setFocus(true)} placeholder={placeholder} aria-label={t.placeholder}
           className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted" />

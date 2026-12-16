@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { Minus, Plus, Trash2, ShoppingBag, ArrowRight, Loader2, Truck, MapPin, Store, AlertTriangle, Wallet, CheckCircle2, Smartphone, Copy, Check } from "lucide-react";
+import { Minus, Plus, Trash2, ShoppingCart, ArrowRight, Loader2, Truck, MapPin, Store, AlertTriangle, Wallet, CheckCircle2, Smartphone, Copy, Check } from "lucide-react";
 import clsx from "clsx";
 import { cart, useCart, buyNow, type CartLine } from "@/lib/client-store";
 import { getCartLines, placeOrder, type ResolvedLine } from "@/app/actions/store";
@@ -285,7 +285,7 @@ function Skeleton() {
 export function Empty({ locale, title, text, cta }: { locale: Locale; title: string; text: string; cta: string }) {
   return (
     <div className="grid place-items-center rounded-[32px] bg-white px-6 py-20 text-center shadow-soft">
-      <span className="grid size-20 place-items-center rounded-full bg-brand-50 text-brand"><ShoppingBag className="size-9" /></span>
+      <span className="grid size-20 place-items-center rounded-full bg-brand-50 text-brand"><ShoppingCart className="size-9" /></span>
       <h2 className="mt-5 font-display text-2xl font-extrabold">{title}</h2>
       <p className="mt-2 max-w-sm text-muted">{text}</p>
       <Link href={`/${locale}/catalog`} className="mt-6 rounded-full bg-ink px-6 py-3.5 font-semibold text-white">{cta}</Link>

@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
-import { ShoppingBag, Check, ChevronLeft, ChevronRight, Truck, Play, Zap } from "lucide-react";
+import { ShoppingCart, Check, ChevronLeft, ChevronRight, Truck, Play, Zap } from "lucide-react";
 import clsx from "clsx";
 import { cart, buyNow } from "@/lib/client-store";
 import { formatPrice, discountPercent } from "@/lib/format";
@@ -122,7 +122,7 @@ export default function ProductStage({ p, locale, t, tCart, fromCategory }: Prop
       <button onClick={addToCart} disabled={!available}
         data-ui="add-cart" aria-label={t.addToCart} className={clsx("flex h-14 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[15px] font-bold transition active:scale-[.98] sm:px-5",
           !available ? "cursor-not-allowed bg-black/20 text-white/70" : added ? "bg-emerald-500 text-white" : "border-2 border-white/70 bg-white/10 backdrop-blur hover:bg-white/20")}>
-        {added ? <><Check className="size-5" /> <span className="hidden sm:inline">{t.added}</span></> : !available ? t.outOfStock : <><ShoppingBag className="size-5" /> <span className="hidden sm:inline">{t.addToCart}</span></>}
+        {added ? <><Check className="size-5" /> <span className="hidden sm:inline">{t.added}</span></> : !available ? t.outOfStock : <><ShoppingCart className="size-5" /> <span className="hidden sm:inline">{t.addToCart}</span></>}
       </button>
       <FavButton id={p.id} t={t} className="size-14 shrink-0" />
     </div>
@@ -223,7 +223,7 @@ export default function ProductStage({ p, locale, t, tCart, fromCategory }: Prop
             <p className="truncate text-xs text-muted">{[color?.name, size].filter(Boolean).join(" · ") || p.name}</p>
           </div>
           <button onClick={addToCart} disabled={!available} aria-label={t.addToCart} className={clsx("ml-auto grid size-12 shrink-0 place-items-center rounded-full border-2", !available ? "border-zinc-200 bg-zinc-100 text-muted" : added ? "border-emerald-500 bg-emerald-500 text-white" : "border-ink/15 text-ink")}>
-            {added ? <Check className="size-5" /> : <ShoppingBag className="size-5" />}
+            {added ? <Check className="size-5" /> : <ShoppingCart className="size-5" />}
           </button>
           {available ? (
             <button onClick={buyItNow} className="flex h-12 items-center gap-1.5 rounded-full bg-brand px-5 text-sm font-extrabold text-white shadow-lg shadow-brand/30"><Zap className="size-4 fill-current" />{t.buyNow}</button>

@@ -43,7 +43,6 @@
 [data-theme="court"] [data-ui="nav"] a:hover { background: rgb(20 20 20 / 0.05); color: #141414; }
 [data-theme="court"] [data-ui="nav-cat"] { background: transparent; color: #141414; }
 [data-theme="court"] [data-ui="nav-cat"]:hover { background: rgb(20 20 20 / 0.05); }
-[data-theme="court"] [data-ui="cart-btn"] { background: var(--color-brand); }
 [data-theme="court"] header { background: rgb(255 255 255 / 0.92); border-bottom: 1px solid #ECEAE4; }
 
 /* mobile menu: white */
@@ -143,3 +142,4 @@
   [data-theme="court"] [data-ui="cat-all"] { flex: 0 0 auto; align-self: center; grid-column: auto !important; padding: .6rem .9rem; margin-left: .25rem; }
   [data-theme="court"] [data-ui="cat-all"] .font-display { font-size: 13px; white-space: nowrap; }
 }
+[data-theme="court"] [data-ui="nav-dot"] { color: rgb(20 20 20 / 0.3); }
