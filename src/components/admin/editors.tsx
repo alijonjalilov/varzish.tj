@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import clsx from "clsx";
 import { PasswordInput } from "@/components/admin/PasswordInput";
 import { BulkBar, BulkBox, BulkAll, Switch } from "@/components/admin/OrdersBulk";
-import { Loader2, Upload, Trash2, ChevronUp, ChevronDown, Check, X, Plus, Eye, EyeOff, Search, Home, Reply } from "lucide-react";
+import { Loader2, Upload, Trash2, ChevronUp, ChevronDown, Check, X, Plus, Eye, EyeOff, Search, Home, Reply, Pencil, ShieldCheck } from "lucide-react";
 import * as A from "@/app/admin/actions/manage";
 import { SportIcon, SPORT_ICON_KEYS, AdvIcon, ADV_ICON_KEYS } from "@/components/icons";
 import { Btn, Field, inputCls } from "./ui";
@@ -518,36 +518,46 @@ export function UsersManager({ users, permissions, meId }: { users: UserRow[]; p
   );
 }
 function UserCard({ u, permissions, me }: { u: UserRow; permissions: readonly { key: string; ru: string }[]; me: boolean }) {
-  const [ed, setEd] = useState({ open: false, name: u.name, login: u.login, password: "" });
+  const [panel, setPanel] = useState<null | "edit" | "perms">(null);
+  const [ed, setEd] = useState({ name: u.name, login: u.login, password: "" });
   const [active, setActive] = useState(u.isActive);
   useEffect(() => setActive(u.isActive), [u.isActive]);
   const a = useAct();
+  const worker = !u.isOwner && !u.isCourier;
+  const toggle = (p: "edit" | "perms") => setPanel((x) => (x === p ? null : p));
+  const iconBtn = (on: boolean) => clsx("flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold transition", on ? "bg-zinc-900 text-white" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900");
   return (
-    <section className={clsx("rounded-2xl border bg-white p-5", u.isActive ? "border-zinc-200" : "border-dashed border-red-200")}>
-      <div className="flex flex-wrap items-center gap-3">
-        {!u.isOwner && !me && <BulkBox scope="staff" id={u.id} label={`Выбрать: ${u.name}`} />}
-        <span className={clsx("grid size-11 place-items-center rounded-full font-bold text-white", u.isOwner ? "bg-brand" : "bg-zinc-900")}>{u.name.slice(0, 1).toUpperCase()}</span>
-        <div className="min-w-0 flex-1"><p className="font-semibold">{u.name} {me && <span className="text-xs text-zinc-400">(вы)</span>}</p><p className="text-sm text-zinc-500">Логин: <b className="text-zinc-700">{u.login}</b> · {u.isOwner ? "Владелец — полный доступ" : u.isCourier ? "Доставщик — видит только свои заказы" : "Сотрудник"}{!u.isActive && " · отключён"}</p>
-          <p className="text-xs text-zinc-400">Последний вход: {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString("ru-RU") : "—"}</p></div>
-        <Btn type="button" variant="ghost" onClick={() => setEd({ ...ed, open: !ed.open })}>{ed.open ? "Закрыть" : "Изменить"}</Btn>
-        {!u.isOwner && !u.isCourier && <span className="flex items-center gap-2 text-xs text-zinc-500"><span className="hidden md:inline">{active ? "Может входить" : "Отключён"}</span><Switch checked={active} label={`${u.name}: ${active ? "отключить" : "включить"}`} onChange={(v) => { setActive(v); a.run(() => A.setUserActive(u.id, v)); }} /></span>}
-        {!u.isOwner && <ActBtn fn={() => A.deleteStaff(u.id)} variant="danger" confirmText={`Удалить сотрудника ${u.login}?`}><Trash2 className="size-4" /></ActBtn>}
+    <section className={clsx("rounded-2xl border bg-white", active || u.isOwner ? "border-zinc-200" : "border-dashed border-zinc-300")}>
+      <div className="flex items-center gap-3 px-4 py-3">
+        {!u.isOwner && !me ? <BulkBox scope="staff" id={u.id} label={`Выбрать: ${u.name}`} /> : <span className="w-4 shrink-0" />}
+        <span className={clsx("grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold text-white", u.isOwner ? "bg-brand" : active ? "bg-zinc-900" : "bg-zinc-300")}>{u.name.slice(0, 1).toUpperCase()}</span>
+        <div className={clsx("min-w-0 flex-1", !active && !u.isOwner && "opacity-60")}>
+          <p className="truncate font-semibold">{u.name} {me && <span className="text-xs font-normal text-zinc-400">(вы)</span>}</p>
+          <p className="truncate text-xs text-zinc-500">{u.login} · {u.isOwner ? "владелец, полный доступ" : u.isCourier ? "доставщик" : `сотрудник · прав: ${u.perms.length}`}</p>
+        </div>
+        {worker && <span className="flex shrink-0 items-center gap-2 text-xs text-zinc-500"><span className="hidden md:inline">{active ? "Может входить" : "Отключён"}</span><Switch checked={active} label={`${u.name}: ${active ? "отключить" : "включить"}`} onChange={(v) => { setActive(v); a.run(() => A.setUserActive(u.id, v)); }} /></span>}
+        {worker && <button type="button" onClick={() => toggle("perms")} aria-expanded={panel === "perms"} data-tip="Что сотрудник может делать" className={iconBtn(panel === "perms")}><ShieldCheck className="size-4" /><span className="hidden sm:inline">Права</span></button>}
+        <button type="button" onClick={() => toggle("edit")} aria-expanded={panel === "edit"} aria-label="Изменить данные профиля" data-tip="Изменить имя, логин, пароль" className={iconBtn(panel === "edit")}><Pencil className="size-4" /></button>
+        {!u.isOwner && <ActBtn fn={() => A.deleteStaff(u.id)} variant="danger" confirmText={`Удалить сотрудника ${u.login}?`} title="Удалить"><Trash2 className="size-4" /></ActBtn>}
       </div>
-      {ed.open && (
-        <div className="mt-4 grid gap-2 border-t border-zinc-100 pt-4 sm:grid-cols-[1fr_1fr_1fr_auto]">
+      {panel === "edit" && (
+        <div className="grid gap-2 border-t border-zinc-100 px-5 py-4 sm:grid-cols-[1fr_1fr_1fr_auto]">
           <Field label="Имя"><input value={ed.name} onChange={(e) => setEd({ ...ed, name: e.target.value })} className={inputCls} /></Field>
           <Field label="Логин"><input value={ed.login} onChange={(e) => setEd({ ...ed, login: e.target.value })} autoCapitalize="none" className={inputCls} /></Field>
           <Field label="Новый пароль" hint="Пусто — оставить прежний"><PasswordInput value={ed.password} onChange={(e) => setEd({ ...ed, password: e.target.value })} placeholder="5+ символов" className={inputCls} /></Field>
-          <div className="flex items-end gap-2 pb-0.5"><Btn type="button" disabled={a.pending} onClick={() => a.run(() => A.updateAccount(u.id, { name: ed.name, login: ed.login, password: ed.password || undefined }), () => setEd({ ...ed, open: false, password: "" }))}>Сохранить</Btn></div>
+          <div className="flex items-end gap-2 pb-6"><Btn type="button" disabled={a.pending} onClick={() => a.run(() => A.updateAccount(u.id, { name: ed.name, login: ed.login, password: ed.password || undefined }), () => { setEd({ ...ed, password: "" }); setPanel(null); })}>Сохранить</Btn></div>
+          <p className="text-xs text-zinc-400 sm:col-span-4">Последний вход: {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString("ru-RU") : "—"}</p>
           <div className="sm:col-span-4"><Status err={a.err} ok={a.ok} /></div>
         </div>
       )}
-      {!u.isOwner && !u.isCourier && (
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {permissions.map((p) => <PermToggle key={p.key} userId={u.id} k={p.key} label={p.ru} on={u.perms.includes(p.key)} />)}
+      {panel === "perms" && worker && (
+        <div className="border-t border-zinc-100 px-5 py-4">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {permissions.map((p) => <PermToggle key={p.key} userId={u.id} k={p.key} label={p.ru} on={u.perms.includes(p.key)} />)}
+          </div>
+          <p className="mt-3 text-xs text-zinc-400">Изменения действуют сразу. Сотрудники, дизайн, настройки магазина и журнал доступны только владельцу.</p>
         </div>
       )}
-      {!u.isOwner && !u.isCourier && <p className="mt-3 text-xs text-zinc-400">Управление администраторами, системные настройки и журнал действий доступны только владельцу. Ограничения проверяются на сервере для каждого запроса.</p>}
     </section>
   );
 }
@@ -555,7 +565,7 @@ function PermToggle({ userId, k, label, on }: { userId: number; k: string; label
   const { pending, err, run } = useAct();
   return (
     <label className={clsx("flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm transition", on ? "border-brand/40 bg-brand-50" : "border-zinc-200")}>
-      <input type="checkbox" checked={on} disabled={pending} onChange={() => run(() => A.setPermission(userId, k, !on))} className="size-4 accent-[#FF3203]" />
+      <input type="checkbox" checked={on} disabled={pending} onChange={() => run(() => A.setPermission(userId, k, !on))} className="size-4 accent-[var(--color-brand)]" />
       <span className="flex-1">{label}</span>{pending && <Loader2 className="size-3.5 animate-spin" />}{err && <span className="text-xs text-red-600">!</span>}
     </label>
   );
@@ -660,7 +670,7 @@ function CourierCard({ r, canPay, canLogin, som }: { r: CourierRow; canPay: bool
         </button>
       </div>
       {open && <div className="border-t border-zinc-100 px-5 pb-5">
-      <div className="flex justify-end pt-3"><Btn type="button" variant="ghost" onClick={() => setEdit(!edit)}>{edit ? "Закрыть редактирование" : "Изменить данные"}</Btn></div>
+      <div className="flex justify-end pt-3"><button type="button" onClick={() => setEdit(!edit)} aria-expanded={edit} className={clsx("flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition", edit ? "bg-zinc-900 text-white" : "text-zinc-600 hover:bg-zinc-100")}><Pencil className="size-4" />Данные доставщика</button></div>
       <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
         <Stat label="В работе" value={String(r.active)} />
         <Stat label="Доставлено" value={String(r.delivered)} />

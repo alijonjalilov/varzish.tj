@@ -358,6 +358,7 @@ const up = await st.evaluate(async () => { const fd = new FormData(); fd.set("sc
 ok("staff upload to banners → 403", up === 403, String(up));
 // owner grants products.delete → staff can delete now
 await a.goto(BASE + "/admin/users", { waitUntil: "networkidle" });
+await a.locator('section:has-text("staff@varzish.tj") button:has-text("Права")').click(); await a.waitForTimeout(300);
 await a.locator('label:has-text("Удаление и архивирование товаров") input').last().click(); await a.waitForTimeout(1500);
 const r4 = await direct("deleteProduct", [Number(newId)]);
 ok("after owner grants permission, staff can delete", r4.status === 200 && !r4.text.includes("запрещено"));
