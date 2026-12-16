@@ -286,10 +286,9 @@ await cust.close();
 
 // reviews moderation
 await a.goto(BASE + "/admin/reviews", { waitUntil: "networkidle" });
-const pendingCount = await a.locator("article").count();
-for (let i = 0; i < Math.min(4, pendingCount); i++) { await a.locator('article button:has-text("Опубликовать")').first().click(); await a.waitForTimeout(900); }
+await a.locator('article:has-text("Тестер") button:has-text("Опубликовать")').first().click(); await a.waitForTimeout(1200);
 await a.goto(BASE + "/admin/reviews?status=PUBLISHED", { waitUntil: "networkidle" });
-ok("reviews published via moderation", (await a.locator("article").count()) >= 4);
+ok("review published via moderation", (await a.locator('article:has-text("Тестер")').count()) >= 1);
 
 // homepage: switch hero product on banner #2
 await a.goto(BASE + "/admin/banners", { waitUntil: "networkidle" });

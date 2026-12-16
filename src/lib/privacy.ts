@@ -22,7 +22,7 @@ export async function eraseCustomer(customerId: number): Promise<{ ok: boolean; 
 export async function runRetention() {
   await db.delete(s.loginAttempts).where(lt(s.loginAttempts.createdAt, new Date(Date.now() - 90 * 864e5)));
   await db.delete(s.sessions).where(lt(s.sessions.expiresAt, new Date()));
-  const months = Number(process.env.DATA_RETENTION_MONTHS ?? 0);
+  const months = Number(process.env.DATA_RETENTION_MONTHS ?? 24); // owner: keep customer data at most 2 years
   if (!Number.isFinite(months) || months <= 0) return { erased: 0 };
   const cutoff = new Date(); cutoff.setMonth(cutoff.getMonth() - months);
   const old = await db.update(s.orders).set({ ...scrub, customerId: null })
