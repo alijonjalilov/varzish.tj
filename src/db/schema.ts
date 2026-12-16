@@ -231,6 +231,8 @@ export const couriers = pgTable("couriers", {
   note: text("note"),
   /** courier may mark his orders "picked up" / "delivered" himself */
   canUpdateStatus: boolean("can_update_status").notNull().default(true),
+  /** courier's own panel shows history only after this moment (owner "cleared" it); data itself is kept */
+  historyClearedAt: timestamp("history_cleared_at", { withTimezone: true }),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

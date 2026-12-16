@@ -555,3 +555,13 @@ export async function deleteStaffMany(ids: number[]): Promise<R & { deleted?: nu
     revalidatePath("/admin/users"); return { ok: true, deleted: gone.length };
   } catch (e) { return fail(e); }
 }
+
+/** Clears the history the courier sees in his own panel. Nothing is deleted: owner reports keep everything. */
+export async function clearCourierHistory(courierId: number): Promise<R> {
+  try {
+    const u = await requireAction("owner");
+    await db.update(s.couriers).set({ historyClearedAt: new Date() }).where(eq(s.couriers.id, z.number().int().positive().parse(courierId)));
+    await audit(u.id, "courier.history_clear", "courier", courierId);
+    revalidatePath("/admin/couriers"); revalidatePath("/admin/courier"); return { ok: true };
+  } catch (e) { return fail(e); }
+}

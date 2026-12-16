@@ -302,6 +302,9 @@ ok("selected order deleted", (await a.locator('tbody tr:has-text("Тест По�
 await a.goto(BASE + "/admin/couriers", { waitUntil: "networkidle" });
 await a.locator('section:has-text("Курьер Тест") button:has-text("Подробнее")').click();
 ok("couriers page has workers/couriers tabs and courier rights", (await a.locator('a:has-text("Работники")').count()) >= 1 && (await a.locator("text=Права доставщика").count()) >= 1);
+a.once("dialog", (d) => d.accept());
+await a.locator('section:has-text("Курьер Тест") button:has-text("Очистить его историю")').click(); await a.waitForTimeout(1500);
+ok("courier history cleared in his profile (kept for owner)", (await a.locator('section:has-text("Курьер Тест") >> text=очищена').count()) >= 1 && (await a.locator('section:has-text("Курьер Тест") >> text=к выплате').count()) >= 1);
 await a.locator('section:has-text("Курьер Тест") button[role="switch"]').first().click(); await a.waitForTimeout(1500); await a.reload({ waitUntil: "networkidle" });
 ok("courier switched off by toggle", (await a.locator('section:has-text("Курьер Тест") button[role="switch"][aria-checked="false"]').count()) === 1);
 await a.locator('section:has-text("Курьер Тест") input[data-bulk="couriers"]').check();

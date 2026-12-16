@@ -19,12 +19,15 @@ export default async function CourierHome() {
   ]);
   const now = Date.now();
   const courier = await db.query.couriers.findFirst({ where: eq(s.couriers.id, me.courierId) });
+  const since = courier?.historyClearedAt?.getTime() ?? 0;
+  const recent = done.filter((o) => o.updatedAt.getTime() > since);
+  const history = ledger.entries.filter((e) => new Date(e.at).getTime() > since);
   return (
     <>
       <PageHead title="Мои доставки" subtitle={`${me.name} · активных заказов: ${active.length}`} actions={<CourierFeed initial={feed} />} />
       <div className="mb-5 grid grid-cols-3 gap-2 sm:max-w-xl">
-        <Mini label="Начислено" value={somoni(ledger.earned)} />
-        <Mini label="Выплачено" value={somoni(ledger.paid)} />
+        <Mini label="Начислено" value={somoni(history.filter((e) => e.kind === "EARN").reduce((x, e) => x + e.amount, 0))} />
+        <Mini label="Выплачено" value={somoni(history.filter((e) => e.kind === "PAY").reduce((x, e) => x + e.amount, 0))} />
         <Mini label="Вам должны" value={somoni(ledger.balance)} accent={ledger.balance > 0} />
       </div>
       {active.length === 0 && <p className="rounded-2xl border border-zinc-200 bg-white p-10 text-center text-zinc-400">Сейчас у вас нет заказов. Когда владелец назначит заказ — здесь появится уведомление.</p>}
@@ -63,19 +66,19 @@ export default async function CourierHome() {
           );
         })}
       </div>
-      {done.length > 0 && (
+      {recent.length > 0 && (
         <section className="mt-8">
           <h2 className="mb-3 font-semibold text-zinc-500">За последние 7 дней</h2>
           <div className="divide-y divide-zinc-100 rounded-2xl border border-zinc-200 bg-white">
-            {done.map((o) => <div key={o.id} className="flex items-center justify-between px-4 py-3 text-sm"><span>№ {o.number} · {o.name}</span><span className="flex items-center gap-3"><span className="text-zinc-500">{o.deliveryFee ? somoni(o.deliveryFee) : ""}</span><Badge tone={ORDER_STATUS[o.status].tone}>{ORDER_STATUS[o.status].label}</Badge></span></div>)}
+            {recent.map((o) => <div key={o.id} className="flex items-center justify-between px-4 py-3 text-sm"><span>№ {o.number} · {o.name}</span><span className="flex items-center gap-3"><span className="text-zinc-500">{o.deliveryFee ? somoni(o.deliveryFee) : ""}</span><Badge tone={ORDER_STATUS[o.status].tone}>{ORDER_STATUS[o.status].label}</Badge></span></div>)}
           </div>
         </section>
       )}
-      {ledger.entries.length > 0 && (
+      {history.length > 0 && (
         <section className="mt-8">
           <h2 className="mb-3 font-semibold text-zinc-500">История начислений и выплат</h2>
           <div className="divide-y divide-zinc-100 rounded-2xl border border-zinc-200 bg-white text-sm">
-            {ledger.entries.slice().reverse().slice(0, 50).map((e, i) => (
+            {history.slice().reverse().slice(0, 50).map((e, i) => (
               <div key={i} className="flex items-center justify-between gap-3 px-4 py-2.5">
                 <span className="text-zinc-500">{dt(new Date(e.at))}</span>
                 <span className="flex-1">{e.kind === "EARN" ? `Доставка №${e.orderNumber}` : `Выплата ${e.method === "CARD" ? "на карту" : "наличными"}${e.note ? ` · ${e.note}` : ""}`}</span>

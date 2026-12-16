@@ -71,6 +71,13 @@
       "when": 1797409254063,
       "tag": "0009_courier_rights",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797412241433,
+      "tag": "0010_courier_history_clear",
+      "breakpoints": true
     }
   ]
 }

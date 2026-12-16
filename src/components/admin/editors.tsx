@@ -613,7 +613,7 @@ export function CourierAssign({ orderId, couriers, current, task }: {
 
 /* ---------------------------------- Couriers list ---------------------------------- */
 export type LedgerRow = { at: string; kind: "EARN" | "PAY"; amount: number; balance: number; orderId?: number; orderNumber?: string; method?: string; note?: string | null; by?: string | null };
-export type CourierRow = { id: number; name: string; phone: string | null; telegram: string | null; note: string | null; isActive: boolean; canUpdateStatus: boolean; active: number; delivered: number; earned: number; paid: number; ledger: LedgerRow[]; login: string | null; lastLoginAt: string | null };
+export type CourierRow = { id: number; name: string; phone: string | null; telegram: string | null; note: string | null; isActive: boolean; canUpdateStatus: boolean; historyClearedAt: string | null; active: number; delivered: number; earned: number; paid: number; ledger: LedgerRow[]; login: string | null; lastLoginAt: string | null };
 export function CouriersManager({ rows, canPay, canLogin }: { rows: CourierRow[]; canPay: boolean; canLogin: boolean }) {
   const [n, setN] = useState({ name: "", phone: "", telegram: "" });
   const a = useAct();
@@ -700,11 +700,6 @@ function CourierCard({ r, canPay, canLogin, som }: { r: CourierRow; canPay: bool
       )}
       <div className="mt-4 rounded-xl bg-zinc-50 p-3 text-sm">
         <p className="mb-2 font-semibold">Права доставщика</p>
-        <ul className="mb-2 space-y-1 text-zinc-600">
-          <li>✓ Видит только свои заказы: номер, товары, имя и телефон покупателя, адрес, срок и ваш комментарий</li>
-          <li>✓ Видит сумму, которую нужно взять с покупателя, и свою оплату за доставку</li>
-          <li>✗ Не видит других заказов, товаров, цен закупки, финансов и настроек</li>
-        </ul>
         <label className="flex cursor-pointer items-center gap-2">
           <input type="checkbox" checked={r.canUpdateStatus} disabled={s1.pending} onChange={(e) => s1.run(() => A.saveCourier({ id: r.id, name: r.name, phone: r.phone ?? "", telegram: r.telegram ?? "", note: r.note ?? "", isActive: r.isActive, canUpdateStatus: e.target.checked }))} className="size-4 accent-[var(--color-brand)]" />
           Может сам отмечать «Забрал заказ» и «Доставлен»
@@ -730,6 +725,12 @@ function CourierCard({ r, canPay, canLogin, som }: { r: CourierRow; canPay: bool
               </table>
             </div>
           ))}
+        </div>
+      )}
+      {canLogin && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3 text-sm">
+          <span className="text-zinc-500">История в панели доставщика{r.historyClearedAt ? ` очищена ${new Date(r.historyClearedAt).toLocaleDateString("ru-RU")}` : ""}.</span>
+          <ActBtn fn={() => A.clearCourierHistory(r.id)} variant="ghost" confirmText={`Очистить историю в профиле доставщика ${r.name}? Он больше не увидит старые доставки и выплаты. У вас вся история и суммы останутся.`}>Очистить его историю</ActBtn>
         </div>
       )}
       {canLogin && (

@@ -1,0 +1,1 @@
+ALTER TABLE "couriers" ADD COLUMN "history_cleared_at" timestamp with time zone;
