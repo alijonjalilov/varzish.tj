@@ -119,7 +119,7 @@
   /* favourites & cart live in the bottom tabs */
   [data-theme="court"] [data-ui="hdr-fav"], [data-theme="court"] [data-m="hdr-cart"] { display: none !important; }
   [data-theme="court"] [data-ui="m-search"] { display: block; }
-  [data-theme="court"] [data-ui="hdr-search"] { display: none; }
+  [data-theme="court"] [data-ui="hdr-search"], [data-theme="court"] [data-ui="inline-search"] { display: none !important; }
   [data-theme="court"] header > div:first-child { height: 3.5rem; }
 }
 @media (max-width: 639px) {

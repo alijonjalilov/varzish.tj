@@ -65,9 +65,9 @@ export default function Header({ locale, t, categories, visual }: Props) {
           <button onClick={() => setDrawer(true)} className="grid size-10 place-items-center rounded-full hover:bg-black/5 lg:hidden" aria-label={t.nav.menu}>
             <Menu className="size-5" />
           </button>
-          <Link href={`/${locale}`} className="flex shrink-0 items-center" aria-label="Varzish TJ">
+          <Link href={`/${locale}`} className="flex shrink-0 items-center" aria-label="VARZISH.TJ">
             <Logo locale={locale} size={38} priority className="hidden sm:block" />
-            <Image src="/brand/mark.png" alt="Varzish TJ" width={400} height={485} priority className="h-8 w-auto sm:hidden" />
+            <Image src="/brand/mark.png" alt="VARZISH.TJ" width={400} height={485} priority className="h-8 w-auto sm:hidden" />
           </Link>
 
           {/* desktop pill nav (from the reference) */}
@@ -82,13 +82,11 @@ export default function Header({ locale, t, categories, visual }: Props) {
           </nav>
 
           <div className="ml-auto flex items-center gap-1 lg:ml-0">
-            <button onClick={() => setSearchOpen(true)} data-ui="hdr-search" data-tip={t.search.button} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.search.button}>
+            {/* wide search field: grows in place when clicked (no window in the middle) */}
+            <InlineSearch locale={locale} t={t.search} visual={visual} placeholder={t.nav.searchTab + "…"} />
+            <button onClick={() => setSearchOpen(true)} data-ui="hdr-search" className="grid size-10 place-items-center rounded-full hover:bg-black/5 sm:hidden" aria-label={t.search.button}>
               <Search className="size-5" />
             </button>
-            <LangSwitch locale={locale} label={t.nav.language} className="hidden sm:block" />
-            <a href="/admin" data-tip={t.nav.staffSignIn} aria-label={t.nav.staffSignIn} className="hidden size-10 place-items-center rounded-full hover:bg-black/5 sm:grid">
-              <UserRound className="size-5" />
-            </a>
             <Link href={`/${locale}/favorites`} data-ui="hdr-fav" data-tip={t.nav.favorites} className="relative grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.nav.favorites}>
               <Heart className="size-5" />
               {favs.length > 0 && <Badge n={favs.length} />}
@@ -97,6 +95,11 @@ export default function Header({ locale, t, categories, visual }: Props) {
               <ShoppingBag className="size-[18px]" />
               {cartCount > 0 && <Badge n={cartCount} />}
             </Link>
+            <LangSwitch locale={locale} label={t.nav.language} className="hidden sm:block" />
+            {/* staff sign-in: last, apart from the rest, faded — it isn't for customers */}
+            <a href="/admin" data-tip={t.nav.staffSignIn} aria-label={t.nav.staffSignIn} className="ml-2 hidden size-9 place-items-center rounded-full text-ink/25 transition hover:text-ink/60 sm:grid">
+              <UserRound className="size-[18px]" />
+            </a>
           </div>
         </div>
 
@@ -192,8 +195,8 @@ function LangSwitch({ locale, label, className }: { locale: Locale; label: strin
   }, []);
   return (
     <div ref={ref} className={clsx("relative", className)}>
-      <button onClick={() => setOpen((v) => !v)} data-tip={open ? undefined : label} className="flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold hover:bg-black/5" aria-label={label} aria-expanded={open}>
-        <Globe className="size-4" /> {localeShort[locale]}
+      <button onClick={() => setOpen((v) => !v)} data-tip={open ? undefined : label} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={label} aria-expanded={open}>
+        <Globe className="size-5" />
       </button>
       {open && (
         <div className="absolute right-0 top-12 w-40 overflow-hidden rounded-2xl bg-white p-1 shadow-lift anim-fade-up">
@@ -217,6 +220,100 @@ export function LangPills({ locale }: { locale: Locale }) {
           {localeNames[l]}
         </a>
       ))}
+    </div>
+  );
+}
+
+function useSuggest(q: string, locale: Locale) {
+  const [data, setData] = useState<Sugg | null>(null);
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    if (q.trim().length < 2) { setData(null); return; }
+    setLoading(true);
+    const ctrl = new AbortController();
+    const id = setTimeout(async () => {
+      try {
+        const r = await fetch(`/api/suggest?l=${locale}&q=${encodeURIComponent(q.trim())}`, { signal: ctrl.signal });
+        setData(await r.json());
+      } catch { /* aborted */ } finally { setLoading(false); }
+    }, 220);
+    return () => { clearTimeout(id); ctrl.abort(); };
+  }, [q, locale]);
+  return { data, loading };
+}
+
+function InlineSearch({ locale, t, visual, placeholder }: { locale: Locale; t: Dict["search"]; visual?: boolean; placeholder: string }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [q, setQ] = useState("");
+  const [focus, setFocus] = useState(false);
+  const [photo, setPhoto] = useState<"idle" | "busy" | "error">("idle");
+  const ref = useRef<HTMLDivElement>(null);
+  const { data, loading } = useSuggest(q, locale);
+  useEffect(() => { setFocus(false); }, [pathname]);
+  useEffect(() => {
+    const on = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setFocus(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { setFocus(false); (document.activeElement as HTMLElement)?.blur(); } };
+    document.addEventListener("mousedown", on); window.addEventListener("keydown", key);
+    return () => { document.removeEventListener("mousedown", on); window.removeEventListener("keydown", key); };
+  }, []);
+  const go = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!q.trim()) return;
+    setFocus(false);
+    router.push(`/${locale}/catalog?q=${encodeURIComponent(q.trim())}`);
+  };
+  const searchByPhoto = async (f: File | undefined) => {
+    if (!f) return;
+    setPhoto("busy");
+    try {
+      const fd = new FormData(); fd.append("file", f);
+      const r = await fetch(`/api/visual-search?l=${locale}`, { method: "POST", body: fd });
+      const j = r.ok ? await r.json() : null;
+      if (!j?.url) { setPhoto("error"); return; }
+      setPhoto("idle"); setFocus(false); router.push(j.url);
+    } catch { setPhoto("error"); }
+  };
+  const empty = data && !data.products.length && !data.categories.length && !data.brands.length;
+  const showList = focus && (data || photo !== "idle");
+  return (
+    <div ref={ref} data-ui="inline-search" className="relative mr-1 hidden sm:block">
+      <form onSubmit={go} className={clsx("flex h-10 items-center gap-2 rounded-full border bg-white pl-3.5 pr-1.5 transition-all duration-300", focus ? "w-[300px] border-ink/40 xl:w-[360px]" : "w-[180px] border-line hover:border-ink/30 xl:w-[210px]")}>
+        <Search className="size-4 shrink-0 text-muted" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setFocus(true)} placeholder={placeholder} aria-label={t.placeholder}
+          className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted" />
+        {loading && <Loader2 className="size-4 shrink-0 animate-spin text-muted" />}
+        {visual && focus && (
+          <label className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-sand" title={t.photoButton} aria-label={t.photoButton}>
+            {photo === "busy" ? <Loader2 className="size-4 animate-spin text-brand" /> : <Camera className="size-4" />}
+            <input type="file" accept="image/*" className="sr-only" disabled={photo === "busy"} onChange={(e) => { searchByPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+          </label>
+        )}
+        {q && focus && <button type="button" onClick={() => setQ("")} className="grid size-7 shrink-0 place-items-center rounded-full hover:bg-sand" aria-label="×"><X className="size-4" /></button>}
+      </form>
+      {showList && (
+        <div className="absolute right-0 top-12 z-50 w-[360px] overflow-hidden rounded-3xl bg-white p-2 shadow-lift anim-fade-up">
+          <div className="max-h-[60vh] overflow-y-auto">
+            {photo === "busy" && <p className="flex items-center justify-center gap-2 p-4 text-sm text-muted"><Loader2 className="size-4 animate-spin" />{t.photoSearching}</p>}
+            {photo === "error" && <p className="p-4 text-center text-sm text-red-600">{t.photoError}</p>}
+            {empty && <p className="p-4 text-center text-sm text-muted">{t.noResults}</p>}
+            {data && (data.categories.length > 0 || data.brands.length > 0) && (
+              <div className="flex flex-wrap gap-1.5 p-2">
+                {data.categories.map((c) => <Link key={c.slug} href={`/${locale}/c/${c.slug}`} className="rounded-full bg-sand px-3 py-1 text-sm font-medium hover:bg-brand-50">{c.name}</Link>)}
+                {data.brands.map((b) => <Link key={b.id} href={`/${locale}/catalog?brand=${b.id}`} className="rounded-full border border-line px-3 py-1 text-sm hover:border-brand">{b.name}</Link>)}
+              </div>
+            )}
+            {data?.products.map((p) => (
+              <Link key={p.id} href={`/${locale}/p/${p.slug}`} className="flex items-center gap-3 rounded-2xl p-2 hover:bg-sand">
+                <span className="relative size-11 shrink-0 overflow-hidden rounded-xl bg-sand">{p.image && <Image src={p.image} alt="" fill sizes="44px" className="object-contain p-1" />}</span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{p.name}</span>{p.brand && <span className="text-xs text-muted">{p.brand}</span>}</span>
+                <span className="text-sm font-semibold">{formatPrice(p.price, locale)}</span>
+              </Link>
+            ))}
+            {data && !empty && <button onClick={() => go()} className="mt-1 w-full rounded-2xl bg-ink py-2.5 text-sm font-semibold text-white">{t.showAll}</button>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

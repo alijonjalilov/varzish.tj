@@ -23,11 +23,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const description = pick(s.seoDescription, locale) || t.meta.description;
   return {
     metadataBase: new URL(site),
-    title: { default: title, template: "%s — Varzish TJ" },
+    title: { default: title, template: "%s — VARZISH.TJ" },
     description,
     icons: { icon: "/brand/favicon.png", apple: "/brand/apple-touch-icon.png" },
     manifest: "/manifest.webmanifest",
-    openGraph: { type: "website", siteName: "Varzish TJ", locale: localeTags[locale].replace("-", "_"), title, description, images: ["/brand/og.png"] },
+    openGraph: { type: "website", siteName: "VARZISH.TJ", locale: localeTags[locale].replace("-", "_"), title, description, images: ["/brand/og.png"] },
     twitter: { card: "summary_large_image", title, description },
   };
 }

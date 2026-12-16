@@ -1,6 +1,6 @@
 /** Default editable store content. All of it can be changed in /admin/settings. */
 export const DEFAULT_SETTINGS: Record<string, unknown> = {
-  storeName: "Varzish TJ",
+  storeName: "VARZISH.TJ",
   phone: "",
   phone2: "",
   email: "",
@@ -8,9 +8,9 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   address: { tg: "Душанбе, Тоҷикистон", ru: "Душанбе, Таджикистан", en: "Dushanbe, Tajikistan" },
   socials: { instagram: "", telegram: "", whatsapp: "", facebook: "", tiktok: "" },
   about: {
-    tg: "Varzish TJ — мағозаи онлайни молҳои варзишӣ. Мо барои футбол, фитнес, шиноварӣ, теннис, туризм ва даҳҳо намуди дигари варзиш ҳама чизи заруриро ҷамъ овардем. Фармоишро дар чанд дақиқа бе бақайдгирӣ расмӣ кунед, пардохт — ҳангоми гирифтан.",
-    ru: "Varzish TJ — интернет-магазин спортивных товаров. Мы собрали всё необходимое для футбола, фитнеса, плавания, тенниса, туризма и десятков других видов спорта. Оформите заказ за пару минут без регистрации, оплата — при получении.",
-    en: "Varzish TJ is an online sports store. We bring together everything you need for football, fitness, swimming, tennis, hiking and dozens of other sports. Place an order in minutes without registration and pay on delivery.",
+    tg: "VARZISH.TJ — мағозаи онлайни молҳои варзишӣ. Мо барои футбол, фитнес, шиноварӣ, теннис, туризм ва даҳҳо намуди дигари варзиш ҳама чизи заруриро ҷамъ овардем. Фармоишро дар чанд дақиқа бе бақайдгирӣ расмӣ кунед, пардохт — ҳангоми гирифтан.",
+    ru: "VARZISH.TJ — интернет-магазин спортивных товаров. Мы собрали всё необходимое для футбола, фитнеса, плавания, тенниса, туризма и десятков других видов спорта. Оформите заказ за пару минут без регистрации, оплата — при получении.",
+    en: "VARZISH.TJ is an online sports store. We bring together everything you need for football, fitness, swimming, tennis, hiking and dozens of other sports. Place an order in minutes without registration and pay on delivery.",
   },
   deliveryInfo: {
     tg: "Расонидан дар Душанбе — 20 сомонӣ.\nРасонидан ба дигар шаҳру ноҳияҳои Тоҷикистон тавассути интиқолдиҳандагон ва таксиҳо анҷом дода мешавад; нархро менеҷер пас аз тасдиқи фармоиш муайян мекунад.\nБарои молҳои калонҳаҷм (роҳчаҳои давидан, тренажёрҳо, ҳавзҳо, мизҳои билярд) нархи расонидан бо созиш аст — тахминан аз 50 сомонӣ.\nГирифтани мустақил аз нуқтаи мо дар Душанбе ройгон аст.\nПардохт — ҳангоми гирифтани фармоиш.",
@@ -35,31 +35,31 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
     en: "You can return or exchange an item if it is still in saleable condition: the box is unopened or, if opened, in good condition, and the item itself is undamaged.\nThe delivery fee is not refundable — it is paid to the courier.\nWe refund the way that suits you: online (transfer) or in cash at our store — just come to the store address (see Contacts).\nTo arrange a return or exchange, please call or message us first.",
   },
   seller: {
-    tg: "VARZISH.TJ (ВАРЗИШ.ТЧ) · мағоза: Саховат, Ганчина, мағозаи №5",
-    ru: "VARZISH.TJ (ВАРЗИШ.ТЧ) · магазин: Саховат, Ганчина, магазин №5",
-    en: "VARZISH.TJ · store: Sakhovat, Ganchina, shop No. 5",
+    tg: "VARZISH.TJ (ВАРЗИШ.ТЧ) · Саховат, Ганчина, мағозаи №5",
+    ru: "VARZISH.TJ (ВАРЗИШ.ТЧ) · Саховат, Ганчина, магазин №5",
+    en: "VARZISH.TJ · Sakhovat, Ganchina, shop No. 5",
   },
 
-  seoTitle: { tg: "Varzish TJ — молҳои варзишӣ дар Тоҷикистон", ru: "Varzish TJ — спортивные товары в Таджикистане", en: "Varzish TJ — sports goods in Tajikistan" },
+  seoTitle: { tg: "VARZISH.TJ — молҳои варзишӣ дар Тоҷикистон", ru: "VARZISH.TJ — спортивные товары в Таджикистане", en: "VARZISH.TJ — sports goods in Tajikistan" },
   seoDescription: { tg: "Мағозаи онлайни молҳои варзишӣ: футбол, фитнес, шиноварӣ ва дигар намудҳои варзиш. Расонидан дар Душанбе ва тамоми Тоҷикистон, пардохт ҳангоми гирифтан ё онлайн.", ru: "Интернет-магазин спортивных товаров: футбол, фитнес, плавание и другие виды спорта. Доставка по Душанбе и всему Таджикистану, оплата при получении или онлайн.", en: "Online sports store: football, fitness, swimming and more. Delivery in Dushanbe and across Tajikistan, pay on delivery or online." },
 };
 
 export const DEFAULT_ADVANTAGES = {
   tg: [
     { icon: "grid", title: "Интихоби васеъ", text: "Молҳо барои зиёда аз 19 намуди варзиш" },
-    { icon: "click", title: "Фармоиши осон", text: "Бе бақайдгирӣ, дар 2 дақиқа" },
+    { icon: "click", title: "Фармоиши осон", text: "Бе бақайдгирӣ, дар 1 дақиқа" },
     { icon: "truck", title: "Расонидан дар Тоҷикистон", text: "Душанбе ва ҳамаи шаҳру ноҳияҳо" },
     { icon: "wallet", title: "Пардохт ҳангоми гирифтан", text: "Аввал мебинед — баъд пардохт мекунед" },
   ],
   ru: [
     { icon: "grid", title: "Широкий ассортимент", text: "Товары для 19+ видов спорта" },
-    { icon: "click", title: "Удобное оформление", text: "Без регистрации, за 2 минуты" },
+    { icon: "click", title: "Удобное оформление", text: "Без регистрации, за 1 минуту" },
     { icon: "truck", title: "Доставка по Таджикистану", text: "Душанбе и все города и районы" },
     { icon: "wallet", title: "Оплата при получении", text: "Сначала смотрите — потом платите" },
   ],
   en: [
     { icon: "grid", title: "Wide range", text: "Gear for 19+ sports" },
-    { icon: "click", title: "Easy checkout", text: "No sign-up, done in 2 minutes" },
+    { icon: "click", title: "Easy checkout", text: "No sign-up, done in 1 minute" },
     { icon: "truck", title: "Delivery across Tajikistan", text: "Dushanbe and every city and district" },
     { icon: "wallet", title: "Pay on delivery", text: "See it first — then pay" },
   ],

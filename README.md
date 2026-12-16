@@ -1,4 +1,4 @@
-# Varzish TJ — интернет-магазин спортивных товаров
+# VARZISH.TJ — интернет-магазин спортивных товаров
 
 Полноценная e-commerce платформа для Таджикистана: витрина на трёх языках (тоҷикӣ / русский / English), валюта TJS, оформление заказа без регистрации, оплата при получении, админ-панель с ролями и правами.
 
@@ -80,7 +80,7 @@ npm run dev                     # http://localhost:3000
 ```bash
 git init
 git add .
-git commit -m "Varzish TJ"
+git commit -m "VARZISH.TJ"
 git branch -M main
 git remote add origin https://github.com/<user>/<repo>.git
 git push -u origin main

@@ -4,7 +4,7 @@ import "@fontsource-variable/inter";
 import "../globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Varzish TJ — Админ-панель", template: "%s · Varzish Admin" },
+  title: { default: "VARZISH.TJ — Админ-панель", template: "%s · VARZISH.TJ Admin" },
   robots: { index: false, follow: false },
   icons: { icon: "/brand/favicon.png" },
 };

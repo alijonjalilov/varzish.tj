@@ -2,8 +2,8 @@ import type { Dict } from "./ru";
 
 const en: Dict = {
   meta: {
-    title: "Varzish TJ — sports gear in Tajikistan",
-    description: "Varzish TJ online store for sports goods and equipment. Football, fitness, swimming, tennis and more. Delivery across Tajikistan, cash on delivery.",
+    title: "VARZISH.TJ — sports gear in Tajikistan",
+    description: "VARZISH.TJ online store for sports goods and equipment. Football, fitness, swimming, tennis and more. Delivery across Tajikistan, cash on delivery.",
   },
   nav: {
     home: "Home", catalog: "Catalog", allProducts: "All products", bestsellers: "Bestsellers",
@@ -42,7 +42,7 @@ const en: Dict = {
   home: {
     heroCta: "Shop the catalog", categoriesTitle: "Sports", categoriesSubtitle: "Everything for training, games and outdoors — in one store",
     bestsellersTitle: "Bestsellers", newTitle: "New arrivals", viewAll: "View all", reviewsTitle: "Customer reviews",
-    advantagesTitle: "Why Varzish TJ", contactsTitle: "Get in touch", allFor: "Everything for",
+    advantagesTitle: "Why VARZISH.TJ?", contactsTitle: "Get in touch", allFor: "Everything for",
   },
   cart: {
     title: "Cart", empty: "Your cart is empty", emptyText: "Add products from the catalog and they will appear here.",
@@ -77,7 +77,7 @@ const en: Dict = {
   },
   favorites: { title: "Favorites", empty: "No favorites yet", emptyText: "Tap the heart on a product card to save it here.", clear: "Clear" },
   footer: {
-    about: "Varzish TJ — sports goods and equipment for all of Tajikistan.",
+    about: "VARZISH.TJ — sports goods and equipment for all of Tajikistan.",
     shop: "Shop", info: "Information", contacts: "Contacts", privacy: "Privacy policy",
     terms: "Terms of use", returns: "Returns & exchanges", seller: "Seller", delivery: "Delivery & payment", rights: "All rights reserved.", follow: "Follow us",
   },

@@ -20,7 +20,7 @@ export default async function LoginPage() {
         <div className="w-full max-w-sm">
           <div className="mb-10"><Logo locale="ru" size={38} /></div>
           <h2 className="font-display text-2xl font-extrabold">Вход в админ-панель</h2>
-          <p className="mt-1 text-sm text-zinc-500">Только для сотрудников Varzish TJ.</p>
+          <p className="mt-1 text-sm text-zinc-500">Только для сотрудников VARZISH.TJ.</p>
           <LoginForm />
         </div>
       </div>

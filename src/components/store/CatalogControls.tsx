@@ -33,9 +33,7 @@ export function Toolbar({ t, total }: { t: Dict["catalog"]; total: number }) {
       <p className="mr-auto flex items-center gap-2 text-sm text-muted">{t.found}: <b className="text-ink">{total}</b>{pending && <Loader2 className="size-4 animate-spin" />}</p>
       <select value={sp.get("sort") ?? ""} onChange={(e) => update((p) => e.target.value ? p.set("sort", e.target.value) : p.delete("sort"))}
         className="h-10 rounded-full border border-line bg-white px-4 text-sm font-medium outline-none focus:border-brand" aria-label={t.sort}>
-        <option value="">{t.sortRelevance}</option>
-        <option value="new">{t.sortNew}</option>
-        <option value="popular">{t.sortPopular}</option>
+        <option value="" disabled hidden>{t.sort}</option>
         <option value="price_asc">{t.sortPriceAsc}</option>
         <option value="price_desc">{t.sortPriceDesc}</option>
       </select>
