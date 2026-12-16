@@ -15,7 +15,11 @@ export default function FavoritesGrid({ locale, t }: { locale: Locale; t: Dict }
   const key = ids.join(",");
   useEffect(() => {
     if (!ids.length) { setItems([]); return; }
-    getCards(ids, locale).then(setItems);
+    getCards(ids, locale).then((cards) => {
+      setItems(cards);
+      // forget favorites whose products were deleted
+      if (cards.length < ids.length) favorites.set(ids.filter((id) => cards.some((c) => c.id === id)));
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, locale]);
   if (items === null) return <div className="grid grid-cols-2 gap-4 md:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton aspect-[4/6] rounded-[26px]" />)}</div>;

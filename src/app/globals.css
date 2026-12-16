@@ -61,3 +61,15 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
   outline: 2px solid var(--color-brand-600);
   outline-offset: 2px;
 }
+
+/* hover/focus label for icon-only buttons: <a data-tip="Избранное"> */
+[data-tip] { position: relative; }
+@media (hover: hover) {
+  [data-tip]::after {
+    content: attr(data-tip); position: absolute; top: calc(100% + 6px); left: 50%; transform: translate(-50%, -4px);
+    white-space: nowrap; pointer-events: none; opacity: 0; z-index: 60;
+    background: #141414; color: #fff; font-size: 12px; font-weight: 500; line-height: 1; padding: 6px 9px; border-radius: 8px;
+    transition: opacity .15s ease, transform .15s ease;
+  }
+  [data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+}

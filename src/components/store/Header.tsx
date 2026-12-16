@@ -5,7 +5,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Search, Heart, ShoppingBag, Menu, X, ChevronDown, Globe, ArrowRight, Loader2, LayoutGrid, Camera, UserRound } from "lucide-react";
 import clsx from "clsx";
-import { useCart, useFavorites } from "@/lib/client-store";
+import { useCart, useFavorites, favorites, cart } from "@/lib/client-store";
+import { existingProductIds } from "@/app/actions/store";
 import { SportIcon } from "@/components/icons";
 import Logo from "@/components/Logo";
 import type { Locale } from "@/lib/i18n/config";
@@ -24,6 +25,19 @@ export default function Header({ locale, t, categories, visual }: Props) {
   const pathname = usePathname();
   const cartLines = useCart();
   const favs = useFavorites();
+  // Drop products that no longer exist (deleted/unpublished) from favorites and cart — once per visit
+  useEffect(() => {
+    if (sessionStorage.getItem("vz_pruned")) return;
+    const ids = [...new Set([...favs, ...cartLines.map((l) => l.productId)])];
+    if (!ids.length) { sessionStorage.setItem("vz_pruned", "1"); return; }
+    existingProductIds(ids).then((ok) => {
+      const keep = new Set(ok);
+      if (favs.some((id) => !keep.has(id))) favorites.set(favs.filter((id) => keep.has(id)));
+      if (cartLines.some((l) => !keep.has(l.productId))) cart.set(cartLines.filter((l) => keep.has(l.productId)));
+      sessionStorage.setItem("vz_pruned", "1");
+    }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [favs.length, cartLines.length]);
   const cartCount = cartLines.reduce((a, l) => a + l.qty, 0);
 
   useEffect(() => {
@@ -67,18 +81,18 @@ export default function Header({ locale, t, categories, visual }: Props) {
           </nav>
 
           <div className="ml-auto flex items-center gap-1 lg:ml-0">
-            <button onClick={() => setSearchOpen(true)} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.search.button}>
+            <button onClick={() => setSearchOpen(true)} data-tip={t.search.button} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.search.button}>
               <Search className="size-5" />
             </button>
             <LangSwitch locale={locale} label={t.nav.language} className="hidden sm:block" />
-            <a href="/admin" className="hidden h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold hover:bg-black/5 sm:flex" title={t.nav.staffSignIn}>
-              <UserRound className="size-5" /><span className="hidden lg:inline">{t.nav.signIn}</span>
+            <a href="/admin" data-tip={t.nav.staffSignIn} aria-label={t.nav.staffSignIn} className="hidden size-10 place-items-center rounded-full hover:bg-black/5 sm:grid">
+              <UserRound className="size-5" />
             </a>
-            <Link href={`/${locale}/favorites`} className="relative grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.nav.favorites}>
+            <Link href={`/${locale}/favorites`} data-tip={t.nav.favorites} className="relative grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.nav.favorites}>
               <Heart className="size-5" />
               {favs.length > 0 && <Badge n={favs.length} />}
             </Link>
-            <Link href={`/${locale}/cart`} data-ui="cart-btn" className="relative grid size-10 place-items-center rounded-full bg-ink text-white hover:bg-graphite-2" aria-label={t.nav.cart}>
+            <Link href={`/${locale}/cart`} data-ui="cart-btn" data-tip={t.nav.cart} className="relative grid size-10 place-items-center rounded-full bg-ink text-white hover:bg-graphite-2" aria-label={t.nav.cart}>
               <ShoppingBag className="size-[18px]" />
               {cartCount > 0 && <Badge n={cartCount} />}
             </Link>
@@ -92,7 +106,7 @@ export default function Header({ locale, t, categories, visual }: Props) {
               <div className="grid grid-cols-4 gap-2 xl:grid-cols-5">
                 {categories.map((c) => (
                   <Link key={c.slug} href={`/${locale}/c/${c.slug}`} className="group flex items-center gap-3 rounded-2xl p-2.5 transition hover:bg-sand">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl text-white transition group-hover:scale-110" style={{ background: c.color }}>
+                    <span data-ui="cat-chip" className="grid size-10 shrink-0 place-items-center rounded-xl text-white transition group-hover:scale-110" style={{ background: c.color }}>
                       <SportIcon name={c.icon} className="size-5" />
                     </span>
                     <span className="text-sm font-medium leading-tight">{c.name}</span>
@@ -126,7 +140,7 @@ export default function Header({ locale, t, categories, visual }: Props) {
             <div className="space-y-1">
               {categories.map((c) => (
                 <Link key={c.slug} href={`/${locale}/c/${c.slug}`} className="flex items-center gap-3 rounded-2xl px-2 py-2 active:bg-white/10">
-                  <span className="grid size-9 place-items-center rounded-xl" style={{ background: c.color }}><SportIcon name={c.icon} className="size-[18px]" /></span>
+                  <span data-ui="cat-chip" className="grid size-9 place-items-center rounded-xl" style={{ background: c.color }}><SportIcon name={c.icon} className="size-[18px]" /></span>
                   <span className="text-[15px]">{c.name}</span>
                 </Link>
               ))}
@@ -170,7 +184,7 @@ function LangSwitch({ locale, label, className }: { locale: Locale; label: strin
   }, []);
   return (
     <div ref={ref} className={clsx("relative", className)}>
-      <button onClick={() => setOpen((v) => !v)} className="flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold hover:bg-black/5" aria-label={label} aria-expanded={open}>
+      <button onClick={() => setOpen((v) => !v)} data-tip={open ? undefined : label} className="flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold hover:bg-black/5" aria-label={label} aria-expanded={open}>
         <Globe className="size-4" /> {localeShort[locale]}
       </button>
       {open && (

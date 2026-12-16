@@ -1,4 +1,5 @@
 "use server";
+import { autoTranslate, type Tri } from "@/lib/translate";
 import { revalidatePath } from "next/cache";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -28,8 +29,12 @@ export async function saveCategory(input: z.input<typeof CategoryIn>): Promise<R
   try {
     const u = await requireAction("categories.manage");
     const c = CategoryIn.parse(input);
-    if (!c.name.tg || !c.name.ru || !c.name.en) return { ok: false, error: "Название нужно на трёх языках" };
-    const slug = slugify(c.slug || c.name.en);
+    if (!c.name.ru) return { ok: false, error: "Введите название на русском" };
+    const prevRows = c.id ? await db.select().from(s.categoryTranslations).where(eq(s.categoryTranslations.categoryId, c.id)) : [];
+    const prev = (f: "name" | "description") => prevRows.length ? Object.fromEntries(prevRows.map((r) => [r.locale, (r[f] ?? "") as string])) as Tri : null;
+    const tr = await autoTranslate([{ next: c.name, prev: prev("name") }, { next: c.description, prev: prev("description") }]);
+    [c.name, c.description] = tr.values;
+    const slug = slugify(c.slug || c.name.en || c.name.ru);
     const clash = await db.query.categories.findFirst({ where: eq(s.categories.slug, slug) });
     if (clash && clash.id !== c.id) return { ok: false, error: `Адрес «${slug}» уже занят` };
     await db.transaction(async (tx) => {
@@ -163,6 +168,9 @@ export async function saveDelivery(input: z.input<typeof DeliveryIn>): Promise<R
   try {
     const u = await requireAction("delivery.manage");
     const d = DeliveryIn.parse(input);
+    const cur = await db.query.deliverySettings.findFirst({ where: eq(s.deliverySettings.id, 1) });
+    const tr = await autoTranslate([{ next: d.pickupAddress, prev: cur?.pickupAddress as Tri }, { next: d.pickupHours, prev: cur?.pickupHours as Tri }]);
+    [d.pickupAddress, d.pickupHours] = tr.values;
     if (!d.dushanbeEnabled && !d.regionsEnabled && !d.pickupEnabled) return { ok: false, error: "Должен быть включён хотя бы один способ получения" };
     await db.update(s.deliverySettings).set({ ...d, updatedAt: new Date() }).where(eq(s.deliverySettings.id, 1));
     await audit(u.id, "delivery.update", "delivery", 1, d); refresh(); return { ok: true };
@@ -171,7 +179,7 @@ export async function saveDelivery(input: z.input<typeof DeliveryIn>): Promise<R
 
 /* ============================== Store settings (owner) ============================== */
 const SettingsIn = z.object({
-  storeName: z.string().trim().max(80), phone: z.string().trim().max(40), phone2: z.string().trim().max(40), email: z.string().trim().max(120),
+  storeName: z.string().trim().max(80), showPhones: z.boolean().default(false), phone: z.string().trim().max(40), phone2: z.string().trim().max(40), email: z.string().trim().max(120),
   workingHours: L3, address: L3, about: L3, deliveryInfo: L3, privacy: L3, terms: L3, returns: L3, seller: L3, seoTitle: L3, seoDescription: L3,
   socials: z.object({ instagram: z.string().trim().max(200), telegram: z.string().trim().max(200), whatsapp: z.string().trim().max(200), facebook: z.string().trim().max(200), tiktok: z.string().trim().max(200) }),
 });
@@ -180,6 +188,11 @@ export async function saveSettings(input: z.input<typeof SettingsIn>): Promise<R
     const u = await requireAction("owner");
     const d = SettingsIn.parse(input);
     for (const [k, v] of Object.entries(d.socials)) if (v && /^javascript:/i.test(v)) return { ok: false, error: `Недопустимая ссылка: ${k}` };
+    const curRows = await db.select().from(s.storeSettings);
+    const cur = Object.fromEntries(curRows.map((r) => [r.key, r.value])) as Record<string, Tri>;
+    const keys = ["workingHours", "address", "about", "deliveryInfo", "privacy", "terms", "returns", "seller", "seoTitle", "seoDescription"] as const;
+    const tr = await autoTranslate(keys.map((k) => ({ next: d[k], prev: cur[k] ?? null })));
+    keys.forEach((k, i) => { d[k] = tr.values[i]; });
     await db.transaction(async (tx) => {
       for (const [key, value] of Object.entries(d)) {
         await tx.insert(s.storeSettings).values({ key, value: value as object }).onConflictDoUpdate({ target: s.storeSettings.key, set: { value: value as object, updatedAt: new Date() } });
@@ -198,6 +211,29 @@ export async function saveSection(input: { id: number; isVisible: boolean; categ
       t: z.record(z.enum(["tg", "ru", "en"]), z.object({ title: z.string().trim().max(200), subtitle: z.string().trim().max(400), items: z.array(z.object({ icon: z.string().max(30), title: z.string().trim().max(80), text: z.string().trim().max(200) })).max(8).optional() })),
       productIds: z.array(z.number().int().positive()).max(24),
     }).parse(input);
+    {
+      // Russian-first: translate title/subtitle and advantage items into TJ/EN
+      const prevRows = await db.select().from(s.sectionTranslations).where(eq(s.sectionTranslations.sectionId, d.id));
+      const P = Object.fromEntries(prevRows.map((r) => [r.locale, r])) as Record<string, (typeof prevRows)[number] | undefined>;
+      const ru = d.t.ru ?? { title: "", subtitle: "", items: [] };
+      const get = (l: "tg" | "en" | "ru", f: "title" | "subtitle") => d.t[l]?.[f] ?? "";
+      const pairs: { next: Tri; prev: Tri | null }[] = [];
+      const has = prevRows.length > 0;
+      const pv = (f: (l: string) => string) => (has ? { tg: f("tg"), ru: f("ru"), en: f("en") } : null);
+      for (const f of ["title", "subtitle"] as const) pairs.push({ next: { tg: get("tg", f), ru: get("ru", f), en: get("en", f) }, prev: pv((l) => (P[l]?.[f] ?? "") as string) });
+      const items = ru.items ?? [];
+      const itemsOf = (l: string) => ((P[l]?.items as { title: string; text: string }[] | null) ?? []);
+      items.forEach((it, i) => {
+        for (const f of ["title", "text"] as const) pairs.push({ next: { tg: d.t.tg?.items?.[i]?.[f] ?? "", ru: it[f], en: d.t.en?.items?.[i]?.[f] ?? "" }, prev: pv((l) => itemsOf(l)[i]?.[f] ?? "") });
+      });
+      const tr = await autoTranslate(pairs);
+      for (const l of ["tg", "en"] as const) {
+        d.t[l] = {
+          title: tr.values[0][l], subtitle: tr.values[1][l],
+          items: items.length ? items.map((it, i) => ({ icon: it.icon, title: tr.values[2 + i * 2][l], text: tr.values[3 + i * 2][l] })) : d.t[l]?.items,
+        };
+      }
+    }
     await db.transaction(async (tx) => {
       await tx.update(s.homepageSections).set({ isVisible: d.isVisible, categoryId: d.categoryId }).where(eq(s.homepageSections.id, d.id));
       await tx.delete(s.sectionTranslations).where(eq(s.sectionTranslations.sectionId, d.id));
@@ -246,7 +282,15 @@ export async function saveBanner(input: z.input<typeof BannerIn>): Promise<R> {
   try {
     const u = await requireAction("homepage.manage");
     const b = BannerIn.parse(input);
-    if (!b.t.ru?.title || !b.t.tg?.title || !b.t.en?.title) return { ok: false, error: "Заголовок нужен на трёх языках" };
+    if (!b.t.ru?.title) return { ok: false, error: "Введите заголовок на русском" };
+    {
+      const prevRows = b.id ? await db.select().from(s.bannerTranslations).where(eq(s.bannerTranslations.bannerId, b.id)) : [];
+      const pv = (f: "title" | "subtitle" | "buttonText") => prevRows.length ? Object.fromEntries(prevRows.map((r) => [r.locale, (r[f] ?? "") as string])) as Tri : null;
+      const tri = (f: "title" | "subtitle" | "buttonText") => ({ tg: b.t.tg?.[f] ?? "", ru: b.t.ru![f] ?? "", en: b.t.en?.[f] ?? "" });
+      const fields = ["title", "subtitle", "buttonText"] as const;
+      const tr = await autoTranslate(fields.map((f) => ({ next: tri(f), prev: pv(f) })));
+      for (const l of ["tg", "en"] as const) b.t[l] = { title: tr.values[0][l], subtitle: tr.values[1][l], buttonText: tr.values[2][l] };
+    }
     if (b.link && !/^(\/|https:\/\/)/.test(b.link)) return { ok: false, error: "Ссылка должна начинаться с / или https://" };
     await db.transaction(async (tx) => {
       let id = b.id;

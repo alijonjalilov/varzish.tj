@@ -335,14 +335,26 @@ function SugBtn({ onClick, children }: { onClick: () => void; children: React.Re
 function IconBtn(p: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" {...p} className="grid size-10 place-items-center rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 disabled:opacity-30" />;
 }
-export function LangTabs({ lang, setLang, filled }: { lang: keyof L3; setLang: (l: keyof L3) => void; filled: (l: keyof L3) => boolean }) {
+/**
+ * Russian-first language switch: normally only "RU · авто-перевод" is shown; TJ/EN are translated automatically on save.
+ * The small globe opens TJ/EN tabs for the rare case you want to type an exact translation yourself.
+ */
+export function LangTabs({ lang, setLang }: { lang: keyof L3; setLang: (l: keyof L3) => void; filled?: (l: keyof L3) => boolean }) {
+  const [open, setOpen] = useState(lang !== "ru");
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} data-tip="Свой перевод TJ / EN (необязательно)" aria-label="Открыть таджикский и английский перевод"
+        className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700">
+        <Languages className="size-3.5" />авто TJ · EN
+      </button>
+    );
+  }
   return (
-    <div className="flex rounded-xl bg-zinc-100 p-1 text-xs font-bold">
+    <div className="flex items-center gap-1 rounded-lg bg-zinc-100 p-0.5 text-[11px] font-bold">
       {LANGS.map(([l, label]) => (
-        <button type="button" key={l} onClick={() => setLang(l)} className={clsx("flex items-center gap-1.5 rounded-lg px-3 py-1.5", lang === l ? "bg-white shadow-sm" : "text-zinc-500")}>
-          {label}<span className={clsx("size-1.5 rounded-full", filled(l) ? "bg-emerald-500" : "bg-red-400")} />
-        </button>
+        <button type="button" key={l} onClick={() => setLang(l)} className={clsx("rounded-md px-2 py-1", lang === l ? "bg-white shadow-sm" : "text-zinc-500")}>{label}</button>
       ))}
+      <button type="button" onClick={() => { setLang("ru"); setOpen(false); }} aria-label="Скрыть переводы" className="rounded-md px-1.5 py-1 text-zinc-400 hover:text-zinc-700">✕</button>
     </div>
   );
 }

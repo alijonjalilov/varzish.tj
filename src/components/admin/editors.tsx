@@ -276,6 +276,7 @@ export function SettingsForm({ initial }: { initial: SettingsT }) {
         <Field label="Email"><input value={d.email} onChange={(e) => setD({ ...d, email: e.target.value })} className={inputCls} /></Field>
         <Field label="Телефон"><input value={d.phone} onChange={(e) => setD({ ...d, phone: e.target.value })} placeholder="+992 …" className={inputCls} /></Field>
         <Field label="Телефон 2"><input value={d.phone2} onChange={(e) => setD({ ...d, phone2: e.target.value })} className={inputCls} /></Field>
+        <Toggle on={!!d.showPhones} onChange={(v) => setD({ ...d, showPhones: v })} label="Показывать телефоны на сайте" hint="Пока выключено — номера и WhatsApp нигде на сайте не видны" className="md:col-span-2 max-w-xl" />
         {L("address", "Адрес")}
         {L("workingHours", "Часы работы")}
       </section>
@@ -296,6 +297,7 @@ export function SettingsForm({ initial }: { initial: SettingsT }) {
       </section>
       <section className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-5">
         <h2 className="font-semibold">SEO главной страницы</h2>
+        <p className="text-sm text-zinc-500">Это то, что люди видят в Google и Яндексе: заголовок — синяя строка в поиске и название вкладки, описание — 1–2 предложения под ней. Пишите по-русски, перевод сделается сам.</p>
         {L("seoTitle", "Заголовок (title)")}
         {L("seoDescription", "Описание (meta description)", true, 2)}
       </section>

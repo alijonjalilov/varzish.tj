@@ -36,6 +36,13 @@ async function main() {
   if (pr && OLD_PRIVACY.some((old) => ["tg", "ru", "en"].every((l) => prv[l] === old[l]))) {
     await db.update(s.storeSettings).set({ value: DEFAULT_SETTINGS.privacy as object }).where(eq(s.storeSettings.key, "privacy"));
   }
+  // fill the home-page SEO texts once if they were left empty
+  for (const key of ["seoTitle", "seoDescription"] as const) {
+    const row = await db.query.storeSettings.findFirst({ where: eq(s.storeSettings.key, key) });
+    if (row && !((row.value as Record<string, string>)?.ru ?? "").trim()) {
+      await db.update(s.storeSettings).set({ value: DEFAULT_SETTINGS[key] as object }).where(eq(s.storeSettings.key, key));
+    }
+  }
   const tr = await db.query.storeSettings.findFirst({ where: eq(s.storeSettings.key, "terms") });
   const trv = (tr?.value ?? {}) as Record<string, string>;
   if (tr && OLD_TERMS.some((old) => ["tg", "ru", "en"].every((l) => trv[l] === old[l]))) {

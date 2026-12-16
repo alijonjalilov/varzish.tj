@@ -40,8 +40,8 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
     en: "VARZISH.TJ · store: Sakhovat, Ganchina, shop No. 5",
   },
 
-  seoTitle: { tg: "", ru: "", en: "" },
-  seoDescription: { tg: "", ru: "", en: "" },
+  seoTitle: { tg: "Varzish TJ — молҳои варзишӣ дар Тоҷикистон", ru: "Varzish TJ — спортивные товары в Таджикистане", en: "Varzish TJ — sports goods in Tajikistan" },
+  seoDescription: { tg: "Мағозаи онлайни молҳои варзишӣ: футбол, фитнес, шиноварӣ ва дигар намудҳои варзиш. Расонидан дар Душанбе ва тамоми Тоҷикистон, пардохт ҳангоми гирифтан ё онлайн.", ru: "Интернет-магазин спортивных товаров: футбол, фитнес, плавание и другие виды спорта. Доставка по Душанбе и всему Таджикистану, оплата при получении или онлайн.", en: "Online sports store: football, fitness, swimming and more. Delivery in Dushanbe and across Tajikistan, pay on delivery or online." },
 };
 
 export const DEFAULT_ADVANTAGES = {

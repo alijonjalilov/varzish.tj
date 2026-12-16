@@ -79,6 +79,7 @@ export const favorites = {
     write("fav", cur.includes(id) ? cur.filter((x) => x !== id) : [id, ...cur]);
   },
   clear() { write("fav", []); },
+  set(ids: number[]) { write("fav", ids); },
 };
 
 /** "Buy now": a single line checked out on its own, without touching the cart (per browser tab). */

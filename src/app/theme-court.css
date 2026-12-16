@@ -100,3 +100,15 @@
 [data-theme="court"] [data-ui="nav"] { background: transparent !important; box-shadow: none !important; }
 /* the white brand mark used as hero art → dark olive on the light stage */
 [data-theme="court"] [data-ui="hero"] img[src*="mark-white"]:not([data-ui="watermark"]) { filter: brightness(0) invert(36%) sepia(14%) saturate(700%) hue-rotate(35deg) !important; }
+
+/* category icons in the catalog menu / mobile menu: one calm style instead of many colours */
+[data-theme="court"] [data-ui="cat-chip"] { background: #EFF0E9 !important; color: var(--color-brand) !important; border: 1px solid #E0E3D5; }
+[data-theme="court"] [data-ui="cat-chip"] svg { stroke-width: 1.5; }
+[data-theme="court"] [data-ui="drawer"] [data-ui="cat-chip"] { background: #F3F2EE !important; }
+
+/* product badges: quiet pills like the reference ("НОВИНКА", "-15%") */
+[data-theme="court"] [data-ui="flag"] { box-shadow: none; font-weight: 600; letter-spacing: .02em; }
+[data-theme="court"] [data-ui="flag"].bg-amber-300 { background: #EFF0E9; color: var(--color-brand-700); }
+[data-theme="court"] [data-ui="flag"].bg-ink { background: #141414; }
+[data-theme="court"] [data-ui="flag"].bg-white { background: #fff; border: 1px solid #E6E4DE; }
+[data-theme="court"] [data-ui="flag"].bg-brand { background: #F3E3DC; color: #8A3B22; }

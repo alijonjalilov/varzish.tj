@@ -230,3 +230,11 @@ export async function answerReceived(token: string, received: boolean) {
   });
   return { ok: true as const };
 }
+
+/** Which of these product ids still exist on the site (used to drop deleted products from favorites/cart). */
+export async function existingProductIds(ids: number[]): Promise<number[]> {
+  const clean = z.array(z.number().int().positive()).max(300).safeParse(ids);
+  if (!clean.success || !clean.data.length) return [];
+  const rows = await db.select({ id: s.products.id }).from(s.products).where(and(inArray(s.products.id, clean.data), eq(s.products.status, "PUBLISHED")));
+  return rows.map((r) => r.id);
+}

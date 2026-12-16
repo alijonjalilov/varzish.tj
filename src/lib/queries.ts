@@ -17,12 +17,14 @@ export type StoreSettings = {
   returns: L10n; seller: L10n;
   /** storefront design: "energy" (bright orange, default) or "court" (light olive) */
   theme: "energy" | "court";
+  /** phone numbers are shown on the site only when the owner turns this on */
+  showPhones: boolean;
   socials: Record<string, string>; seoTitle: L10n; seoDescription: L10n;
 };
 export const getSettings = cache(async (): Promise<StoreSettings> => {
   const rows = await db.select().from(s.storeSettings);
   const blank = { tg: "", ru: "", en: "" };
-  const o: Record<string, unknown> = { returns: blank, seller: blank, theme: "energy" };
+  const o: Record<string, unknown> = { returns: blank, seller: blank, theme: "energy", showPhones: false };
   for (const r of rows) o[r.key] = r.value;
   return o as StoreSettings;
 });

@@ -22,7 +22,7 @@ export function Flags({ p, t, className }: { p: Pick<ProductCardDTO, "isBestsell
   if (!items.length) return null;
   return (
     <div className={clsx("flex flex-wrap gap-1", className)}>
-      {items.map((i) => <span key={i.l} className={clsx("rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide shadow-sm", i.c)}>{i.l}</span>)}
+      {items.map((i) => <span key={i.l} data-ui="flag" className={clsx("rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide shadow-sm", i.c)}>{i.l}</span>)}
     </div>
   );
 }

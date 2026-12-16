@@ -65,3 +65,30 @@ export async function translateBatch(texts: string[], target: Target): Promise<s
   idx.forEach((i, k) => (result[i] = out[k] ?? ""));
   return result;
 }
+
+export type Tri = { tg: string; ru: string; en: string };
+/**
+ * Russian-first editing for any 3-language field:
+ * a TJ/EN value is (re)translated from Russian when it is empty, or when the Russian text changed
+ * and that translation was left as it was. Translations typed by hand are kept.
+ * Without a translation provider the Russian text is copied (and the caller can warn).
+ */
+export async function autoTranslate(pairs: { next: Tri; prev?: Partial<Tri> | null }[]): Promise<{ values: Tri[]; translated: boolean }> {
+  const values = pairs.map((p) => ({ ...p.next }));
+  const need: Record<"tg" | "en", number[]> = { tg: [], en: [] };
+  pairs.forEach((p, i) => {
+    for (const t of ["tg", "en"] as const) {
+      const ruChanged = p.prev != null && (p.prev.ru ?? "") !== p.next.ru;
+      const untouched = p.prev != null && (p.prev[t] ?? "") === p.next[t];
+      if (p.next.ru && (!p.next[t] || (ruChanged && untouched))) need[t].push(i);
+    }
+  });
+  let translated = true;
+  for (const t of ["tg", "en"] as const) {
+    if (!need[t].length) continue;
+    const out = await translateBatch(need[t].map((i) => values[i].ru), t).catch(() => null);
+    if (!out) translated = false;
+    need[t].forEach((i, k) => { values[i][t] = out?.[k] || values[i].ru; });
+  }
+  return { values, translated };
+}

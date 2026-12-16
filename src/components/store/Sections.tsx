@@ -123,8 +123,8 @@ export function SocialLinks({ socials, className = "" }: { socials: Record<strin
 
 export function ContactsBlock({ s, locale, t }: { s: StoreSettings; locale: Locale; t: Dict }) {
   const rows = [
-    s.phone && { I: Phone, v: s.phone, href: `tel:${s.phone.replace(/\s/g, "")}` },
-    s.phone2 && { I: Phone, v: s.phone2, href: `tel:${s.phone2.replace(/\s/g, "")}` },
+    s.showPhones && s.phone && { I: Phone, v: s.phone, href: `tel:${s.phone.replace(/\s/g, "")}` },
+    s.showPhones && s.phone2 && { I: Phone, v: s.phone2, href: `tel:${s.phone2.replace(/\s/g, "")}` },
     s.email && { I: Mail, v: s.email, href: `mailto:${s.email}` },
     pick(s.address, locale) && { I: MapPin, v: pick(s.address, locale) },
     pick(s.workingHours, locale) && { I: Clock, v: pick(s.workingHours, locale) },
@@ -136,7 +136,7 @@ export function ContactsBlock({ s, locale, t }: { s: StoreSettings; locale: Loca
         <div>
           <h2 className="font-display text-3xl font-extrabold md:text-5xl">{t.home.contactsTitle}</h2>
           <p className="mt-3 max-w-md opacity-85">{pick(s.about, locale).split(".")[0]}.</p>
-          <SocialLinks socials={s.socials} className="mt-6" />
+          <SocialLinks socials={s.showPhones ? s.socials : { ...s.socials, whatsapp: "" }} className="mt-6" />
         </div>
         <div className="space-y-3">
           {rows.map((r, i) => {
@@ -158,7 +158,7 @@ export function Footer({ s, locale, t, categories }: { s: StoreSettings; locale:
         <div>
           <span data-ui="logo-on-dark"><Logo locale={locale} white size={42} /></span><span data-ui="logo-on-light" className="hidden"><Logo locale={locale} size={42} /></span>
           <p className="mt-4 max-w-xs text-sm text-white/60">{t.footer.about}</p>
-          <SocialLinks socials={s.socials} className="mt-6" />
+          <SocialLinks socials={s.showPhones ? s.socials : { ...s.socials, whatsapp: "" }} className="mt-6" />
         </div>
         <div>
           <h3 className="mb-4 text-xs font-bold uppercase tracking-widest text-white/40">{t.footer.shop}</h3>
@@ -182,8 +182,8 @@ export function Footer({ s, locale, t, categories }: { s: StoreSettings; locale:
         <div>
           <h3 className="mb-4 text-xs font-bold uppercase tracking-widest text-white/40">{t.footer.contacts}</h3>
           <ul className="space-y-2 text-sm text-white/80">
-            {s.phone && <li><a href={`tel:${s.phone.replace(/\s/g, "")}`} className="hover:text-brand">{s.phone}</a></li>}
-            {s.phone2 && <li><a href={`tel:${s.phone2.replace(/\s/g, "")}`} className="hover:text-brand">{s.phone2}</a></li>}
+            {s.showPhones && s.phone && <li><a href={`tel:${s.phone.replace(/\s/g, "")}`} className="hover:text-brand">{s.phone}</a></li>}
+            {s.showPhones && s.phone2 && <li><a href={`tel:${s.phone2.replace(/\s/g, "")}`} className="hover:text-brand">{s.phone2}</a></li>}
             {s.email && <li><a href={`mailto:${s.email}`} className="hover:text-brand">{s.email}</a></li>}
             {pick(s.address, locale) && <li>{pick(s.address, locale)}</li>}
             {pick(s.workingHours, locale) && <li className="text-white/50">{pick(s.workingHours, locale)}</li>}
