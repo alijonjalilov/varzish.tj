@@ -370,13 +370,13 @@ export async function deleteStaff(userId: number): Promise<R> {
 /* ============================== Couriers ============================== */
 const CourierIn = z.object({
   id: z.number().int().positive().optional(), name: z.string().trim().min(2).max(80), phone: z.string().trim().max(32).optional().default(""),
-  telegram: z.string().trim().max(64).optional().default(""), note: z.string().trim().max(500).optional().default(""), isActive: z.boolean().default(true),
+  telegram: z.string().trim().max(64).optional().default(""), note: z.string().trim().max(500).optional().default(""), isActive: z.boolean().default(true), canUpdateStatus: z.boolean().optional(),
 });
 export async function saveCourier(input: z.input<typeof CourierIn>): Promise<R> {
   try {
     const u = await requireAction("orders.manage");
     const c = CourierIn.parse(input);
-    const vals = { name: c.name, phone: c.phone || null, telegram: c.telegram.replace(/^@/, "") || null, note: c.note || null, isActive: c.isActive };
+    const vals = { name: c.name, phone: c.phone || null, telegram: c.telegram.replace(/^@/, "") || null, note: c.note || null, isActive: c.isActive, ...(c.canUpdateStatus === undefined ? {} : { canUpdateStatus: c.canUpdateStatus }) };
     if (c.id) {
       await db.update(s.couriers).set(vals).where(eq(s.couriers.id, c.id));
       await db.update(s.users).set({ isActive: c.isActive, name: c.name }).where(eq(s.users.courierId, c.id));
@@ -462,5 +462,17 @@ export async function eraseCustomerData(customerId: number): Promise<R> {
     if (!r.ok) return { ok: false, error: r.error };
     await audit(u.id, "customer.erase", "customer", customerId, { orders: r.orders });
     revalidatePath("/admin/customers"); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/** Owner deletes selected orders for good (with their items and history). */
+export async function deleteOrders(ids: number[]): Promise<R & { deleted?: number }> {
+  try {
+    const u = await requireAction("owner");
+    const list = z.array(z.number().int().positive()).min(1).max(500).parse(ids);
+    const gone = await db.delete(s.orders).where(inArray(s.orders.id, list)).returning({ id: s.orders.id, number: s.orders.number });
+    await audit(u.id, "order.bulk_delete", "order", undefined, { count: gone.length, numbers: gone.map((g) => g.number) });
+    revalidatePath("/admin/orders"); revalidatePath("/admin");
+    return { ok: true, deleted: gone.length };
   } catch (e) { return fail(e); }
 }

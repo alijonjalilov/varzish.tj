@@ -241,6 +241,7 @@ ok("customer page shows live indicator", (await cust.content()).includes("Ста
 // courier login → courier panel with notifications
 await a.goto(BASE + "/admin/couriers", { waitUntil: "networkidle" });
 const cc = a.locator('section:has-text("Курьер Тест")');
+await cc.locator('button:has-text("Подробнее")').click();
 await cc.locator('button:has-text("Создать вход")').click();
 await cc.locator('input[placeholder="Логин"]').fill("kuryer1"); await cc.locator('input[placeholder^="Пароль"]').fill("12345");
 await cc.locator('button:has-text("Сохранить")').click(); await a.waitForTimeout(1500);
@@ -273,6 +274,7 @@ ok("admin sees customer's answer", (await a.content()).includes("получил 
 await a.goto(BASE + "/admin/couriers", { waitUntil: "networkidle" });
 ok("delivery fee credited to courier", (await a.locator('section:has-text("Курьер Тест")').innerText()).includes("80"));
 const ccard = a.locator('section:has-text("Курьер Тест")');
+await ccard.locator('button:has-text("Подробнее")').click();
 await ccard.locator('input[inputmode="decimal"]').fill("50"); await ccard.locator("select").selectOption("CARD");
 await ccard.locator('button:has-text("Выплачено")').click(); await a.waitForTimeout(1500);
 await ccard.locator('button:has-text("История")').click();
@@ -289,6 +291,20 @@ await a.goto(BASE + "/admin/reviews", { waitUntil: "networkidle" });
 await a.locator('article:has-text("Тестер") button:has-text("Опубликовать")').first().click(); await a.waitForTimeout(1200);
 await a.goto(BASE + "/admin/reviews?status=PUBLISHED", { waitUntil: "networkidle" });
 ok("review published via moderation", (await a.locator('article:has-text("Тестер")').count()) >= 1);
+// bulk delete orders
+await a.goto(BASE + "/admin/orders", { waitUntil: "networkidle" });
+await a.locator('tbody tr:has-text("Тест Покупатель") input[data-bulk]').first().check();
+ok("bulk bar shows selection", (await a.locator("text=Выбрано: 1").count()) === 1);
+a.once("dialog", (d) => d.accept());
+await a.click('button:has-text("Удалить выбранные")'); await a.waitForTimeout(2000);
+await a.reload({ waitUntil: "networkidle" });
+ok("selected order deleted", (await a.locator('tbody tr:has-text("Тест Покупатель")').count()) === 0);
+await a.goto(BASE + "/admin/couriers", { waitUntil: "networkidle" });
+await a.locator('section:has-text("Курьер Тест") button:has-text("Подробнее")').click();
+ok("couriers page has workers/couriers tabs and courier rights", (await a.locator('a:has-text("Работники")').count()) >= 1 && (await a.locator("text=Права доставщика").count()) >= 1);
+await a.locator('section:has-text("Курьер Тест") input[type="checkbox"]').first().uncheck(); await a.waitForTimeout(1500); await a.reload({ waitUntil: "networkidle" });
+ok("courier switched off by checkbox", (await a.locator('section:has-text("Курьер Тест") >> text=выключен').count()) >= 1);
+await a.goto(BASE + "/admin/login", { waitUntil: "networkidle" }).catch(() => {});
 
 // homepage: switch hero product on banner #2
 await a.goto(BASE + "/admin/banners", { waitUntil: "networkidle" });

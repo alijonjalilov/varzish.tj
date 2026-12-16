@@ -64,6 +64,13 @@
       "when": 1797266698396,
       "tag": "0008_order_phone2",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797409254063,
+      "tag": "0009_courier_rights",
+      "breakpoints": true
     }
   ]
 }

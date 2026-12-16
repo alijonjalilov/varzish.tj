@@ -54,8 +54,8 @@ export function TeamTabs({ active, showWorkers }: { active: "couriers" | "worker
   const tab = (href: string, label: string, on: boolean) => <Link href={href} className={clsx("rounded-xl px-4 py-2 text-sm font-semibold transition", on ? "bg-zinc-900 text-white" : "bg-white text-zinc-600 ring-1 ring-zinc-200 hover:ring-zinc-400")}>{label}</Link>;
   return (
     <div className="mb-5 flex gap-2">
+      {showWorkers && tab("/admin/users", "Работники", active === "workers")}
       {tab("/admin/couriers", "Доставщики", active === "couriers")}
-      {showWorkers && tab("/admin/users", "Работники (товары, заказы…)", active === "workers")}
     </div>
   );
 }

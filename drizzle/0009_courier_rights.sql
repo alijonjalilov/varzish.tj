@@ -1,0 +1,1 @@
+ALTER TABLE "couriers" ADD COLUMN "can_update_status" boolean DEFAULT true NOT NULL;

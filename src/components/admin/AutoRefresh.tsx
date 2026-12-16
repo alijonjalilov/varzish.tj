@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 export function AutoRefresh({ seconds = 15 }: { seconds?: number }) {
   const router = useRouter();
   useEffect(() => {
-    const id = setInterval(() => { if (document.visibilityState === "visible") router.refresh(); }, seconds * 1000);
+    const id = setInterval(() => { if (document.visibilityState === "visible" && !document.querySelector("input[data-bulk]:checked")) router.refresh(); }, seconds * 1000);
     return () => clearInterval(id);
   }, [router, seconds]);
   return <span className="text-xs text-zinc-400">обновляется автоматически</span>;

@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function Couriers() {
   const u = await requirePage("orders.manage");
   const rows = await db.select({
-    id: s.couriers.id, name: s.couriers.name, phone: s.couriers.phone, telegram: s.couriers.telegram, note: s.couriers.note, isActive: s.couriers.isActive,
+    id: s.couriers.id, name: s.couriers.name, phone: s.couriers.phone, telegram: s.couriers.telegram, note: s.couriers.note, isActive: s.couriers.isActive, canUpdateStatus: s.couriers.canUpdateStatus,
     active: sql<number>`(select count(*)::int from ${s.orders} o where o.courier_id = "couriers"."id" and o.status not in ('DELIVERED','CANCELLED'))`,
     delivered: sql<number>`(select count(*)::int from ${s.orders} o where o.courier_id = "couriers"."id" and o.status = 'DELIVERED')`,
     earned: sql<number>`(select coalesce(sum(o.delivery_fee),0)::int from ${s.orders} o where o.courier_id = "couriers"."id" and o.status = 'DELIVERED')`,

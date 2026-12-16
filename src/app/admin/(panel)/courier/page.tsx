@@ -18,6 +18,7 @@ export default async function CourierHome() {
     courierLedger(me.courierId),
   ]);
   const now = Date.now();
+  const courier = await db.query.couriers.findFirst({ where: eq(s.couriers.id, me.courierId) });
   return (
     <>
       <PageHead title="Мои доставки" subtitle={`${me.name} · активных заказов: ${active.length}`} actions={<CourierFeed initial={feed} />} />
@@ -57,7 +58,7 @@ export default async function CourierHome() {
                 </span>
                 {fee != null && fee > 0 && <span className="text-zinc-500">Ваша оплата: <b className="text-zinc-900">{somoni(fee)}</b></span>}
               </div>
-              <CourierOrderButtons id={o.id} status={o.status} />
+              {courier?.canUpdateStatus ? <CourierOrderButtons id={o.id} status={o.status} /> : <p className="mt-4 text-center text-sm text-zinc-500">Статус заказа меняет владелец</p>}
             </article>
           );
         })}

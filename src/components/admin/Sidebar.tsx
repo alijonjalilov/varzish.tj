@@ -33,7 +33,7 @@ export default function Sidebar({ items, user }: { items: NavItem[]; user: { nam
   }, [open, ready]);
   const closeOnMobile = () => { if (window.innerWidth < 1024) setOpen(false); };
   const full = pathname + (sp.get("flag") ? `?flag=${sp.get("flag")}` : "");
-  const isActive = (href: string) => href === "/admin" ? pathname === "/admin" : href.includes("?") ? full === href : pathname.startsWith(href) && !sp.get("flag") && !(href === "/admin/products" && pathname === "/admin/products/new");
+  const isActive = (href: string) => href === "/admin/users" ? pathname.startsWith("/admin/users") || pathname.startsWith("/admin/couriers") : href === "/admin" ? pathname === "/admin" : href.includes("?") ? full === href : pathname.startsWith(href) && !sp.get("flag") && !(href === "/admin/products" && pathname === "/admin/products/new");
   const groups = [...new Set(items.map((i) => i.group))];
   const current = items.find((i) => isActive(i.href));
   return (

@@ -229,6 +229,8 @@ export const couriers = pgTable("couriers", {
   telegram: varchar("telegram", { length: 64 }),
   telegramChatId: varchar("telegram_chat_id", { length: 32 }),
   note: text("note"),
+  /** courier may mark his orders "picked up" / "delivered" himself */
+  canUpdateStatus: boolean("can_update_status").notNull().default(true),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

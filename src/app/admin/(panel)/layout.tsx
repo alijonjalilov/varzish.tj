@@ -36,7 +36,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     { href: "/admin/banners", label: "Рекламные баннеры", icon: "ImageIcon", group: "Сайт", perm: "homepage.manage" },
     { href: "/admin/delivery", label: "Доставка и оплата", icon: "Truck", group: "Сайт", perm: "delivery.manage" },
     { href: "/admin/settings", label: "Настройки магазина", icon: "Settings", group: "Сайт", perm: "owner" },
-    { href: "/admin/couriers", label: "Доставщики", icon: "Truck", group: "Сотрудники", perm: "orders.manage" },
+    // owner: one entry with two tabs (workers / couriers); staff with orders access: couriers only
+    ...(u.isOwner ? [] : [{ href: "/admin/couriers", label: "Доставщики", icon: "Truck" as const, group: "Сотрудники", perm: "orders.manage" as const }]),
     { href: "/admin/users", label: "Работники и права", icon: "ShieldCheck", group: "Сотрудники", perm: "owner" },
     { href: "/admin/audit", label: "Журнал действий", icon: "ScrollText", group: "Сотрудники", perm: "owner" },
   ];
