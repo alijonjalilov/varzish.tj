@@ -1,4 +1,5 @@
 import { visualSearchEnabled } from "@/lib/vision";
+import { MobileTabBar } from "@/components/store/MobileTabBar";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -47,6 +48,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         </Suspense>
         <main className="min-h-[60vh]">{children}</main>
         <Footer s={settings} locale={locale} t={t} categories={categories} />
+        {settings.theme === "court" && <MobileTabBar locale={locale} t={t.nav} />}
       </body>
     </html>
   );

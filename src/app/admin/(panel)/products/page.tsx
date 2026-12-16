@@ -11,7 +11,7 @@ export const metadata = { title: "Товары" };
 const FLAGS: Record<string, { title: string; where: SQL; hint?: string }> = {
   bestseller: { title: "Хиты продаж", where: eq(s.products.isBestseller, true) },
   new: { title: "Новинки", where: eq(s.products.isNew, true) },
-  popular: { title: "Популярные товары", where: eq(s.products.isPopular, true) },
+  popular: { title: "Хиты продаж", where: eq(s.products.isBestseller, true) },
   discount: { title: "Скидки", where: sql`(${s.products.isDiscount} or ${s.products.oldPrice} > ${s.products.price})` },
   home: { title: "На главной", where: eq(s.products.showOnHome, true) },
   variants: { title: "Варианты товаров", where: sql`exists (select 1 from ${s.productVariants} v where v.product_id = ${s.products.id})`, hint: "Товары с цветами и размерами. Откройте товар, чтобы изменить варианты и их наличие." },
@@ -78,7 +78,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
                 <td className="max-w-[180px] truncate text-xs text-zinc-500">{cats}</td>
                 <td><ProductRowActions mode="price" id={p.id} price={p.price} oldPrice={p.oldPrice} disabled={!canEdit} /></td>
                 <td><ProductRowActions mode="status" id={p.id} status={p.status} disabled={!canEdit} /><span className="sr-only">{PRODUCT_STATUS[p.status].label}</span></td>
-                {(["isBestseller", "isNew", "isPopular", "isDiscount", "showOnHome", "inStock"] as const).map((k) => <td key={k} className="text-center"><ProductRowActions mode="flag" id={p.id} flag={k} value={p[k]} disabled={!canEdit} /></td>)}
+                {(["isBestseller", "isNew", "isDiscount", "showOnHome"] as const).map((k) => <td key={k} className="text-center"><ProductRowActions mode="flag" id={p.id} flag={k} value={p[k]} disabled={!canEdit} /></td>)}
                 <td className="pr-4 text-right"><Link href={`/admin/products/${p.id}`} className="text-sm font-semibold text-brand">Открыть</Link></td>
               </tr>
             ))}

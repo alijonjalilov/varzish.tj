@@ -6,7 +6,7 @@ const ru = {
   nav: {
     home: "Главная", catalog: "Каталог", allProducts: "Все товары", bestsellers: "Хиты продаж",
     newArrivals: "Новинки", sale: "Скидки", delivery: "Доставка", contacts: "Контакты", about: "О магазине",
-    favorites: "Избранное", signIn: "Вход", staffSignIn: "Вход для сотрудников", cart: "Корзина", menu: "Меню", close: "Закрыть", language: "Язык",
+    favorites: "Избранное", searchTab: "Поиск", searchPlaceholder: "Поиск товаров и категорий", signIn: "Вход", staffSignIn: "Вход для сотрудников", cart: "Корзина", menu: "Меню", close: "Закрыть", language: "Язык",
     categories: "Категории",
   },
   search: {

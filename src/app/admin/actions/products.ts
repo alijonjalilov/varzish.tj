@@ -115,7 +115,7 @@ export async function saveProduct(payload: ProductPayload): Promise<SaveResult> 
   const id = await db.transaction(async (tx) => {
     const base = {
       slug, sku: p.sku || null, brandId: p.brandId, productType: p.productType, price: p.price, oldPrice: p.oldPrice, costPrice: p.costPrice ?? null, status: p.status,
-      inStock: p.inStock, isBestseller: p.isBestseller, isNew: p.isNew, isPopular: p.isPopular, isDiscount: p.isDiscount || (p.oldPrice != null),
+      inStock: true, isBestseller: p.isBestseller || p.isPopular, isNew: p.isNew, isPopular: false, isDiscount: p.isDiscount || (p.oldPrice != null),
       showOnHome: p.showOnHome, isOversized: p.isOversized, bgPreset: p.bgPreset ?? null, bgAuto, updatedAt: new Date(),
     };
     let productId = p.id;
@@ -155,7 +155,7 @@ export async function saveProduct(payload: ProductPayload): Promise<SaveResult> 
     const sizes = p.sizes.length ? p.sizes : ["-"];
     if (p.colors.length || p.sizes.length) {
       for (const ck of colorKeys) for (const sz of sizes) {
-        wanted.push({ colorId: ck === "-" ? null : colorIdByKey.get(ck)!, size: sz === "-" ? null : sz, inStock: p.availability[`${ck}|${sz}`] ?? true });
+        wanted.push({ colorId: ck === "-" ? null : colorIdByKey.get(ck)!, size: sz === "-" ? null : sz, inStock: true }); // owner: everything on the site is in stock
       }
     }
     const usedVarIds: number[] = [];

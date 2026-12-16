@@ -78,6 +78,13 @@
       "when": 1797412241433,
       "tag": "0010_courier_history_clear",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797412690239,
+      "tag": "0011_all_in_stock",
+      "breakpoints": true
     }
   ]
 }

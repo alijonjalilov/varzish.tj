@@ -46,6 +46,7 @@ export default function Header({ locale, t, categories, visual }: Props) {
     return () => window.removeEventListener("scroll", on);
   }, []);
   useEffect(() => { setMega(false); setDrawer(false); setSearchOpen(false); }, [pathname]);
+  useEffect(() => { const open = () => setSearchOpen(true); window.addEventListener("vz:open-search", open); return () => window.removeEventListener("vz:open-search", open); }, []);
   useEffect(() => {
     document.body.style.overflow = drawer || searchOpen ? "hidden" : "";
   }, [drawer, searchOpen]);
@@ -81,22 +82,29 @@ export default function Header({ locale, t, categories, visual }: Props) {
           </nav>
 
           <div className="ml-auto flex items-center gap-1 lg:ml-0">
-            <button onClick={() => setSearchOpen(true)} data-tip={t.search.button} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.search.button}>
+            <button onClick={() => setSearchOpen(true)} data-ui="hdr-search" data-tip={t.search.button} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.search.button}>
               <Search className="size-5" />
             </button>
             <LangSwitch locale={locale} label={t.nav.language} className="hidden sm:block" />
             <a href="/admin" data-tip={t.nav.staffSignIn} aria-label={t.nav.staffSignIn} className="hidden size-10 place-items-center rounded-full hover:bg-black/5 sm:grid">
               <UserRound className="size-5" />
             </a>
-            <Link href={`/${locale}/favorites`} data-tip={t.nav.favorites} className="relative grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.nav.favorites}>
+            <Link href={`/${locale}/favorites`} data-ui="hdr-fav" data-tip={t.nav.favorites} className="relative grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.nav.favorites}>
               <Heart className="size-5" />
               {favs.length > 0 && <Badge n={favs.length} />}
             </Link>
-            <Link href={`/${locale}/cart`} data-ui="cart-btn" data-tip={t.nav.cart} className="relative grid size-10 place-items-center rounded-full bg-ink text-white hover:bg-graphite-2" aria-label={t.nav.cart}>
+            <Link href={`/${locale}/cart`} data-ui="cart-btn" data-tip={t.nav.cart} data-m="hdr-cart" className="relative grid size-10 place-items-center rounded-full bg-ink text-white hover:bg-graphite-2" aria-label={t.nav.cart}>
               <ShoppingBag className="size-[18px]" />
               {cartCount > 0 && <Badge n={cartCount} />}
             </Link>
           </div>
+        </div>
+
+        {/* phone search bar (design «Корт») */}
+        <div data-ui="m-search" className="hidden px-4 pb-3">
+          <button type="button" onClick={() => setSearchOpen(true)} className="flex h-11 w-full items-center gap-2.5 rounded-2xl border border-line bg-white px-4 text-left text-sm text-muted">
+            <Search className="size-4 shrink-0" /><span className="flex-1 truncate">{t.nav.searchPlaceholder}</span>
+          </button>
         </div>
 
         {/* mega menu */}

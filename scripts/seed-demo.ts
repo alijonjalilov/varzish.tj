@@ -96,7 +96,7 @@ const PRODUCTS: Demo[] = [
     desc: D("Бутсҳои бароҳат барои футболбозони ҷавон.", "Удобные бутсы для юных футболистов.", "Comfortable boots for young players."),
     colors: [{ ...C.blue, art: ["#1C64F2", "#FAB005"] }, C.orange], sizes: ["28", "29", "30", "31", "32", "33", "34", "35"], outSizes: ["28", "35"],
     attrs: Object.fromEntries([A("surface", "Майдони сунъӣ (TF)", "Искусственный газон (TF)", "Turf (TF)"), A("age", "Кӯдакона", "Детские", "Kids")]), flags: { isNew: true } },
-  { slug: "demo-volleyball-beach", type: "ball", art: "ball", cats: ["volleyball"], price: 21900, inStock: false,
+  { slug: "demo-volleyball-beach", type: "ball", art: "ball", cats: ["volleyball"], price: 21900, inStock: true,
     name: ["Тӯби волейболи соҳилӣ", "Мяч для пляжного волейбола", "Beach volleyball"],
     desc: D("Тӯби нарм барои волейболи соҳилӣ.", "Мягкий мяч для пляжного волейбола.", "Soft ball for beach volleyball."),
     colors: [C.yellow], attrs: Object.fromEntries([A("ballSize", "5", "5", "5")]) },

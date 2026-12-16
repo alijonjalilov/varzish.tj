@@ -55,7 +55,7 @@ const img2 = await p.locator("section .anim-swap").first().getAttribute("src");
 ok("color switch changes main photo", img1 !== img2, `${(img1 || "").slice(-30)} → ${(img2 || "").slice(-30)}`);
 const bg = await p.locator(".stage").first().evaluate((e) => getComputedStyle(e).getPropertyValue("--g-from"));
 ok("color switch changes background", /c9c7c4|201, 199, 196/i.test(bg), bg);
-ok("unavailable size disabled", await p.locator('button[title="Нет этого размера"]').count() >= 1);
+ok("all sizes selectable (everything in stock)", await p.locator('button[title="Нет этого размера"]').count() === 0);
 await p.locator('.fixed.bottom-0 button[aria-label="В корзину"]').click(); await p.waitForTimeout(300);
 ok("add-to-cart requires size", (await p.content()).includes("Сначала выберите размер"));
 await p.locator('section button:has-text("42")').first().click();
@@ -65,9 +65,10 @@ ok("added to cart", (await p.locator('.fixed.bottom-0 button[aria-label="В ко
 await p.goto(BASE + "/ru/p/demo-dumbbells-2x10", { waitUntil: "networkidle" });
 ok("no color switcher for single-color product", (await p.locator("text=Цвет:").count()) === 0);
 await p.locator('.fixed.bottom-0 button[aria-label="В корзину"]').click(); await p.waitForTimeout(300);
-// out of stock product
-await p.goto(BASE + "/ru/p/demo-volleyball-beach", { waitUntil: "networkidle" });
-ok("out-of-stock product cannot be added", (await p.locator('.fixed.bottom-0 button[aria-label="В корзину"]').isDisabled()) && (await p.locator('.fixed.bottom-0 >> text=Нет в наличии').count()) === 1 && (await p.locator('button:has-text("Купить сейчас")').count()) === 0);
+// everything on the site is in stock: no stock filter, no "В наличии" label, no "Популярное"
+await p.goto(BASE + "/ru/catalog", { waitUntil: "networkidle" });
+const cat = await p.locator("body").innerText();
+ok("no stock filter / no «Популярное» in catalog", !cat.includes("Только в наличии") && !cat.includes("Популярное"));
 // favorites
 await p.locator('button[aria-label="В избранное"]:visible').first().click();
 await p.reload({ waitUntil: "networkidle" });

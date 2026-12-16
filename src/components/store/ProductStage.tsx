@@ -141,9 +141,8 @@ export default function ProductStage({ p, locale, t, tCart, fromCategory }: Prop
             {p.description && <p className="line-clamp-5 max-w-md text-[15px] leading-relaxed opacity-85 lg:mt-5">{p.description}</p>}
             <div className="mt-6 hidden lg:block">{buy}</div>
             <div className="mt-auto hidden items-center gap-2 pt-8 text-sm lg:flex">
-              <span className={clsx("size-2.5 rounded-full", available ? "bg-emerald-400" : "bg-zinc-400")} />
-              {available ? t.inStock : t.outOfStock}
-              {p.sku && <span className="ml-3 opacity-60">{t.sku}: {p.sku}</span>}
+              {!available && <><span className="size-2.5 rounded-full bg-zinc-400" />{t.outOfStock}</>}
+              {p.sku && <span className={clsx("opacity-60", !available && "ml-3")}>{t.sku}: {p.sku}</span>}
             </div>
           </div>
 

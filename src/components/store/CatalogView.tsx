@@ -21,7 +21,7 @@ export function parseParams(sp: SP, category?: string): CatalogParams {
     min: num(one(sp.min)), max: num(one(sp.max)),
     sizes: arr(sp.size).map((s) => s.slice(0, 32)).slice(0, 30), colors: arr(sp.color).map((s) => s.slice(0, 40)).slice(0, 20),
     inStock: one(sp.stock) === "1",
-    flag: flag && ["bestseller", "new", "popular", "sale"].includes(flag) ? (flag as CatalogParams["flag"]) : undefined,
+    flag: flag === "popular" ? "bestseller" : flag && ["bestseller", "new", "sale"].includes(flag) ? (flag as CatalogParams["flag"]) : undefined,
     sort: one(sp.sort), page: Math.min(500, Math.max(1, Number(one(sp.page)) || 1)), attrs,
   };
 }
@@ -42,7 +42,7 @@ export default async function CatalogView({ locale, sp, category, title, subtitl
       <nav className="mb-4 text-sm text-muted"><Link href={`/${locale}`} className="hover:text-ink">{t.nav.home}</Link> / <Link href={`/${locale}/catalog`} className="hover:text-ink">{t.catalog.title}</Link>{category && <> / <span className="text-ink">{title}</span></>}</nav>
       <h1 className="font-display text-3xl font-extrabold md:text-5xl">{one(sp.vs) ? <>{t.search.byPhoto} <span className="text-brand">«{one(sp.vs)!.slice(0, 60)}»</span></> : params.q ? <>{t.search.resultsFor} <span className="text-brand">«{params.q}»</span></> : title}</h1>
       {subtitle && <p className="mt-2 max-w-2xl text-muted">{subtitle}</p>}
-      <div className="mt-6 flex gap-8">
+      <div className="mt-5 lg:mt-6 lg:flex lg:gap-8">
         <Suspense>
           <div className="contents">
             <Filters t={t.catalog} facets={res.facets} categories={cats.map(({ slug, name }) => ({ slug, name }))} currentCategory={category} locale={locale}

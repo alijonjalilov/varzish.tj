@@ -172,7 +172,7 @@ export async function searchCatalog(p: CatalogParams, locale: Locale) {
   if (p.inStock) where.push(eq(s.products.inStock, true));
   if (p.flag === "bestseller") where.push(eq(s.products.isBestseller, true));
   if (p.flag === "new") where.push(eq(s.products.isNew, true));
-  if (p.flag === "popular") where.push(eq(s.products.isPopular, true));
+  if (p.flag === "popular") where.push(eq(s.products.isBestseller, true));
   if (p.flag === "sale") where.push(sql`(${s.products.isDiscount} = true or ${s.products.oldPrice} > ${s.products.price})`);
   if (p.sizes?.length) where.push(sql`exists (select 1 from ${s.productVariants} v where v.product_id = ${s.products.id} and v.in_stock and v.size in ${p.sizes})`);
   if (p.colors?.length) where.push(sql`exists (select 1 from ${s.productColors} c where c.product_id = ${s.products.id} and lower(c.name_en) in ${p.colors.map((c) => c.toLowerCase())})`);

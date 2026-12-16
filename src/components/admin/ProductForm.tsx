@@ -183,25 +183,6 @@ export default function ProductForm({ initial, categories, brands, canDelete, ca
 
           <p className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wide text-zinc-500">Размеры</p>
           <SizeEditor sizes={f.sizes} onChange={(v) => set("sizes", v)} />
-          {(f.colors.length > 1 || f.sizes.length > 0) && (
-            <div className="mt-4 overflow-x-auto">
-              <p className="mb-2 text-xs text-zinc-500">Наличие: нажмите на ячейку, чтобы отметить «нет в наличии».</p>
-              <table className="text-sm">
-                <thead><tr><th />{(f.sizes.length ? f.sizes : ["—"]).map((s) => <th key={s} className="px-1 pb-2 font-semibold">{s}</th>)}</tr></thead>
-                <tbody>
-                  {(f.colors.length ? f.colors : [{ key: "-", nameRu: "Все", hex: "#ddd" } as Color]).map((c) => (
-                    <tr key={c.key}>
-                      <td className="whitespace-nowrap pr-3"><span className="mr-2 inline-block size-3 rounded-full align-middle ring-1 ring-black/10" style={{ background: c.hex }} />{c.nameRu || "—"}</td>
-                      {(f.sizes.length ? f.sizes : ["-"]).map((s) => {
-                        const k = `${c.key}|${s}`; const on = f.availability[k] ?? true;
-                        return <td key={s} className="p-0.5"><button type="button" onClick={() => set("availability", { ...f.availability, [k]: !on })} className={clsx("grid h-9 min-w-12 place-items-center rounded-lg px-2 text-xs font-bold", on ? "bg-emerald-50 text-emerald-700" : "bg-zinc-100 text-zinc-400 line-through")}>{on ? "✓" : "нет"}</button></td>;
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
         </Step>
 
         <Step n={6} title="Характеристики" hint="Только то, что точно знаете. Пустые строки на сайте не показываются.">
@@ -229,7 +210,7 @@ export default function ProductForm({ initial, categories, brands, canDelete, ca
 
         <Step n={8} title="Метки">
           <div className="flex flex-wrap gap-2">
-            {([["isBestseller", "Хит продаж"], ["isNew", "Новинка"], ["isPopular", "Популярное"], ["isDiscount", "Скидка"], ["showOnHome", "На главной"], ["isOversized", "Крупногабаритный"]] as const).map(([k, l]) => (
+            {([["isBestseller", "Хит продаж"], ["isNew", "Новинка"], ["isDiscount", "Скидка"], ["showOnHome", "На главной"], ["isOversized", "Крупногабаритный"]] as const).map(([k, l]) => (
               <button type="button" key={k} onClick={() => set(k, !f[k])} className={clsx("rounded-full border px-3 py-1.5 text-sm font-semibold", f[k] ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-200 bg-white")}>{f[k] && "✓ "}{l}</button>
             ))}
           </div>
@@ -265,7 +246,6 @@ export default function ProductForm({ initial, categories, brands, canDelete, ca
           <select value={f.status} onChange={(e) => set("status", e.target.value as ProductFormState["status"])} className={inputCls.replace("w-full ", "") + " w-auto"} title="Статус">
             <option value="DRAFT">Черновик</option><option value="PUBLISHED">Опубликован</option><option value="HIDDEN">Скрыт</option><option value="ARCHIVED">Архив</option>
           </select>
-          <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={f.inStock} onChange={(e) => set("inStock", e.target.checked)} className="size-4 accent-[#FF3203]" />В наличии</label>
           {msg && <span className={clsx("flex max-w-md items-center gap-1 text-sm font-medium", msg.ok ? "text-emerald-700" : "text-red-600")}>{msg.ok ? <Check className="size-4 shrink-0" /> : <X className="size-4 shrink-0" />}{msg.text}</span>}
           <span className="ml-auto flex gap-2">
             {f.id && f.status === "PUBLISHED" && <a href={`/ru/p/${f.slug}`} target="_blank" className="hidden items-center gap-1 px-2 text-sm font-semibold text-brand sm:flex"><ExternalLink className="size-4" />На сайте</a>}

@@ -16,7 +16,6 @@ export function Flags({ p, t, className }: { p: Pick<ProductCardDTO, "isBestsell
   const items = [
     p.isBestseller && { l: t.bestseller, c: "bg-ink text-white" },
     p.isNew && { l: t.new, c: "bg-white text-ink" },
-    p.isPopular && { l: t.popular, c: "bg-amber-300 text-ink" },
     (p.isDiscount || pct > 0) && { l: pct > 0 ? `−${pct}%` : t.discount, c: "bg-brand text-white" },
   ].filter(Boolean) as { l: string; c: string }[];
   if (!items.length) return null;
@@ -57,7 +56,7 @@ export default function ProductCard({ p, locale, t, view = "grid", priority, fro
           {p.description && <p className="mt-2 line-clamp-2 hidden text-sm text-muted sm:block">{p.description}</p>}
           <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-3">
             <Price p={p} locale={locale} />
-            <Stock inStock={p.inStock} t={t} />
+            {!p.inStock && <Stock inStock={false} t={t} />}
           </div>
         </div>
       </Link>

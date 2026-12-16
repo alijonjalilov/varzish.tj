@@ -37,10 +37,10 @@ export default function HeroSlider({ banners, locale, cta, socials, tagline }: {
         style={{ ["--g-from" as string]: b.bgFrom, ["--g-to" as string]: b.bgTo }}>
         {/* oversized brand mark watermark */}
         <Image data-ui="watermark" src="/brand/mark-white.png" alt="" width={400} height={485} className="pointer-events-none absolute -right-16 -top-10 w-[420px] opacity-[0.07]" />
-        <div className="relative grid min-h-[560px] gap-6 px-6 pb-8 pt-8 md:min-h-[600px] md:px-12 md:pt-12 lg:grid-cols-[1.05fr_1fr_0.55fr]">
+        <div data-ui="hero-body" className="relative grid min-h-[560px] gap-6 px-6 pb-8 pt-8 md:min-h-[600px] md:px-12 md:pt-12 lg:grid-cols-[1.05fr_1fr_0.55fr]">
           <div className="z-10 flex flex-col">
             {n > 1 && (
-              <div className="mb-6 flex gap-2">
+              <div data-ui="hero-arrows" className="mb-6 flex gap-2">
                 <button onClick={() => go(-1)} className="grid size-9 place-items-center rounded-full bg-black/25 backdrop-blur hover:bg-black/40" aria-label="prev"><ChevronLeft className="size-4" /></button>
                 <button onClick={() => go(1)} className="grid size-9 place-items-center rounded-full bg-black/25 backdrop-blur hover:bg-black/40" aria-label="next"><ChevronRight className="size-4" /></button>
               </div>
@@ -53,7 +53,7 @@ export default function HeroSlider({ banners, locale, cta, socials, tagline }: {
             <div className="mt-auto hidden pt-10 lg:block">{socials}</div>
           </div>
 
-          <div className="relative flex items-center justify-center">
+          <div data-ui="hero-art" className="relative flex items-center justify-center">
             {img ? (
               <div className="anim-float relative aspect-square w-full max-w-[480px]">
                 <Image key={`i${b.id}`} src={img} alt={b.product?.name ?? b.title} fill priority sizes="(max-width:1024px) 90vw, 40vw" className="anim-swap object-contain drop-shadow-[0_40px_40px_rgb(0_0_0/0.35)]" />
@@ -64,7 +64,7 @@ export default function HeroSlider({ banners, locale, cta, socials, tagline }: {
             {tagline && <p className="absolute bottom-0 hidden text-center font-display text-lg font-semibold leading-tight opacity-90 lg:block">{tagline}</p>}
           </div>
 
-          <div className="z-10 flex flex-row items-end justify-between gap-4 lg:flex-col lg:items-end">
+          <div data-ui="hero-side" className="z-10 flex flex-row items-end justify-between gap-4 lg:flex-col lg:items-end">
             {b.product && (
               <Link href={`/${locale}/p/${b.product.slug}`} className="text-left lg:pt-14 lg:text-right">
                 <p className="text-xs font-semibold uppercase tracking-widest opacity-70">{b.product.name}</p>

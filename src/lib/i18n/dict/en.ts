@@ -8,7 +8,7 @@ const en: Dict = {
   nav: {
     home: "Home", catalog: "Catalog", allProducts: "All products", bestsellers: "Bestsellers",
     newArrivals: "New arrivals", sale: "Sale", delivery: "Delivery", contacts: "Contacts", about: "About us",
-    favorites: "Favorites", signIn: "Sign in", staffSignIn: "Staff sign-in", cart: "Cart", menu: "Menu", close: "Close", language: "Language",
+    favorites: "Favorites", searchTab: "Search", searchPlaceholder: "Search products and categories", signIn: "Sign in", staffSignIn: "Staff sign-in", cart: "Cart", menu: "Menu", close: "Close", language: "Language",
     categories: "Categories",
   },
   search: {

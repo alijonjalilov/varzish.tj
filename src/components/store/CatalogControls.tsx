@@ -62,9 +62,9 @@ export function Filters({ t, facets, categories, currentCategory, locale, flagLa
   const applyPrice = () => update((p) => { min ? p.set("min", min) : p.delete("min"); max ? p.set("max", max) : p.delete("max"); });
   const activeCount = ["brand", "size", "color", "min", "max", "stock", "flag"].reduce((a, k) => a + list(k).length, 0) + [...sp.keys()].filter((k) => k.startsWith("a_")).length;
 
-  const body = (
+  const body = (withCats: boolean) => (
     <div className="space-y-7">
-      {categories.length > 0 && (
+      {withCats && categories.length > 0 && (
         <Group title={t.category}>
           <div className="flex flex-col gap-0.5">
             <a href={`/${locale}/catalog${sp.get("q") ? `?q=${encodeURIComponent(sp.get("q")!)}` : ""}`} className={clsx("rounded-xl px-3 py-2 text-sm", !currentCategory ? "bg-ink font-semibold text-white" : "hover:bg-white")}>{t.allProducts}</a>
@@ -76,7 +76,7 @@ export function Filters({ t, facets, categories, currentCategory, locale, flagLa
       )}
       <Group title={t.flags}>
         <div className="flex flex-wrap gap-2">
-          {(["bestseller", "new", "popular", "sale"] as const).map((k) => (
+          {(["bestseller", "new", "sale"] as const).map((k) => (
             <Chip key={k} on={sp.get("flag") === k} onClick={() => update((p) => p.get("flag") === k ? p.delete("flag") : p.set("flag", k))}>{flagLabels[k]}</Chip>
           ))}
         </div>
@@ -89,9 +89,6 @@ export function Filters({ t, facets, categories, currentCategory, locale, flagLa
           <input inputMode="numeric" value={max} onChange={(e) => setMax(e.target.value.replace(/\D/g, ""))} onBlur={applyPrice} onKeyDown={(e) => e.key === "Enter" && applyPrice()}
             placeholder={`${t.to} ${facets.price.max != null ? Math.ceil(facets.price.max / 100) : ""}`} className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm outline-none focus:border-brand" />
         </div>
-      </Group>
-      <Group title={t.availability}>
-        <Check1 on={sp.get("stock") === "1"} onClick={() => update((p) => sp.get("stock") === "1" ? p.delete("stock") : p.set("stock", "1"))}>{t.onlyInStock}</Check1>
       </Group>
       {facets.brands.length > 0 && (
         <Group title={t.brand}>
@@ -128,15 +125,26 @@ export function Filters({ t, facets, categories, currentCategory, locale, flagLa
 
   return (
     <>
-      <button onClick={() => setOpen(true)} className="flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-sm font-semibold text-white lg:hidden">
-        <SlidersHorizontal className="size-4" /> {t.filters}{activeCount > 0 && <span className="grid size-5 place-items-center rounded-full bg-brand text-[11px]">{activeCount}</span>}
-      </button>
-      <aside className="hidden w-64 shrink-0 lg:block">{body}</aside>
+      {/* phones: "Фильтры" button first, then the categories as a swipeable row */}
+      <div className="mb-3 space-y-3 lg:hidden">
+        <button onClick={() => setOpen(true)} className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-ink px-4 text-sm font-semibold text-white">
+          <SlidersHorizontal className="size-4" /> {t.filters}{activeCount > 0 && <span className="grid size-5 place-items-center rounded-full bg-brand text-[11px]">{activeCount}</span>}
+        </button>
+        {categories.length > 0 && (
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+            <a href={`/${locale}/catalog`} className={clsx("shrink-0 rounded-full border px-3.5 py-2 text-sm font-medium", !currentCategory ? "border-ink bg-ink text-white" : "border-line bg-white")}>{t.allProducts}</a>
+            {categories.map((c) => (
+              <a key={c.slug} href={`/${locale}/c/${c.slug}`} className={clsx("shrink-0 rounded-full border px-3.5 py-2 text-sm font-medium", currentCategory === c.slug ? "border-ink bg-ink text-white" : "border-line bg-white")}>{c.name}</a>
+            ))}
+          </div>
+        )}
+      </div>
+      <aside className="hidden w-64 shrink-0 lg:block">{body(true)}</aside>
       <div className={clsx("fixed inset-0 z-50 lg:hidden", open ? "visible" : "invisible")}>
         <div className={clsx("absolute inset-0 bg-black/40 transition", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
         <div className={clsx("absolute inset-x-0 bottom-0 flex max-h-[88vh] flex-col rounded-t-[28px] bg-sand transition-transform duration-500 ease-[var(--ease-out-expo)]", open ? "translate-y-0" : "translate-y-full")}>
           <div className="flex items-center justify-between p-4"><h2 className="font-display text-xl font-bold">{t.filters}</h2><button onClick={() => setOpen(false)} className="grid size-10 place-items-center rounded-full bg-white"><X className="size-5" /></button></div>
-          <div className="flex-1 overflow-y-auto px-4 pb-4">{body}</div>
+          <div className="flex-1 overflow-y-auto px-4 pb-4">{body(false)}</div>
           <div className="border-t border-line bg-white p-4"><button onClick={() => setOpen(false)} className="h-12 w-full rounded-full bg-brand font-semibold text-white">{t.apply}</button></div>
         </div>
       </div>
