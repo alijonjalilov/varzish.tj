@@ -65,7 +65,7 @@ export default function ProductCard({ p, locale, t, view = "grid", priority, fro
   }
   return (
     <Link href={href} className="group relative flex flex-col rounded-[26px] bg-white p-2.5 shadow-soft transition duration-300 hover:-translate-y-1 hover:shadow-lift">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-[20px] bg-gradient-to-b from-sand to-[#ebe6e0]">
+      <div data-ui="card-img" className="relative aspect-[4/5] overflow-hidden rounded-[20px] bg-gradient-to-b from-sand to-[#ebe6e0]">
         {p.image ? (
           <>
             <Image src={p.image} alt={p.name} fill priority={priority} sizes="(max-width:640px) 50vw, (max-width:1024px) 33vw, 25vw"

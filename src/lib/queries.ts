@@ -15,12 +15,14 @@ export type StoreSettings = {
   workingHours: L10n; address: L10n; about: L10n; deliveryInfo: L10n; privacy: L10n; terms: L10n;
   /** return/exchange policy and seller legal details — shown only when filled in */
   returns: L10n; seller: L10n;
+  /** storefront design: "energy" (bright orange, default) or "court" (light olive) */
+  theme: "energy" | "court";
   socials: Record<string, string>; seoTitle: L10n; seoDescription: L10n;
 };
 export const getSettings = cache(async (): Promise<StoreSettings> => {
   const rows = await db.select().from(s.storeSettings);
   const blank = { tg: "", ru: "", en: "" };
-  const o: Record<string, unknown> = { returns: blank, seller: blank };
+  const o: Record<string, unknown> = { returns: blank, seller: blank, theme: "energy" };
   for (const r of rows) o[r.key] = r.value;
   return o as StoreSettings;
 });

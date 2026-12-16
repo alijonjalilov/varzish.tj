@@ -40,7 +40,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const [categories, settings] = await Promise.all([getCategories(locale), getSettings()]);
   const cats = categories.map(({ slug, name, icon, color }) => ({ slug, name, icon, color }));
   return (
-    <html lang={locale === "tg" ? "tg" : locale}>
+    <html lang={locale === "tg" ? "tg" : locale} data-theme={settings.theme === "court" ? "court" : "energy"}>
       <body>
         <Suspense fallback={<div className="h-16 md:h-20" />}>
           <Header locale={locale} t={{ nav: t.nav, search: t.search }} categories={cats} visual={visualSearchEnabled()} />

@@ -56,8 +56,8 @@ export default function Header({ locale, t, categories, visual }: Props) {
           </Link>
 
           {/* desktop pill nav (from the reference) */}
-          <nav className="mx-auto hidden items-center gap-1 rounded-full bg-graphite p-1.5 text-[13px] font-semibold uppercase tracking-wide text-white/80 shadow-soft lg:flex">
-            <button onClick={() => setMega((v) => !v)} className={clsx("flex items-center gap-2 rounded-full px-4 py-2 transition", mega ? "bg-white text-ink" : "bg-brand text-white hover:bg-brand-600")}>
+          <nav data-ui="nav" className="mx-auto hidden items-center gap-1 rounded-full bg-graphite p-1.5 text-[13px] font-semibold uppercase tracking-wide text-white/80 shadow-soft lg:flex">
+            <button data-ui="nav-cat" onClick={() => setMega((v) => !v)} className={clsx("flex items-center gap-2 rounded-full px-4 py-2 transition", mega ? "bg-white text-ink" : "bg-brand text-white hover:bg-brand-600")}>
               <LayoutGrid className="size-4" /> {t.nav.catalog}
               <ChevronDown className={clsx("size-4 transition", mega && "rotate-180")} />
             </button>
@@ -78,7 +78,7 @@ export default function Header({ locale, t, categories, visual }: Props) {
               <Heart className="size-5" />
               {favs.length > 0 && <Badge n={favs.length} />}
             </Link>
-            <Link href={`/${locale}/cart`} className="relative grid size-10 place-items-center rounded-full bg-ink text-white hover:bg-graphite-2" aria-label={t.nav.cart}>
+            <Link href={`/${locale}/cart`} data-ui="cart-btn" className="relative grid size-10 place-items-center rounded-full bg-ink text-white hover:bg-graphite-2" aria-label={t.nav.cart}>
               <ShoppingBag className="size-[18px]" />
               {cartCount > 0 && <Badge n={cartCount} />}
             </Link>
@@ -111,9 +111,9 @@ export default function Header({ locale, t, categories, visual }: Props) {
       {/* mobile drawer */}
       <div className={clsx("fixed inset-0 z-50 lg:hidden", drawer ? "visible" : "invisible")}>
         <div className={clsx("absolute inset-0 bg-black/40 transition-opacity", drawer ? "opacity-100" : "opacity-0")} onClick={() => setDrawer(false)} />
-        <aside className={clsx("absolute inset-y-0 left-0 flex w-[88%] max-w-sm flex-col bg-graphite text-white transition-transform duration-500 ease-[var(--ease-out-expo)]", drawer ? "translate-x-0" : "-translate-x-full")}>
+        <aside data-ui="drawer" className={clsx("absolute inset-y-0 left-0 flex w-[88%] max-w-sm flex-col bg-graphite text-white transition-transform duration-500 ease-[var(--ease-out-expo)]", drawer ? "translate-x-0" : "-translate-x-full")}>
           <div className="flex items-center justify-between p-4">
-            <Logo locale={locale} white size={32} />
+            <span data-ui="logo-on-dark"><Logo locale={locale} white size={32} /></span><span data-ui="logo-on-light" className="hidden"><Logo locale={locale} size={32} /></span>
             <button onClick={() => setDrawer(false)} className="grid size-10 place-items-center rounded-full bg-white/10" aria-label={t.nav.close}><X className="size-5" /></button>
           </div>
           <div className="flex-1 overflow-y-auto px-4 pb-6">

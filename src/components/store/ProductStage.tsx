@@ -114,13 +114,13 @@ export default function ProductStage({ p, locale, t, tCart, fromCategory }: Prop
   const buy = (
     <div className="flex items-center gap-2">
       {available && (
-        <button onClick={buyItNow}
+        <button onClick={buyItNow} data-ui="buy-now"
           className="flex h-14 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-5 text-[15px] font-extrabold text-brand shadow-xl ring-4 ring-white/30 transition hover:scale-[1.02] hover:shadow-2xl active:scale-[.98] sm:px-7 lg:flex-none">
           <Zap className="size-5 fill-current" /> {t.buyNow}
         </button>
       )}
       <button onClick={addToCart} disabled={!available}
-        aria-label={t.addToCart} className={clsx("flex h-14 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[15px] font-bold transition active:scale-[.98] sm:px-5",
+        data-ui="add-cart" aria-label={t.addToCart} className={clsx("flex h-14 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[15px] font-bold transition active:scale-[.98] sm:px-5",
           !available ? "cursor-not-allowed bg-black/20 text-white/70" : added ? "bg-emerald-500 text-white" : "border-2 border-white/70 bg-white/10 backdrop-blur hover:bg-white/20")}>
         {added ? <><Check className="size-5" /> <span className="hidden sm:inline">{t.added}</span></> : !available ? t.outOfStock : <><ShoppingBag className="size-5" /> <span className="hidden sm:inline">{t.addToCart}</span></>}
       </button>
@@ -131,7 +131,7 @@ export default function ProductStage({ p, locale, t, tCart, fromCategory }: Prop
   return (
     <section className="mx-auto max-w-[1400px] px-0 sm:px-4 md:px-6">
       <div
-        className={clsx("stage stage-noise relative overflow-hidden sm:rounded-[var(--radius-panel)] shadow-lift", light ? "text-white" : "text-ink")}
+        data-ui="pstage" className={clsx("stage stage-noise relative overflow-hidden sm:rounded-[var(--radius-panel)] shadow-lift", light ? "text-white" : "text-ink")}
         style={{ ["--g-from" as string]: from, ["--g-to" as string]: to }}
       >
         <div className="relative grid gap-6 px-5 pb-6 pt-6 lg:min-h-[640px] lg:grid-cols-[1fr_1.2fr_0.9fr] lg:gap-4 lg:px-12 lg:pb-10 lg:pt-12">

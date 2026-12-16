@@ -5,12 +5,12 @@ import { useEffect, useState } from "react";
 import clsx from "clsx";
 import {
   LayoutDashboard, Package, PlusCircle, FolderTree, Tags, ClipboardList, Users, MessageSquare, Flame, Sparkles, TrendingUp, Percent,
-  Home, Image as ImageIcon, Truck, Settings, ShieldCheck, ScrollText, Menu, X, LogOut, ExternalLink, ChevronDown, KeyRound, Layers, Wallet,
+  Home, Image as ImageIcon, Truck, Settings, ShieldCheck, ScrollText, Menu, X, LogOut, ExternalLink, ChevronDown, KeyRound, Layers, Wallet, Palette,
 } from "lucide-react";
 import { logoutAction } from "@/app/admin/actions/auth";
 import Logo from "@/components/Logo";
 
-const ICONS = { LayoutDashboard, Package, PlusCircle, FolderTree, Tags, ClipboardList, Users, MessageSquare, Flame, Sparkles, TrendingUp, Percent, Home, ImageIcon, Truck, Settings, ShieldCheck, ScrollText, KeyRound, Layers, Wallet };
+const ICONS = { LayoutDashboard, Package, PlusCircle, FolderTree, Tags, ClipboardList, Users, MessageSquare, Flame, Sparkles, TrendingUp, Percent, Home, ImageIcon, Truck, Settings, ShieldCheck, ScrollText, KeyRound, Layers, Wallet, Palette };
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; group: string; badge?: number };
 
 export default function Sidebar({ items, user }: { items: NavItem[]; user: { name: string; email: string; isOwner: boolean; isCourier?: boolean } }) {

@@ -476,3 +476,38 @@ export async function deleteOrders(ids: number[]): Promise<R & { deleted?: numbe
     return { ok: true, deleted: gone.length };
   } catch (e) { return fail(e); }
 }
+
+/** Owner switches the storefront design. */
+export async function setTheme(theme: "energy" | "court"): Promise<R> {
+  try {
+    const u = await requireAction("owner");
+    const t = z.enum(["energy", "court"]).parse(theme);
+    await db.insert(s.storeSettings).values({ key: "theme", value: t }).onConflictDoUpdate({ target: s.storeSettings.key, set: { value: t } });
+    await audit(u.id, "settings.theme", "settings", "theme", { theme: t });
+    revalidatePath("/", "layout"); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/** Owner deletes several couriers (their logins and payouts go too; orders keep, just without a courier). */
+export async function deleteCouriers(ids: number[]): Promise<R & { deleted?: number }> {
+  try {
+    const u = await requireAction("owner");
+    const list = z.array(z.number().int().positive()).min(1).max(200).parse(ids);
+    const gone = await db.delete(s.couriers).where(inArray(s.couriers.id, list)).returning({ id: s.couriers.id, name: s.couriers.name });
+    await audit(u.id, "courier.bulk_delete", "courier", undefined, { names: gone.map((g) => g.name) });
+    revalidatePath("/admin/couriers"); return { ok: true, deleted: gone.length };
+  } catch (e) { return fail(e); }
+}
+/** Owner deletes several staff accounts (never the owner). */
+export async function deleteStaffMany(ids: number[]): Promise<R & { deleted?: number }> {
+  try {
+    const u = await requireAction("owner");
+    const list = z.array(z.number().int().positive()).min(1).max(200).parse(ids).filter((id) => id !== u.id);
+    const owners = await db.select({ id: s.users.id }).from(s.users).innerJoin(s.roles, eq(s.roles.id, s.users.roleId)).where(and(inArray(s.users.id, list), eq(s.roles.key, "OWNER")));
+    const ok = list.filter((id) => !owners.some((o) => o.id === id));
+    if (!ok.length) return { ok: false, error: "Нельзя удалить владельца" };
+    const gone = await db.delete(s.users).where(inArray(s.users.id, ok)).returning({ login: s.users.login });
+    await audit(u.id, "user.bulk_delete", "user", undefined, { logins: gone.map((g) => g.login) });
+    revalidatePath("/admin/users"); return { ok: true, deleted: gone.length };
+  } catch (e) { return fail(e); }
+}

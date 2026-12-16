@@ -1,0 +1,102 @@
+/* ==========================================================================
+   Design «Корт» — light, calm, olive (switch in Admin → Сайт → Дизайн).
+   Everything is scoped to <html data-theme="court">; the default design «Энергия» is untouched.
+   ========================================================================== */
+[data-theme="court"] {
+  --color-brand: #5C6347;        /* olive: white text 6.4:1 */
+  --color-brand-600: #4B5139;
+  --color-brand-700: #3B402D;
+  --color-brand-50: #EFF0E9;
+  --color-brand-100: #E0E3D5;
+  --color-ink: #141414;
+  --color-graphite: #F0EFEA;
+  --color-graphite-2: #E6E4DD;
+  --color-sand: #F6F5F1;
+  --color-line: #E6E4DE;
+  --color-muted: #6B6B66;
+  --radius-panel: 1.5rem;
+  --shadow-soft: 0 1px 2px rgb(20 20 20 / 0.04), 0 8px 24px -12px rgb(20 20 20 / 0.10);
+  --shadow-lift: 0 2px 4px rgb(20 20 20 / 0.04), 0 18px 40px -18px rgb(20 20 20 / 0.18);
+}
+[data-theme="court"] body { background: #F6F5F1; }
+
+/* light "stages" (hero, product, contacts): soft grey-cream instead of bright colour */
+[data-theme="court"] :is([data-ui="hero"], [data-ui="pstage"], [data-ui="contact"]) {
+  --g-from: #F2F1EC !important;
+  --g-to: #E3E1D8 !important;
+  color: #141414 !important;
+  box-shadow: none;
+  border: 1px solid #E6E4DE;
+}
+[data-theme="court"] .stage-noise::after { display: none; }
+[data-theme="court"] [data-ui="watermark"], [data-theme="court"] [data-ui="cat-watermark"] { display: none; }
+[data-theme="court"] :is([data-ui="hero"], [data-ui="pstage"], [data-ui="contact"]) :is(.bg-black\/20, .bg-black\/25, .bg-black\/30, .bg-black\/35, .bg-black\/40) { background-color: rgb(20 20 20 / 0.06); color: #141414; }
+[data-theme="court"] :is([data-ui="hero"], [data-ui="pstage"], [data-ui="contact"]) :is(.bg-white\/10, .bg-white\/15, .bg-white\/20) { background-color: rgb(255 255 255 / 0.7); }
+[data-theme="court"] :is([data-ui="hero"], [data-ui="pstage"]) .ring-white { --tw-ring-color: #141414; }
+[data-theme="court"] :is([data-ui="hero"], [data-ui="pstage"]) .text-white\/70 { color: #6B6B66; }
+[data-theme="court"] [data-ui="hero-cta"], [data-theme="court"] [data-ui="buy-now"] { background: var(--color-brand); color: #fff; box-shadow: none; --tw-ring-color: transparent; }
+[data-theme="court"] [data-ui="hero-cta"]:hover, [data-theme="court"] [data-ui="buy-now"]:hover { background: var(--color-brand-600); }
+[data-theme="court"] [data-ui="add-cart"]:not(:disabled):not(.bg-emerald-500) { border-color: rgb(20 20 20 / 0.18); background: #fff; color: #141414; }
+
+/* header: plain light bar with text links (no dark pill) */
+[data-theme="court"] [data-ui="nav"] { background: transparent; box-shadow: none; color: rgb(20 20 20 / 0.75); text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 500; }
+[data-theme="court"] [data-ui="nav"] a:hover { background: rgb(20 20 20 / 0.05); color: #141414; }
+[data-theme="court"] [data-ui="nav-cat"] { background: transparent; color: #141414; }
+[data-theme="court"] [data-ui="nav-cat"]:hover { background: rgb(20 20 20 / 0.05); }
+[data-theme="court"] [data-ui="cart-btn"] { background: var(--color-brand); }
+[data-theme="court"] header { background: rgb(255 255 255 / 0.92); border-bottom: 1px solid #ECEAE4; }
+
+/* mobile menu: white */
+[data-theme="court"] [data-ui="drawer"] { background: #fff; color: #141414; }
+[data-theme="court"] [data-ui="drawer"] :is(.text-white\/50, .text-white\/60) { color: #6B6B66; }
+[data-theme="court"] [data-ui="drawer"] :is(.bg-white\/5, .bg-white\/10) { background-color: #F3F2EE; }
+[data-theme="court"] [data-ui="drawer"] .border-white\/10 { border-color: #ECEAE4; }
+
+/* sport categories: a calm row of white tiles with thin line icons */
+[data-theme="court"] [data-ui="cat-grid"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+@media (min-width: 640px) { [data-theme="court"] [data-ui="cat-grid"] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { [data-theme="court"] [data-ui="cat-grid"] { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+[data-theme="court"] [data-ui="cat-tile"] {
+  background: #fff !important; color: #141414; aspect-ratio: auto !important; grid-column: auto !important; grid-row: auto !important;
+  min-height: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: .75rem; padding: .85rem 1rem;
+  border-radius: 1rem; border: 1px solid #E6E4DE; box-shadow: none;
+}
+[data-theme="court"] [data-ui="cat-tile"]:hover { border-color: var(--color-brand); transform: none; box-shadow: none; }
+[data-theme="court"] [data-ui="cat-tile"] img { display: none; }
+[data-theme="court"] [data-ui="cat-tile"] .font-display { font-family: var(--font-sans); font-size: 14px !important; font-weight: 600; letter-spacing: 0; }
+[data-theme="court"] [data-ui="cat-tile"] > span:last-child { flex: 1; align-items: center; }
+[data-theme="court"] [data-ui="cat-icon"] { background: transparent; width: 1.75rem; height: 1.75rem; color: var(--color-brand); backdrop-filter: none; }
+[data-theme="court"] [data-ui="cat-icon"] svg { stroke-width: 1.5; width: 1.35rem; height: 1.35rem; }
+[data-theme="court"] [data-ui="cat-all"] { background: var(--color-brand); grid-column: span 2 / span 2 !important; padding: .85rem 1rem; border-radius: 1rem; box-shadow: none; }
+[data-theme="court"] [data-ui="cat-all"] .font-display { font-size: 15px; }
+[data-theme="court"] [data-ui="cat-all"] .size-12 { width: 2rem; height: 2rem; background: rgb(255 255 255 / .18); }
+
+/* "why us" strip: light row with line icons */
+[data-theme="court"] [data-ui="adv"] { background: #fff; color: #141414; border: 1px solid #E6E4DE; }
+[data-theme="court"] [data-ui="adv"] .text-white\/60 { color: #6B6B66; }
+[data-theme="court"] [data-ui="adv"] .bg-brand { background: transparent; color: var(--color-brand); border: 1px solid #E0E3D5; }
+
+/* contacts block */
+[data-theme="court"] [data-ui="contact"] .bg-white\/15, [data-theme="court"] [data-ui="contact"] .bg-white\/10 { background: #fff; }
+
+/* footer: light */
+[data-theme="court"] [data-ui="footer"] { background: #fff; color: #141414; border-top: 1px solid #ECEAE4; }
+[data-theme="court"] [data-ui="footer"] :is(.text-white\/40, .text-white\/50, .text-white\/60) { color: #6B6B66; }
+[data-theme="court"] [data-ui="footer"] .text-white\/80 { color: #2B2B28; }
+[data-theme="court"] [data-ui="footer"] .text-white { color: #141414; }
+[data-theme="court"] [data-ui="footer"] :is(.border-white\/10, .border-white\/5) { border-color: #ECEAE4; }
+[data-theme="court"] [data-ui="footer"] :is(.bg-white\/10, .bg-white\/5) { background-color: #F3F2EE; color: #141414; }
+
+/* product cards: neutral photo background, quieter badges */
+[data-theme="court"] [data-ui="card-img"] { background: #F3F3F0; border-radius: 1rem; }
+[data-theme="court"] .rounded-\[26px\], [data-theme="court"] .rounded-\[28px\] { border-radius: 1.1rem; }
+[data-theme="court"] .shadow-soft { box-shadow: var(--shadow-soft); }
+
+/* dark-background logo variants → regular logo on light backgrounds */
+[data-theme="court"] [data-ui="logo-on-dark"] { display: none; }
+[data-theme="court"] [data-ui="logo-on-light"] { display: inline-block; }
+
+/* header nav: no floating pill */
+[data-theme="court"] [data-ui="nav"] { background: transparent !important; box-shadow: none !important; }
+/* the white brand mark used as hero art → dark olive on the light stage */
+[data-theme="court"] [data-ui="hero"] img[src*="mark-white"]:not([data-ui="watermark"]) { filter: brightness(0) invert(36%) sepia(14%) saturate(700%) hue-rotate(35deg) !important; }

@@ -26,21 +26,21 @@ export function SectionHead({ title, subtitle, href, linkLabel }: { title: strin
 
 export function CategoryGrid({ categories, locale, allLabel }: { categories: CategoryDTO[]; locale: Locale; allLabel: string }) {
   return (
-    <div className="grid grid-cols-2 gap-3 px-4 sm:grid-cols-3 md:px-0 lg:grid-cols-5">
+    <div data-ui="cat-grid" className="grid grid-cols-2 gap-3 px-4 sm:grid-cols-3 md:px-0 lg:grid-cols-5">
       {categories.map((c, i) => (
-        <Link key={c.slug} href={`/${locale}/c/${c.slug}`}
+        <Link key={c.slug} href={`/${locale}/c/${c.slug}`} data-ui="cat-tile"
           className={`group relative flex aspect-[5/4] flex-col justify-between overflow-hidden rounded-[26px] p-4 text-white shadow-soft transition duration-500 hover:-translate-y-1 hover:shadow-lift md:p-5 ${i === 0 ? "col-span-2 aspect-[5/3] sm:aspect-auto lg:row-span-2" : ""}`}
           style={{ background: `radial-gradient(120% 120% at 100% 0%, color-mix(in oklab, ${c.color} 70%, white) 0%, ${c.color} 45%, color-mix(in oklab, ${c.color} 55%, black) 100%)` }}>
           {c.imageUrl && <Image src={c.imageUrl} alt="" fill sizes="(max-width:768px) 50vw, 20vw" className="object-cover opacity-60 mix-blend-luminosity transition duration-700 group-hover:scale-105" />}
-          <SportIcon name={c.icon} strokeWidth={1.2} className={`pointer-events-none absolute -bottom-4 -right-4 text-white/15 transition duration-700 group-hover:rotate-12 group-hover:scale-110 ${i === 0 ? "size-56" : "size-28 md:size-32"}`} />
-          <span className="relative grid size-11 place-items-center rounded-2xl bg-white/20 backdrop-blur"><SportIcon name={c.icon} className="size-6" /></span>
+          <SportIcon data-ui="cat-watermark" name={c.icon} strokeWidth={1.2} className={`pointer-events-none absolute -bottom-4 -right-4 text-white/15 transition duration-700 group-hover:rotate-12 group-hover:scale-110 ${i === 0 ? "size-56" : "size-28 md:size-32"}`} />
+          <span data-ui="cat-icon" className="relative grid size-11 place-items-center rounded-2xl bg-white/20 backdrop-blur"><SportIcon name={c.icon} className="size-6" /></span>
           <span className="relative flex items-end justify-between gap-2">
             <span className={`font-display font-bold leading-tight ${i === 0 ? "text-2xl md:text-4xl" : "text-[15px] md:text-lg"}`}>{c.name}</span>
             <ArrowUpRight className="size-5 shrink-0 opacity-0 transition group-hover:opacity-100" />
           </span>
         </Link>
       ))}
-      <Link href={`/${locale}/catalog`} className="group col-span-2 flex items-center justify-between gap-4 rounded-[26px] bg-ink p-5 text-white shadow-soft transition hover:-translate-y-1 hover:bg-graphite-2 lg:col-span-3 md:p-6">
+      <Link data-ui="cat-all" href={`/${locale}/catalog`} className="group col-span-2 flex items-center justify-between gap-4 rounded-[26px] bg-ink p-5 text-white shadow-soft transition hover:-translate-y-1 hover:bg-graphite-2 lg:col-span-3 md:p-6">
         <span className="font-display text-xl font-extrabold md:text-3xl">{allLabel}</span>
         <span className="grid size-12 shrink-0 place-items-center rounded-full bg-brand transition group-hover:rotate-45"><ArrowUpRight className="size-6" /></span>
       </Link>
@@ -62,7 +62,7 @@ export function ProductRail({ items, locale, t }: { items: ProductCardDTO[]; loc
 
 export function Advantages({ items, title }: { items: { icon: string; title: string; text: string }[]; title: string }) {
   return (
-    <div className="mx-4 rounded-[var(--radius-panel)] bg-graphite p-6 text-white md:mx-0 md:p-10">
+    <div data-ui="adv" className="mx-4 rounded-[var(--radius-panel)] bg-graphite p-6 text-white md:mx-0 md:p-10">
       <h2 className="font-display text-2xl font-extrabold md:text-4xl">{title}</h2>
       <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {items.map((a, i) => (
@@ -130,8 +130,8 @@ export function ContactsBlock({ s, locale, t }: { s: StoreSettings; locale: Loca
     pick(s.workingHours, locale) && { I: Clock, v: pick(s.workingHours, locale) },
   ].filter(Boolean) as { I: typeof Phone; v: string; href?: string }[];
   return (
-    <div className="stage stage-noise relative mx-4 overflow-hidden rounded-[var(--radius-panel)] p-6 text-white md:mx-0 md:p-12" style={{ ["--g-from" as string]: "#FF5A1F", ["--g-to" as string]: "#A82300" }}>
-      <Image src="/brand/mark-white.png" alt="" width={400} height={485} className="pointer-events-none absolute -bottom-16 -right-10 w-72 opacity-10" />
+    <div data-ui="contact" className="stage stage-noise relative mx-4 overflow-hidden rounded-[var(--radius-panel)] p-6 text-white md:mx-0 md:p-12" style={{ ["--g-from" as string]: "#FF5A1F", ["--g-to" as string]: "#A82300" }}>
+      <Image data-ui="watermark" src="/brand/mark-white.png" alt="" width={400} height={485} className="pointer-events-none absolute -bottom-16 -right-10 w-72 opacity-10" />
       <div className="relative grid gap-8 md:grid-cols-2">
         <div>
           <h2 className="font-display text-3xl font-extrabold md:text-5xl">{t.home.contactsTitle}</h2>
@@ -153,10 +153,10 @@ export function ContactsBlock({ s, locale, t }: { s: StoreSettings; locale: Loca
 
 export function Footer({ s, locale, t, categories }: { s: StoreSettings; locale: Locale; t: Dict; categories: CategoryDTO[] }) {
   return (
-    <footer className="mt-20 bg-graphite pb-24 text-white lg:pb-0">
+    <footer data-ui="footer" className="mt-20 bg-graphite pb-24 text-white lg:pb-0">
       <div className="mx-auto grid max-w-[1400px] gap-10 px-4 py-14 md:grid-cols-2 md:px-6 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
         <div>
-          <Logo locale={locale} white size={42} />
+          <span data-ui="logo-on-dark"><Logo locale={locale} white size={42} /></span><span data-ui="logo-on-light" className="hidden"><Logo locale={locale} size={42} /></span>
           <p className="mt-4 max-w-xs text-sm text-white/60">{t.footer.about}</p>
           <SocialLinks socials={s.socials} className="mt-6" />
         </div>

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import clsx from "clsx";
 import { PasswordInput } from "@/components/admin/PasswordInput";
+import { BulkBar, BulkBox, BulkAll, Switch } from "@/components/admin/OrdersBulk";
 import { Loader2, Upload, Trash2, ChevronUp, ChevronDown, Check, X, Plus, Eye, EyeOff, Search, Home, Reply } from "lucide-react";
 import * as A from "@/app/admin/actions/manage";
 import { SportIcon, SPORT_ICON_KEYS, AdvIcon, ADV_ICON_KEYS } from "@/components/icons";
@@ -506,21 +507,28 @@ export function UsersManager({ users, permissions, meId }: { users: UserRow[]; p
         <p className="mt-2 text-xs text-zinc-400">Публичной регистрации администраторов нет — сотрудников создаёт только владелец. По умолчанию: просмотр товаров и управление заказами.</p>
         <div className="mt-2"><Status err={create.err} ok={create.ok} /></div>
       </section>
+      {users.some((u) => !u.isOwner && u.id !== meId) && <>
+        <BulkBar scope="staff" action={A.deleteStaffMany} what="работников" warn="Они больше не смогут войти в панель." />
+        <label className="flex items-center gap-2 px-1 text-sm text-zinc-500"><BulkAll scope="staff" />Выбрать всех</label>
+      </>}
       {users.map((u) => <UserCard key={u.id} u={u} permissions={permissions} me={u.id === meId} />)}
     </div>
   );
 }
 function UserCard({ u, permissions, me }: { u: UserRow; permissions: readonly { key: string; ru: string }[]; me: boolean }) {
   const [ed, setEd] = useState({ open: false, name: u.name, login: u.login, password: "" });
+  const [active, setActive] = useState(u.isActive);
+  useEffect(() => setActive(u.isActive), [u.isActive]);
   const a = useAct();
   return (
     <section className={clsx("rounded-2xl border bg-white p-5", u.isActive ? "border-zinc-200" : "border-dashed border-red-200")}>
       <div className="flex flex-wrap items-center gap-3">
+        {!u.isOwner && !me && <BulkBox scope="staff" id={u.id} label={`Выбрать: ${u.name}`} />}
         <span className={clsx("grid size-11 place-items-center rounded-full font-bold text-white", u.isOwner ? "bg-brand" : "bg-zinc-900")}>{u.name.slice(0, 1).toUpperCase()}</span>
         <div className="min-w-0 flex-1"><p className="font-semibold">{u.name} {me && <span className="text-xs text-zinc-400">(вы)</span>}</p><p className="text-sm text-zinc-500">Логин: <b className="text-zinc-700">{u.login}</b> · {u.isOwner ? "Владелец — полный доступ" : u.isCourier ? "Доставщик — видит только свои заказы" : "Сотрудник"}{!u.isActive && " · отключён"}</p>
           <p className="text-xs text-zinc-400">Последний вход: {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString("ru-RU") : "—"}</p></div>
         <Btn type="button" variant="ghost" onClick={() => setEd({ ...ed, open: !ed.open })}>{ed.open ? "Закрыть" : "Изменить"}</Btn>
-        {!u.isOwner && !u.isCourier && <ActBtn fn={() => A.setUserActive(u.id, !u.isActive)} variant={u.isActive ? "ghost" : "primary"}>{u.isActive ? "Отключить" : "Включить"}</ActBtn>}
+        {!u.isOwner && !u.isCourier && <span className="flex items-center gap-2 text-xs text-zinc-500"><span className="hidden md:inline">{active ? "Может входить" : "Отключён"}</span><Switch checked={active} label={`${u.name}: ${active ? "отключить" : "включить"}`} onChange={(v) => { setActive(v); a.run(() => A.setUserActive(u.id, v)); }} /></span>}
         {!u.isOwner && <ActBtn fn={() => A.deleteStaff(u.id)} variant="danger" confirmText={`Удалить сотрудника ${u.login}?`}><Trash2 className="size-4" /></ActBtn>}
       </div>
       {ed.open && (
@@ -611,7 +619,11 @@ export function CouriersManager({ rows, canPay, canLogin }: { rows: CourierRow[]
         <Status err={a.err} ok={false} />
       </section>
       {rows.length === 0 && <p className="rounded-2xl border border-zinc-200 bg-white p-10 text-center text-zinc-400">Доставщиков пока нет</p>}
-      {rows.map((r) => <CourierCard key={r.id} r={r} canPay={canPay} canLogin={canLogin} som={som} />)}
+      {canLogin && rows.length > 0 && <>
+        <BulkBar scope="couriers" action={A.deleteCouriers} what="доставщиков" warn="Вместе с ними удалятся их входы и история выплат; заказы останутся без доставщика." />
+        <label className="flex items-center gap-2 px-4 text-sm text-zinc-500"><BulkAll scope="couriers" />Выбрать всех</label>
+      </>}
+      <div className="space-y-2">{rows.map((r) => <CourierCard key={r.id} r={r} canPay={canPay} canLogin={canLogin} som={som} />)}</div>
     </div>
   );
 }
@@ -632,17 +644,15 @@ function CourierCard({ r, canPay, canLogin, som }: { r: CourierRow; canPay: bool
   return (
     <section className={clsx("rounded-2xl border bg-white", r.isActive ? "border-zinc-200" : "border-dashed border-zinc-300")}>
       <div className="flex items-center gap-3 px-4 py-3">
-        <label className="flex shrink-0 cursor-pointer items-center" title={r.isActive ? "Включён — ему можно давать заказы" : "Выключен — заказы ему не назначаются"}>
-          <input type="checkbox" checked={on} aria-label={`${r.name}: можно давать заказы`}
-            onChange={(e) => { const v = e.target.checked; setOn(v); s1.run(() => A.saveCourier({ id: r.id, name: r.name, phone: r.phone ?? "", telegram: r.telegram ?? "", note: r.note ?? "", isActive: v })); }}
-            className="size-5 accent-[var(--color-brand)]" />
-        </label>
+        {canLogin && <BulkBox scope="couriers" id={r.id} label={`Выбрать: ${r.name}`} />}
         <span className={clsx("grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold text-white", r.isActive ? "bg-zinc-900" : "bg-zinc-300")}>{r.name.slice(0, 1).toUpperCase()}</span>
         <div className={clsx("min-w-0 flex-1", !r.isActive && "opacity-60")}>
           <p className="truncate font-semibold">{r.name} {!r.isActive && <span className="text-xs font-normal text-zinc-400">выключен</span>}</p>
           <p className="truncate text-xs text-zinc-500">{r.phone || "—"} · в работе: {r.active}</p>
         </div>
         {balance > 0 && <span className="hidden rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand sm:inline">к выплате {som(balance)}</span>}
+        <span className="flex shrink-0 items-center gap-2 text-xs text-zinc-500"><span className="hidden md:inline">{on ? "Принимает заказы" : "Выключен"}</span>
+          <Switch checked={on} label={`${r.name}: ${on ? "выключить" : "включить"}`} onChange={(v) => { setOn(v); s1.run(() => A.saveCourier({ id: r.id, name: r.name, phone: r.phone ?? "", telegram: r.telegram ?? "", note: r.note ?? "", isActive: v })); }} /></span>
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex shrink-0 items-center gap-1 rounded-xl px-3 py-2 text-sm font-semibold text-brand hover:bg-brand-50">
           {open ? "Свернуть" : "Подробнее"}<ChevronDown className={clsx("size-4 transition-transform", open && "rotate-180")} />
         </button>

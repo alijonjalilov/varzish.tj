@@ -302,8 +302,20 @@ ok("selected order deleted", (await a.locator('tbody tr:has-text("Тест По�
 await a.goto(BASE + "/admin/couriers", { waitUntil: "networkidle" });
 await a.locator('section:has-text("Курьер Тест") button:has-text("Подробнее")').click();
 ok("couriers page has workers/couriers tabs and courier rights", (await a.locator('a:has-text("Работники")').count()) >= 1 && (await a.locator("text=Права доставщика").count()) >= 1);
-await a.locator('section:has-text("Курьер Тест") input[type="checkbox"]').first().uncheck(); await a.waitForTimeout(1500); await a.reload({ waitUntil: "networkidle" });
-ok("courier switched off by checkbox", (await a.locator('section:has-text("Курьер Тест") >> text=выключен').count()) >= 1);
+await a.locator('section:has-text("Курьер Тест") button[role="switch"]').first().click(); await a.waitForTimeout(1500); await a.reload({ waitUntil: "networkidle" });
+ok("courier switched off by toggle", (await a.locator('section:has-text("Курьер Тест") button[role="switch"][aria-checked="false"]').count()) === 1);
+await a.locator('section:has-text("Курьер Тест") input[data-bulk="couriers"]').check();
+a.once("dialog", (d) => d.accept());
+await a.click('button:has-text("Удалить выбранные")'); await a.waitForTimeout(1500); await a.reload({ waitUntil: "networkidle" });
+ok("courier deleted via selection", (await a.locator('section:has-text("Курьер Тест")').count()) === 0);
+// design switch
+await a.goto(BASE + "/admin/design", { waitUntil: "networkidle" });
+await a.locator('section:has-text("«Корт»") button:has-text("Включить")').click(); await a.waitForTimeout(1500);
+const th = await fetch(BASE + "/ru").then((r) => r.text());
+ok("design «Корт» switched on for the site", th.includes('data-theme="court"'));
+await a.reload({ waitUntil: "networkidle" });
+await a.locator('section:has-text("«Энергия»") button:has-text("Включить")').click(); await a.waitForTimeout(1500);
+ok("design back to «Энергия»", (await fetch(BASE + "/ru").then((r) => r.text())).includes('data-theme="energy"'));
 await a.goto(BASE + "/admin/login", { waitUntil: "networkidle" }).catch(() => {});
 
 // homepage: switch hero product on banner #2

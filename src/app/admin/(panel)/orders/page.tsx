@@ -5,7 +5,7 @@ import { db, schema as s } from "@/db";
 import { requirePage } from "@/lib/auth";
 import { PageHead, Badge, ORDER_STATUS, METHOD, somoni, dt, inputCls } from "@/components/admin/ui";
 import { AutoRefresh } from "@/components/admin/AutoRefresh";
-import { OrdersBulkBar } from "@/components/admin/OrdersBulk";
+import { OrdersBulkBar, BulkAll, BulkBox } from "@/components/admin/OrdersBulk";
 
 export const metadata = { title: "Заказы" };
 export default async function Orders({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -35,11 +35,11 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
       {owner && <OrdersBulkBar />}
       <div className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
         <table className="w-full min-w-[1010px] text-sm">
-          <thead className="bg-zinc-50 text-left text-xs uppercase tracking-wide text-zinc-500"><tr>{owner && <th className="w-10 pl-4"><input type="checkbox" data-bulk-all aria-label="Выбрать все заказы" className="size-4 accent-[var(--color-brand)]" /></th>}<th className="px-4 py-3">Заказ</th><th>Покупатель</th><th>Получение</th><th>Товаров</th><th>Сумма</th><th>Доставщик</th><th>Статус</th></tr></thead>
+          <thead className="bg-zinc-50 text-left text-xs uppercase tracking-wide text-zinc-500"><tr>{owner && <th className="w-10 pl-4"><BulkAll scope="orders" /></th>}<th className="px-4 py-3">Заказ</th><th>Покупатель</th><th>Получение</th><th>Товаров</th><th>Сумма</th><th>Доставщик</th><th>Статус</th></tr></thead>
           <tbody>
             {rows.map(({ o, items, courier }) => (
               <tr key={o.id} className={`border-t border-zinc-100 ${!o.seenAt ? "bg-brand-50/70 hover:bg-brand-50" : "hover:bg-zinc-50/60"}`}>
-                {owner && <td className="pl-4"><input type="checkbox" data-bulk value={o.id} aria-label={`Выбрать заказ ${o.number}`} className="size-4 accent-[var(--color-brand)]" /></td>}
+                {owner && <td className="pl-4"><BulkBox scope="orders" id={o.id} label={`Выбрать заказ ${o.number}`} /></td>}
                 <td className="px-4 py-3">{!o.seenAt && <span className="mr-2 inline-flex animate-pulse items-center rounded-full bg-brand px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">Новый</span>}<Link href={`/admin/orders/${o.id}`} className="font-bold hover:text-brand">{o.number}</Link><div className="text-xs text-zinc-500">{dt(o.createdAt)}</div></td>
                 <td>{o.name}<div className="text-xs text-zinc-500">{o.phone}</div></td>
                 <td>{METHOD[o.deliveryMethod]}<div className="text-xs text-zinc-500">{o.city}</div></td>

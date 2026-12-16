@@ -33,10 +33,10 @@ export default function HeroSlider({ banners, locale, cta, socials, tagline }: {
     <section className="mx-auto max-w-[1400px] touch-pan-y px-0 sm:px-4 md:px-6" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
       onTouchStart={(e) => { touch.current = e.touches[0].clientX; setPaused(true); }}
       onTouchEnd={(e) => { const s = touch.current; touch.current = null; setPaused(false); if (s == null) return; const dx = e.changedTouches[0].clientX - s; if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1); }}>
-      <div className={clsx("stage stage-noise relative overflow-hidden shadow-lift sm:rounded-[var(--radius-panel)]", light ? "text-white" : "text-ink")}
+      <div data-ui="hero" className={clsx("stage stage-noise relative overflow-hidden shadow-lift sm:rounded-[var(--radius-panel)]", light ? "text-white" : "text-ink")}
         style={{ ["--g-from" as string]: b.bgFrom, ["--g-to" as string]: b.bgTo }}>
         {/* oversized brand mark watermark */}
-        <Image src="/brand/mark-white.png" alt="" width={400} height={485} className="pointer-events-none absolute -right-16 -top-10 w-[420px] opacity-[0.07]" />
+        <Image data-ui="watermark" src="/brand/mark-white.png" alt="" width={400} height={485} className="pointer-events-none absolute -right-16 -top-10 w-[420px] opacity-[0.07]" />
         <div className="relative grid min-h-[560px] gap-6 px-6 pb-8 pt-8 md:min-h-[600px] md:px-12 md:pt-12 lg:grid-cols-[1.05fr_1fr_0.55fr]">
           <div className="z-10 flex flex-col">
             {n > 1 && (
@@ -47,7 +47,7 @@ export default function HeroSlider({ banners, locale, cta, socials, tagline }: {
             )}
             <h1 key={`t${b.id}`} className="anim-fade-up font-display text-[2.6rem] font-extrabold leading-[1.02] text-balance md:text-6xl xl:text-7xl">{b.title}</h1>
             {b.subtitle && <p key={`s${b.id}`} className="anim-fade-up mt-5 max-w-md text-[15px] leading-relaxed opacity-90 [animation-delay:.08s] md:text-base">{b.subtitle}</p>}
-            <Link href={link} className="group mt-8 inline-flex w-fit items-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-bold text-ink shadow-xl transition hover:gap-3">
+            <Link data-ui="hero-cta" href={link} className="group mt-8 inline-flex w-fit items-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-bold text-ink shadow-xl transition hover:gap-3">
               {b.buttonText || cta} <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
             </Link>
             <div className="mt-auto hidden pt-10 lg:block">{socials}</div>
