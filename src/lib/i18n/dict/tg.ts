@@ -8,7 +8,7 @@ const tg: Dict = {
   nav: {
     home: "Асосӣ", catalog: "Каталог", allProducts: "Ҳамаи молҳо", bestsellers: "Хитҳои фурӯш",
     newArrivals: "Навигариҳо", sale: "Тахфифҳо", delivery: "Расонидан", contacts: "Тамос", about: "Дар бораи мағоза",
-    favorites: "Писандидаҳо", cart: "Сабад", menu: "Меню", close: "Пӯшидан", language: "Забон",
+    favorites: "Писандидаҳо", signIn: "Даромад", staffSignIn: "Даромад барои кормандон", cart: "Сабад", menu: "Меню", close: "Пӯшидан", language: "Забон",
     categories: "Категорияҳо",
   },
   search: {

@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Search, Heart, ShoppingBag, Menu, X, ChevronDown, Globe, ArrowRight, Loader2, LayoutGrid, Camera } from "lucide-react";
+import { Search, Heart, ShoppingBag, Menu, X, ChevronDown, Globe, ArrowRight, Loader2, LayoutGrid, Camera, UserRound } from "lucide-react";
 import clsx from "clsx";
 import { useCart, useFavorites } from "@/lib/client-store";
 import { SportIcon } from "@/components/icons";
@@ -71,6 +71,9 @@ export default function Header({ locale, t, categories, visual }: Props) {
               <Search className="size-5" />
             </button>
             <LangSwitch locale={locale} label={t.nav.language} className="hidden sm:block" />
+            <a href="/admin" className="hidden h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold hover:bg-black/5 sm:flex" title={t.nav.staffSignIn}>
+              <UserRound className="size-5" /><span className="hidden lg:inline">{t.nav.signIn}</span>
+            </a>
             <Link href={`/${locale}/favorites`} className="relative grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.nav.favorites}>
               <Heart className="size-5" />
               {favs.length > 0 && <Badge n={favs.length} />}
@@ -132,6 +135,7 @@ export default function Header({ locale, t, categories, visual }: Props) {
           <div className="border-t border-white/10 p-4">
             <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-white/50">{t.nav.language}</p>
             <LangPills locale={locale} />
+            <a href="/admin" className="mt-4 flex items-center gap-2 rounded-2xl bg-white/5 px-4 py-3 text-sm font-semibold"><UserRound className="size-4" />{t.nav.staffSignIn}</a>
           </div>
         </aside>
       </div>
