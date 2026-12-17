@@ -1,0 +1,118 @@
+/* ==========================================================================
+   Design «Спорт» — dark, red accents, serif headings + condensed prices.
+   (switch in Admin → Сайт → Дизайн). Scoped to <html data-theme="sport">.
+   Trick: on this dark design "white" means the card surface and "ink" means the light text,
+   so every white card / dark button of the base design flips automatically.
+   Coloured stages (hero, product, footer, brand buttons) put real white back.
+   ========================================================================== */
+[data-theme="sport"] {
+  color-scheme: dark;
+  --color-white: #1A1716;          /* cards, panels, inputs */
+  --color-ink: #F3EEE9;            /* main text; "dark" buttons become light buttons */
+  --color-sand: #121010;           /* page */
+  --color-graphite: #0B0A09;
+  --color-graphite-2: #F3EEE9;     /* hover of light buttons */
+  --color-line: #2E2926;
+  --color-muted: #A0968F;
+  --color-brand: #E0261F;          /* red: white text 4.6:1 */
+  --color-brand-600: #C41E18;
+  --color-brand-700: #A31813;
+  --color-brand-50: #2A1412;
+  --color-brand-100: #3A1A17;
+  --font-display: "Playfair Display Variable", Georgia, "Times New Roman", serif;
+  --font-cond: "Oswald Variable", "Arial Narrow", sans-serif;
+  --radius-panel: 1.25rem;
+  --shadow-soft: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 10px 30px -16px rgb(0 0 0 / 0.7);
+  --shadow-lift: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 24px 50px -24px rgb(0 0 0 / 0.85);
+}
+[data-theme="sport"] body {
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgb(224 38 31 / 0.10), transparent 60%),
+    #121010;
+}
+[data-theme="sport"] ::selection { background: #E0261F; color: #fff; }
+
+/* serif headlines, like a sports magazine */
+[data-theme="sport"] :is(h1, h2).font-display { font-weight: 500; letter-spacing: -0.01em; }
+[data-theme="sport"] [data-ui="hero"] h1 { font-weight: 500; line-height: 1.02; }
+/* product names & prices: narrow bold capitals */
+[data-theme="sport"] .font-display:not(h1):not(h2) { font-family: var(--font-sans); letter-spacing: -0.01em; }
+[data-theme="sport"] :is([data-ui="p-name"], [data-ui="p-price"], [data-ui="p-title"]) {
+  font-family: var(--font-cond) !important; text-transform: uppercase; letter-spacing: 0.01em !important; font-weight: 600;
+}
+[data-theme="sport"] [data-ui="p-title"] { font-weight: 700; line-height: 1; }
+[data-theme="sport"] [data-ui="p-name"] { font-size: 15px; line-height: 1.25; }
+
+/* things that sit on colour keep real white text */
+[data-theme="sport"] :is(.bg-brand, .bg-brand-600, .bg-emerald-500, .bg-red-600, [data-ui="hero"], [data-ui="pstage"], [data-ui="contact"], [data-ui="footer"], [data-ui="drawer"], [data-ui="adv"], [data-ui="nav"], [data-ui="flag"].bg-brand) { --color-white: #fff; }
+/* light buttons ("dark" in the base design) get dark text */
+[data-theme="sport"] .bg-ink { color: #141110; }
+[data-theme="sport"] .hover\:bg-black\/5:hover, [data-theme="sport"] .hover\:bg-sand:hover { background-color: rgb(255 255 255 / 0.07); }
+[data-theme="sport"] .bg-black\/5 { background-color: rgb(255 255 255 / 0.06); }
+[data-theme="sport"] :is(input, select, textarea) { color-scheme: dark; }
+[data-theme="sport"] :is(input, textarea)::placeholder { color: #7E746D; }
+
+/* header: dark glass bar, light text links */
+[data-theme="sport"] header { background: rgb(18 16 16 / 0.86) !important; backdrop-filter: blur(16px); border-bottom: 1px solid rgb(255 255 255 / 0.06); }
+[data-theme="sport"] [data-ui="nav"] { background: transparent !important; box-shadow: none !important; color: rgb(243 238 233 / 0.78); text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 500; }
+[data-theme="sport"] [data-ui="nav"] a:hover { background: transparent; color: #fff; text-decoration: underline; text-underline-offset: 6px; }
+[data-theme="sport"] [data-ui="nav"] a[href*="flag=sale"] { color: #FF4A3D; }
+[data-theme="sport"] [data-ui="nav-cat"] { background: transparent; color: #F3EEE9; }
+[data-theme="sport"] [data-ui="nav-cat"]:hover { background: rgb(255 255 255 / 0.07); }
+[data-theme="sport"] [data-ui="nav-dot"] { color: rgb(243 238 233 / 0.25); }
+[data-theme="sport"] [data-ui="inline-search"] form { background: rgb(255 255 255 / 0.04); border-color: rgb(255 255 255 / 0.12); }
+[data-theme="sport"] [data-ui="logo-on-light"] { display: none; }
+[data-theme="sport"] [data-ui="logo-on-dark"] { display: inline-block; }
+
+/* hero / product / contacts: deep black-red stage */
+[data-theme="sport"] :is([data-ui="hero"], [data-ui="pstage"], [data-ui="contact"]) {
+  --g-from: #4A1612 !important;
+  --g-to: #0E0B0A !important;
+  color: #fff !important;
+  border: 1px solid rgb(255 255 255 / 0.06);
+  box-shadow: var(--shadow-lift);
+}
+[data-theme="sport"] :is([data-ui="hero"], [data-ui="pstage"], [data-ui="contact"]) .text-ink { color: #fff; }
+[data-theme="sport"] :is([data-ui="hero"], [data-ui="pstage"], [data-ui="contact"]) .bg-white { background-color: #fff; color: #141110 !important; }
+[data-theme="sport"] :is([data-ui="hero"], [data-ui="pstage"]) .bg-white .text-ink, [data-theme="sport"] :is([data-ui="hero"], [data-ui="pstage"]) .bg-white .text-muted { color: #141110; }
+[data-theme="sport"] [data-ui="watermark"], [data-theme="sport"] [data-ui="cat-watermark"] { opacity: 0.05 !important; }
+[data-theme="sport"] [data-ui="hero-cta"] { background: #fff !important; color: #141110 !important; box-shadow: none; }
+[data-theme="sport"] [data-ui="buy-now"] { background: var(--color-brand) !important; color: #fff !important; box-shadow: none; }
+[data-theme="sport"] [data-ui="buy-now"]:hover { background: var(--color-brand-600) !important; }
+[data-theme="sport"] [data-ui="add-cart"]:not(:disabled):not(.bg-emerald-500) { background: #fff; color: #141110; border-color: #fff; }
+
+/* sport categories: dark glass tiles, the first one highlighted (like the reference) */
+[data-theme="sport"] [data-ui="cat-tile"] { background: #1A1716 !important; color: #F3EEE9; border: 1px solid rgb(255 255 255 / 0.07); box-shadow: none; }
+[data-theme="sport"] [data-ui="cat-tile"]:hover { border-color: rgb(224 38 31 / 0.6); }
+[data-theme="sport"] [data-ui="cat-tile"] img { opacity: .55; mix-blend-mode: luminosity; }
+[data-theme="sport"] [data-ui="cat-tile"]:hover img { opacity: .8; mix-blend-mode: normal; }
+[data-theme="sport"] [data-ui="cat-tile"] .font-display { font-family: var(--font-sans); font-weight: 600; letter-spacing: 0; }
+[data-theme="sport"] [data-ui="cat-icon"] { background: rgb(255 255 255 / 0.06); color: #F3EEE9; }
+[data-theme="sport"] [data-ui="cat-all"] { background: var(--color-brand); color: #fff; }
+[data-theme="sport"] [data-ui="cat-chip"] { background: rgb(255 255 255 / 0.06) !important; color: #F3EEE9 !important; }
+
+/* product cards: dark photo plate, light text */
+[data-theme="sport"] [data-ui="card-img"] { background: #201C1A; }
+[data-theme="sport"] [data-ui="flag"] { box-shadow: none; }
+[data-theme="sport"] [data-ui="flag"].bg-ink { background: rgb(255 255 255 / 0.9); color: #141110; }
+[data-theme="sport"] [data-ui="flag"].bg-amber-300 { background: #2A2522; color: #F3EEE9; }
+[data-theme="sport"] [data-ui="flag"].bg-white { background: rgb(20 17 16 / 0.85); color: #F3EEE9; }
+
+/* "why us", drawer, footer: deepest black */
+[data-theme="sport"] [data-ui="adv"] { background: #0B0A09; border: 1px solid rgb(255 255 255 / 0.06); }
+[data-theme="sport"] [data-ui="drawer"] { background: #0F0D0C; }
+[data-theme="sport"] [data-ui="footer"] { background: #0B0A09; border-top: 1px solid rgb(255 255 255 / 0.06); }
+
+/* soft surfaces & status colours readable on dark */
+[data-theme="sport"] .bg-red-50 { background-color: rgb(224 38 31 / 0.12); }
+[data-theme="sport"] .bg-emerald-50 { background-color: rgb(16 185 129 / 0.12); }
+[data-theme="sport"] .bg-amber-100 { background-color: rgb(245 158 11 / 0.14); }
+[data-theme="sport"] :is(.text-emerald-700, .text-emerald-800) { color: #34D399; }
+[data-theme="sport"] :is(.text-amber-700, .text-amber-900) { color: #FBBF24; }
+[data-theme="sport"] :is(.text-red-600, .text-red-700) { color: #FF6B60; }
+[data-theme="sport"] :is(.bg-zinc-100, .bg-zinc-200) { background-color: #2A2522; }
+[data-theme="sport"] :is(.border-zinc-200, .border-zinc-300) { border-color: #2E2926; }
+/* header logo: white letters on the dark bar */
+[data-theme="sport"] [data-ui="logo-hdr"] { display: none !important; }
+@media (min-width: 640px) { [data-theme="sport"] [data-ui="logo-hdr-white"] { display: block; } }
+[data-theme="sport"] :is([data-ui="hero"], [data-ui="pstage"]) .bg-white\/80 { background-color: rgb(255 255 255 / 0.9); color: #141110 !important; }

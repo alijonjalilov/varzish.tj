@@ -16,7 +16,7 @@ export type StoreSettings = {
   /** return/exchange policy and seller legal details — shown only when filled in */
   returns: L10n; seller: L10n;
   /** storefront design: "energy" (bright orange, default) or "court" (light olive) */
-  theme: "energy" | "court";
+  theme: "energy" | "court" | "sport";
   /** phone numbers are shown on the site only when the owner turns this on */
   showPhones: boolean;
   socials: Record<string, string>; seoTitle: L10n; seoDescription: L10n;

@@ -65,7 +65,8 @@ export default function Header({ locale, t, categories, visual }: Props) {
             <Menu className="size-5" />
           </button>
           <Link href={`/${locale}`} className="flex shrink-0 items-center" aria-label="VARZISH.TJ">
-            <Logo locale={locale} size={38} priority className="hidden sm:block" />
+            <span data-ui="logo-hdr" className="hidden sm:block"><Logo locale={locale} size={38} priority /></span>
+            <span data-ui="logo-hdr-white" className="hidden"><Logo locale={locale} white size={38} /></span>
             <Image src="/brand/mark.png" alt="VARZISH.TJ" width={400} height={485} priority className="h-8 w-auto sm:hidden" />
           </Link>
 

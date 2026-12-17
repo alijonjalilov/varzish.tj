@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import "@fontsource-variable/montserrat";
 import "@fontsource-variable/inter";
+import "@fontsource-variable/playfair-display";
+import "@fontsource-variable/oswald";
 import "../globals.css";
 import Header from "@/components/store/Header";
 import { Footer } from "@/components/store/Sections";
@@ -41,7 +43,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const [categories, settings] = await Promise.all([getCategories(locale), getSettings()]);
   const cats = categories.map(({ slug, name, icon, color }) => ({ slug, name, icon, color }));
   return (
-    <html lang={locale === "tg" ? "tg" : locale} data-theme={settings.theme === "court" ? "court" : "energy"}>
+    <html lang={locale === "tg" ? "tg" : locale} data-theme={settings.theme === "court" || settings.theme === "sport" ? settings.theme : "energy"}>
       <body>
         <Suspense fallback={<div className="h-16 md:h-20" />}>
           <Header locale={locale} t={{ nav: t.nav, search: t.search }} categories={cats} visual={visualSearchEnabled()} />

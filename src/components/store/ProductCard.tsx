@@ -52,7 +52,7 @@ export default function ProductCard({ p, locale, t, view = "grid", priority, fro
         <div className="flex min-w-0 flex-1 flex-col py-1">
           <Flags p={p} t={t} />
           {p.brand && <p className="mt-2 text-xs font-semibold uppercase tracking-widest text-muted">{p.brand}</p>}
-          <h3 className="mt-1 line-clamp-2 font-display text-base font-bold sm:text-lg">{p.name}</h3>
+          <h3 data-ui="p-name" className="mt-1 line-clamp-2 font-display text-base font-bold sm:text-lg">{p.name}</h3>
           {p.description && <p className="mt-2 line-clamp-2 hidden text-sm text-muted sm:block">{p.description}</p>}
           <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-3">
             <Price p={p} locale={locale} />
@@ -85,7 +85,7 @@ export default function ProductCard({ p, locale, t, view = "grid", priority, fro
             </div>
           )}
         </div>
-        <h3 className="mt-1 line-clamp-2 text-[15px] font-semibold leading-snug">{p.name}</h3>
+        <h3 data-ui="p-name" className="mt-1 line-clamp-2 text-[15px] font-semibold leading-snug">{p.name}</h3>
         {p.rating != null && (
           <p className="mt-1 flex items-center gap-1 text-xs text-muted"><Star className="size-3.5 fill-amber-400 text-amber-400" /> {p.rating} · {p.reviewsCount}</p>
         )}
@@ -98,7 +98,7 @@ export default function ProductCard({ p, locale, t, view = "grid", priority, fro
 function Price({ p, locale }: { p: Pick<ProductCardDTO, "price" | "oldPrice">; locale: Locale }) {
   return (
     <div className="flex flex-wrap items-baseline gap-x-2">
-      <span className={clsx("font-display text-lg font-extrabold", p.oldPrice && p.oldPrice > p.price && "text-brand")}>{formatPrice(p.price, locale)}</span>
+      <span data-ui="p-price" className={clsx("font-display text-lg font-extrabold", p.oldPrice && p.oldPrice > p.price && "text-brand")}>{formatPrice(p.price, locale)}</span>
       {p.oldPrice && p.oldPrice > p.price ? <span className="text-sm text-muted line-through">{formatPrice(p.oldPrice, locale)}</span> : null}
     </div>
   );

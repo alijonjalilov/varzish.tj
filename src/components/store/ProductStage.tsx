@@ -107,7 +107,7 @@ export default function ProductStage({ p, locale, t, tCart, fromCategory }: Prop
     <>
       <Flags p={{ ...p.flags, price: p.price, oldPrice: p.oldPrice }} t={t} />
       {p.brand && <p className="mt-4 text-xs font-bold uppercase tracking-[.25em] opacity-70">{p.brand}</p>}
-      <H className="mt-2 font-display text-3xl font-extrabold leading-[1.05] text-balance md:text-5xl">{p.name}</H>
+      <H data-ui="p-title" className="mt-2 font-display text-3xl font-extrabold leading-[1.05] text-balance md:text-5xl">{p.name}</H>
     </>
   );
 
@@ -190,7 +190,7 @@ export default function ProductStage({ p, locale, t, tCart, fromCategory }: Prop
           <div className="order-2 flex flex-col gap-6 lg:order-3 lg:items-end lg:pt-6 lg:text-right">
             <div className="lg:hidden">{titleBlock("h1")}</div>
             <div>
-              <p className="font-display text-4xl font-extrabold md:text-5xl">{formatPrice(p.price, locale)}</p>
+              <p data-ui="p-price" className="font-display text-4xl font-extrabold md:text-5xl">{formatPrice(p.price, locale)}</p>
               {p.oldPrice && p.oldPrice > p.price && (
                 <p className="mt-1 flex items-center gap-2 font-display text-2xl font-bold opacity-70 lg:justify-end">
                   <span className="line-through decoration-2">{formatPrice(p.oldPrice, locale)}</span>
@@ -219,7 +219,7 @@ export default function ProductStage({ p, locale, t, tCart, fromCategory }: Prop
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 p-3 backdrop-blur lg:hidden">
         <div className="flex items-center gap-3">
           <div className="min-w-0">
-            <p className="font-display text-lg font-extrabold leading-none">{formatPrice(p.price, locale)}</p>
+            <p data-ui="p-price" className="font-display text-lg font-extrabold leading-none">{formatPrice(p.price, locale)}</p>
             <p className="truncate text-xs text-muted">{[color?.name, size].filter(Boolean).join(" · ") || p.name}</p>
           </div>
           <button onClick={addToCart} disabled={!available} aria-label={t.addToCart} className={clsx("ml-auto grid size-12 shrink-0 place-items-center rounded-full border-2", !available ? "border-zinc-200 bg-zinc-100 text-muted" : added ? "border-emerald-500 bg-emerald-500 text-white" : "border-ink/15 text-ink")}>

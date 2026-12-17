@@ -12,7 +12,7 @@ export default async function DesignPage() {
   return (
     <>
       <PageHead title="Дизайн сайта" subtitle="Выберите оформление магазина. Товары, тексты и настройки не меняются — меняется только внешний вид, сразу для всех посетителей." />
-      <ThemePicker current={s.theme === "court" ? "court" : "energy"} />
+      <ThemePicker current={s.theme === "court" || s.theme === "sport" ? s.theme : "energy"} />
     </>
   );
 }

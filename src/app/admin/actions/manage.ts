@@ -522,10 +522,10 @@ export async function deleteOrders(ids: number[]): Promise<R & { deleted?: numbe
 }
 
 /** Owner switches the storefront design. */
-export async function setTheme(theme: "energy" | "court"): Promise<R> {
+export async function setTheme(theme: "energy" | "court" | "sport"): Promise<R> {
   try {
     const u = await requireAction("owner");
-    const t = z.enum(["energy", "court"]).parse(theme);
+    const t = z.enum(["energy", "court", "sport"]).parse(theme);
     await db.insert(s.storeSettings).values({ key: "theme", value: t }).onConflictDoUpdate({ target: s.storeSettings.key, set: { value: t } });
     await audit(u.id, "settings.theme", "settings", "theme", { theme: t });
     revalidatePath("/", "layout"); return { ok: true };

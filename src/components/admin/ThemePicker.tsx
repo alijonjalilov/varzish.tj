@@ -4,14 +4,38 @@ import { Check, Loader2, ExternalLink } from "lucide-react";
 import clsx from "clsx";
 import { setTheme } from "@/app/admin/actions/manage";
 
-type T = "energy" | "court";
+type T = "energy" | "court" | "sport";
 const THEMES: { key: T; name: string; text: string }[] = [
   { key: "energy", name: "Энергия", text: "Яркий оранжевый, тёмное меню, цветные плитки видов спорта и цветной фон у товара. Смело и динамично." },
   { key: "court", name: "Корт", text: "Светлый кремовый фон, белые карточки, оливковые кнопки и тонкие иконки. Спокойно и премиально." },
+  { key: "sport", name: "Спорт", text: "Тёмный фон, красные акценты, крупные заголовки с засечками и узкие жирные цены. Как журнал о спорте." },
 ];
 
 /** Schematic previews (not screenshots) so the owner sees the character of each design at a glance. */
+function SportPreview() {
+  return (
+    <div className="overflow-hidden rounded-xl border border-zinc-800" style={{ background: "#121010" }} aria-hidden>
+      <div className="flex items-center gap-2 px-3 py-2">
+        <span className="size-3 rounded-full" style={{ background: "#E0261F" }} />
+        <span className="h-2.5 w-12 rounded" style={{ background: "#F3EEE9" }} />
+        <span className="mx-auto flex gap-1.5">{[0, 1, 2, 3].map((i) => <span key={i} className="h-1.5 w-6 rounded" style={{ background: i === 3 ? "#E0261F" : "#6b625c" }} />)}</span>
+        <span className="h-4 w-10 rounded-full" style={{ background: "#F3EEE9" }} />
+      </div>
+      <div className="m-2 h-24 rounded-lg p-3" style={{ background: "radial-gradient(circle at 75% 35%, #5a1a14, #1a0d0b 55%, #0d0b0a)" }}>
+        <span className="block h-3.5 w-24 rounded-sm" style={{ background: "#F3EEE9" }} />
+        <span className="mt-1.5 flex gap-1.5"><span className="block h-3.5 w-14 rounded-sm" style={{ background: "#F3EEE9" }} /><span className="block h-3.5 w-10 rounded-sm" style={{ background: "#E0261F" }} /></span>
+        <span className="mt-3 block h-4 w-16 rounded-full" style={{ background: "#fff" }} />
+      </div>
+      <div className="m-2 grid grid-cols-4 gap-1.5">
+        {["#7a1d16", "#2a2522", "#1f1b19", "#3a1512"].map((c, i) => <span key={i} className="h-14 rounded-md" style={{ background: c }} />)}
+      </div>
+      <div className="h-6" style={{ background: "#0B0A09" }} />
+    </div>
+  );
+}
+
 function Preview({ k }: { k: T }) {
+  if (k === "sport") return <SportPreview />;
   const court = k === "court";
   const bg = court ? "#F6F5F1" : "#F4F1ED", accent = court ? "#5C6347" : "#D42800";
   return (
@@ -44,7 +68,7 @@ export function ThemePicker({ current }: { current: T }) {
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {THEMES.map((t) => {
         const on = active === t.key;
         return (
@@ -62,8 +86,8 @@ export function ThemePicker({ current }: { current: T }) {
           </section>
         );
       })}
-      {err && <p className="text-sm text-red-600 md:col-span-2">{err}</p>}
-      <a href="/ru" target="_blank" rel="noopener" className="flex w-fit items-center gap-2 text-sm font-semibold text-brand md:col-span-2"><ExternalLink className="size-4" />Открыть сайт и посмотреть</a>
+      {err && <p className="text-sm text-red-600 md:col-span-2 xl:col-span-3">{err}</p>}
+      <a href="/ru" target="_blank" rel="noopener" className="flex w-fit items-center gap-2 text-sm font-semibold text-brand md:col-span-2 xl:col-span-3"><ExternalLink className="size-4" />Открыть сайт и посмотреть</a>
     </div>
   );
 }
