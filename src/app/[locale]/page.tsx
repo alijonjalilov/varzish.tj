@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import HeroSlider from "@/components/store/HeroSlider";
+import ShopHero from "@/components/store/ShopHero";
+import { ShopCategoryStrip, ShopHead, ShopGrid, ShopPromos, ShopAdvantages } from "@/components/store/ShopHome";
 import { SectionHead, CategoryGrid, ProductRail, Advantages, ReviewsRail, ContactsBlock, SocialLinks } from "@/components/store/Sections";
 import { getCategories, getFlagged, getHomepage, getSettings, getByCategory, getSectionProducts } from "@/lib/queries";
 import { getDict, isLocale, locales, type Locale } from "@/lib/i18n";
@@ -20,8 +22,57 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const t = getDict(locale);
   const [{ sections, banners }, settings, categories] = await Promise.all([getHomepage(locale), getSettings(), getCategories(locale)]);
 
+  const shop = settings.theme === "shop";
+  const hasHero = banners.length > 0 && sections.some((x) => x.type === "HERO");
+  const hasCats = sections.some((x) => x.type === "CATEGORIES");
+  const firstRail = sections.find((x) => ["FEATURED", "BESTSELLERS", "NEW_ARRIVALS", "COLLECTION"].includes(x.type))?.id;
+  const promos = shop ? await (async () => {
+    const [sale, fresh] = await Promise.all([getFlagged("isDiscount", locale, 1), getFlagged("isNew", locale, 1)]);
+    return <ShopPromos locale={locale} t={t.home} saleImg={sale[0]?.image} newImg={fresh[0]?.image} />;
+  })() : null;
+  /** «Витрина»: product rows of five under an uppercase heading, promo pair after the first row */
+  const shopRail = (secId: number, items: Awaited<ReturnType<typeof getFlagged>>, title: string, subtitle: string | null | undefined, href: string) => (
+    <section key={secId} className="mx-auto max-w-[1400px] space-y-10 px-4 md:space-y-14 md:px-6">
+      <div><ShopHead title={title} subtitle={subtitle} href={href} linkLabel={t.home.viewAll} /><ShopGrid items={items} locale={locale} t={t.product} /></div>
+      {secId === firstRail && promos}
+    </section>
+  );
+
   const blocks = await Promise.all(sections.map(async (sec) => {
     const tr = sec.translations.find((x) => x.locale === locale);
+    if (shop) switch (sec.type) {
+      case "HERO":
+        return banners.length ? (
+          <div key={sec.id}>
+            <ShopHero banners={banners} locale={locale} cta={t.home.heroCta} allLabel={t.home.allCatalog} />
+            {hasCats && <ShopCategoryStrip categories={categories} locale={locale} saleLabel={t.nav.sale} />}
+          </div>
+        ) : null;
+      case "CATEGORIES":
+        return hasHero ? null : <div key={sec.id} className="pt-14"><ShopCategoryStrip categories={categories} locale={locale} saleLabel={t.nav.sale} /></div>;
+      case "FEATURED": {
+        const manual = await getSectionProducts(sec.id, locale);
+        const items = manual.length ? manual : await getFlagged("showOnHome", locale, 5);
+        return items.length ? shopRail(sec.id, items, tr?.title || t.home.bestsellersTitle, tr?.subtitle || t.home.bestsellersSub, `/${locale}/catalog`) : null;
+      }
+      case "BESTSELLERS":
+      case "NEW_ARRIVALS": {
+        const isB = sec.type === "BESTSELLERS";
+        const manual = await getSectionProducts(sec.id, locale);
+        const items = manual.length ? manual : await getFlagged(isB ? "isBestseller" : "isNew", locale, 5);
+        return items.length ? shopRail(sec.id, items, tr?.title || (isB ? t.home.bestsellersTitle : t.home.newTitle), tr?.subtitle || (isB ? t.home.bestsellersSub : null), `/${locale}/catalog?flag=${isB ? "bestseller" : "new"}`) : null;
+      }
+      case "COLLECTION": {
+        const manual = await getSectionProducts(sec.id, locale);
+        const items = manual.length ? manual : sec.categoryId ? await getByCategory(sec.categoryId, locale, 5) : [];
+        const catName = sec.category?.translations.find((x) => x.locale === locale)?.name;
+        return items.length ? shopRail(sec.id, items, tr?.title || `${t.home.allFor} ${catName ?? ""}`, tr?.subtitle, sec.category ? `/${locale}/c/${sec.category.slug}` : `/${locale}/catalog`) : null;
+      }
+      case "ADVANTAGES": {
+        const items = (tr?.items as { icon: string; title: string; text: string }[] | null) ?? [];
+        return items.length ? <section key={sec.id} className="mx-auto max-w-[1400px] px-4 md:px-6"><ShopAdvantages items={items} /></section> : null;
+      }
+    }
     switch (sec.type) {
       case "HERO":
         return banners.length ? (
@@ -94,7 +145,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   }));
 
   return (
-    <div className="space-y-16 pb-4 pt-2 md:space-y-24 md:pt-4">
+    <div className={shop ? "space-y-12 pb-4 pt-3 md:space-y-16 md:pt-6" : "space-y-16 pb-4 pt-2 md:space-y-24 md:pt-4"}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
         "@context": "https://schema.org", "@type": "Store", name: "VARZISH.TJ", url: `${site}/${locale}`, logo: `${site}/brand/icon-512.png`,
         currenciesAccepted: "TJS", paymentAccepted: "Cash, Bank transfer", address: { "@type": "PostalAddress", addressCountry: "TJ", addressLocality: "Dushanbe" },

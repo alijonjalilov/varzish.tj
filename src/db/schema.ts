@@ -345,6 +345,8 @@ export const homepageBanners = pgTable("homepage_banners", {
   productId: integer("product_id").references(() => products.id, { onDelete: "set null" }),
   bgFrom: varchar("bg_from", { length: 9 }).notNull().default("#FF5A1F"),
   bgTo: varchar("bg_to", { length: 9 }).notNull().default("#B32200"),
+  /** true: the image is a photo that fills the whole banner (not a cut-out product) */
+  isPhoto: boolean("is_photo").notNull().default(false),
   sortOrder: integer("sort_order").notNull().default(0),
   isActive: boolean("is_active").notNull().default(true),
 });

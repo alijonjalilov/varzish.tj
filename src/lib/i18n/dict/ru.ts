@@ -38,6 +38,7 @@ const ru = {
     page: "Страница", prev: "Назад", next: "Вперёд", flags: "Подборки",
   },
   home: {
+    saleTitle: "Скидки недели", saleText: "Товары со скидкой — пока есть на складе.", saleBtn: "Смотреть скидки", newText: "Свежие поступления каждую неделю.", newBtn: "Смотреть новинки", allCatalog: "Весь каталог", bestsellersSub: "То, что берут чаще всего",
     heroCta: "Перейти в каталог", categoriesTitle: "Виды спорта", categoriesSubtitle: "Всё для тренировок, игр и отдыха — в одном магазине",
     bestsellersTitle: "Хиты продаж", newTitle: "Новинки", viewAll: "Смотреть все", reviewsTitle: "Отзывы покупателей",
     advantagesTitle: "Почему VARZISH.TJ?", contactsTitle: "Свяжитесь с нами", allFor: "Всё для",

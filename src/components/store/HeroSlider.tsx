@@ -9,7 +9,7 @@ import { textOn } from "@/lib/color";
 import type { Locale } from "@/lib/i18n/config";
 import type { ProductCardDTO } from "@/lib/queries";
 
-export type Banner = { id: number; imageUrl: string | null; link: string | null; bgFrom: string; bgTo: string; title: string; subtitle: string; buttonText: string; product: ProductCardDTO | null };
+export type Banner = { id: number; imageUrl: string | null; isPhoto?: boolean; link: string | null; bgFrom: string; bgTo: string; title: string; subtitle: string; buttonText: string; product: ProductCardDTO | null };
 
 export default function HeroSlider({ banners, locale, cta, socials, tagline }: { banners: Banner[]; locale: Locale; cta: string; socials?: React.ReactNode; tagline?: string }) {
   const [i, setI] = useState(0);
@@ -26,7 +26,8 @@ export default function HeroSlider({ banners, locale, cta, socials, tagline }: {
   const b = banners[i];
   const next = n > 1 ? banners[(i + 1) % n] : null;
   const img = b.imageUrl ?? b.product?.image ?? null;
-  const light = textOn(b.bgFrom) === "light";
+  const photo = !!(b.isPhoto && b.imageUrl);
+  const light = photo || textOn(b.bgFrom) === "light";
   const link = b.link ? (b.link.startsWith("/") && !b.link.startsWith(`/${locale}`) ? `/${locale}${b.link}` : b.link) : b.product ? `/${locale}/p/${b.product.slug}` : `/${locale}/catalog`;
 
   return (
@@ -35,6 +36,12 @@ export default function HeroSlider({ banners, locale, cta, socials, tagline }: {
       onTouchEnd={(e) => { const s = touch.current; touch.current = null; setPaused(false); if (s == null) return; const dx = e.changedTouches[0].clientX - s; if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1); }}>
       <div data-ui="hero" className={clsx("stage stage-noise relative overflow-hidden shadow-lift sm:rounded-[var(--radius-panel)]", light ? "text-white" : "text-ink")}
         style={{ ["--g-from" as string]: b.bgFrom, ["--g-to" as string]: b.bgTo }}>
+        {photo && (
+          <>
+            <Image key={`p${b.id}`} src={b.imageUrl!} alt={b.title} fill priority sizes="(max-width:1400px) 100vw, 1400px" className="anim-swap object-cover object-[65%_40%]" />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-black/0 max-lg:bg-gradient-to-t" />
+          </>
+        )}
         {/* oversized brand mark watermark */}
         <Image data-ui="watermark" src="/brand/mark-white.png" alt="" width={400} height={485} className="pointer-events-none absolute -right-16 -top-10 w-[420px] opacity-[0.07]" />
         <div data-ui="hero-body" className="relative grid min-h-[560px] gap-6 px-6 pb-8 pt-8 md:min-h-[600px] md:px-12 md:pt-12 lg:grid-cols-[1.05fr_1fr_0.55fr]">
@@ -54,7 +61,7 @@ export default function HeroSlider({ banners, locale, cta, socials, tagline }: {
           </div>
 
           <div data-ui="hero-art" className="relative flex items-center justify-center">
-            {img ? (
+            {photo ? null : img ? (
               <div className="anim-float relative aspect-square w-full max-w-[480px]">
                 <Image key={`i${b.id}`} src={img} alt={b.product?.name ?? b.title} fill priority sizes="(max-width:1024px) 90vw, 40vw" className="anim-swap object-contain drop-shadow-[0_40px_40px_rgb(0_0_0/0.35)]" />
               </div>

@@ -429,7 +429,7 @@ function SectionEditor({ s, categories }: { s: Sec; categories: { id: number; na
 }
 
 /* ---------------------------------- Banners ---------------------------------- */
-export type BannerT = { id?: number; imageUrl: string | null; link: string | null; product: PP | null; bgFrom: string; bgTo: string; isActive: boolean; t: Record<"tg" | "ru" | "en", { title: string; subtitle: string; buttonText: string }> };
+export type BannerT = { id?: number; imageUrl: string | null; link: string | null; product: PP | null; bgFrom: string; bgTo: string; isPhoto?: boolean; isActive: boolean; t: Record<"tg" | "ru" | "en", { title: string; subtitle: string; buttonText: string }> };
 export function BannerEditor({ initial, onDone }: { initial: BannerT; onDone?: () => void }) {
   const [b, setB] = useState(initial);
   const { pending, err, ok, run } = useAct();
@@ -450,9 +450,10 @@ export function BannerEditor({ initial, onDone }: { initial: BannerT; onDone?: (
           <Field label="Цвета фона"><div className="flex items-center gap-2"><input type="color" value={b.bgFrom} onChange={(e) => setB({ ...b, bgFrom: e.target.value })} className="h-10 w-12 rounded" /><input type="color" value={b.bgTo} onChange={(e) => setB({ ...b, bgTo: e.target.value })} className="h-10 w-12 rounded" />
             <button type="button" onClick={() => setB({ ...b, bgFrom: "#FF5A1F", bgTo: "#A82300" })} className="text-xs underline">фирменный</button></div></Field>
         </div>
+        <Toggle on={!!b.isPhoto} onChange={(isPhoto) => setB({ ...b, isPhoto })} label="Фото на весь баннер (а не вырезанный товар)" className="max-w-md" />
         <Toggle on={b.isActive} onChange={(isActive) => setB({ ...b, isActive })} label="Показывать на сайте" className="max-w-xs" />
         <div className="flex items-center gap-3">
-          <Btn type="button" disabled={pending} onClick={() => run(() => A.saveBanner({ id: b.id, imageUrl: b.imageUrl, link: b.link, productId: b.product?.id ?? null, bgFrom: b.bgFrom, bgTo: b.bgTo, isActive: b.isActive, t: b.t }), onDone)}>{pending && <Loader2 className="size-4 animate-spin" />}Сохранить баннер</Btn>
+          <Btn type="button" disabled={pending} onClick={() => run(() => A.saveBanner({ id: b.id, imageUrl: b.imageUrl, link: b.link, productId: b.product?.id ?? null, bgFrom: b.bgFrom, bgTo: b.bgTo, isPhoto: !!b.isPhoto, isActive: b.isActive, t: b.t }), onDone)}>{pending && <Loader2 className="size-4 animate-spin" />}Сохранить баннер</Btn>
           <Status err={err} ok={ok} />
         </div>
       </div>

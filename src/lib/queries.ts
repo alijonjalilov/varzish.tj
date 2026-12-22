@@ -16,7 +16,7 @@ export type StoreSettings = {
   /** return/exchange policy and seller legal details — shown only when filled in */
   returns: L10n; seller: L10n;
   /** storefront design: "energy" (bright orange, default) or "court" (light olive) */
-  theme: "energy" | "court" | "sport";
+  theme: "energy" | "court" | "sport" | "shop";
   /** phone numbers are shown on the site only when the owner turns this on */
   showPhones: boolean;
   socials: Record<string, string>; seoTitle: L10n; seoDescription: L10n;
@@ -110,7 +110,7 @@ export async function getCardsByIds(ids: number[], locale: Locale) {
   return ids.map((id) => map.get(id)).filter(Boolean) as ProductCardDTO[];
 }
 
-export async function getFlagged(flag: "isBestseller" | "isNew" | "isPopular" | "showOnHome", locale: Locale, limit = 12) {
+export async function getFlagged(flag: "isBestseller" | "isNew" | "isPopular" | "isDiscount" | "showOnHome", locale: Locale, limit = 12) {
   const rows = await baseCardQuery(locale).where(and(published, eq(s.products[flag], true)))
     .orderBy(desc(s.products.inStock), desc(s.products.updatedAt)).limit(limit);
   return rows.map(toCard);
@@ -306,7 +306,7 @@ export async function getHomepage(locale: Locale) {
   const bannerData = await Promise.all(banners.map(async (b) => {
     const t = b.translations.find((x) => x.locale === locale);
     const product = b.productId ? (await getCardsByIds([b.productId], locale))[0] ?? null : null;
-    return { id: b.id, imageUrl: b.imageUrl, link: b.link, bgFrom: b.bgFrom, bgTo: b.bgTo, title: t?.title ?? "", subtitle: t?.subtitle ?? "", buttonText: t?.buttonText ?? "", product };
+    return { id: b.id, imageUrl: b.imageUrl, isPhoto: b.isPhoto, link: b.link, bgFrom: b.bgFrom, bgTo: b.bgTo, title: t?.title ?? "", subtitle: t?.subtitle ?? "", buttonText: t?.buttonText ?? "", product };
   }));
   return { sections, banners: bannerData.filter((b) => b.title || b.product) };
 }

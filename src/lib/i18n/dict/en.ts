@@ -40,6 +40,7 @@ const en: Dict = {
     page: "Page", prev: "Previous", next: "Next", flags: "Collections",
   },
   home: {
+    saleTitle: "Deals of the week", saleText: "Discounted items — while stock lasts.", saleBtn: "See deals", newText: "Fresh arrivals every week.", newBtn: "See new arrivals", allCatalog: "Full catalog", bestsellersSub: "What people buy most",
     heroCta: "Shop the catalog", categoriesTitle: "Sports", categoriesSubtitle: "Everything for training, games and outdoors — in one store",
     bestsellersTitle: "Bestsellers", newTitle: "New arrivals", viewAll: "View all", reviewsTitle: "Customer reviews",
     advantagesTitle: "Why VARZISH.TJ?", contactsTitle: "Get in touch", allFor: "Everything for",

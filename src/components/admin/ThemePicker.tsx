@@ -4,10 +4,11 @@ import { Check, Loader2, ExternalLink } from "lucide-react";
 import clsx from "clsx";
 import { setTheme } from "@/app/admin/actions/manage";
 
-type T = "energy" | "court" | "sport";
+type T = "energy" | "court" | "sport" | "shop";
 const THEMES: { key: T; name: string; text: string }[] = [
   { key: "energy", name: "Энергия", text: "Яркий оранжевый, тёмное меню, цветные плитки видов спорта и цветной фон у товара. Смело и динамично." },
   { key: "court", name: "Корт", text: "Светлый кремовый фон, белые карточки, оливковые кнопки и тонкие иконки. Спокойно и премиально." },
+  { key: "shop", name: "Витрина", text: "Как большой спортивный магазин: широкий поиск, компактный баннер-фото, полоса разделов и товары рядами. На телефоне — нижние вкладки." },
   { key: "sport", name: "Спорт", text: "Тёмный фон, красные акценты, крупные заголовки с засечками и узкие жирные цены. Как журнал о спорте." },
 ];
 
@@ -34,8 +35,28 @@ function SportPreview() {
   );
 }
 
+function ShopPreview() {
+  return (
+    <div className="overflow-hidden rounded-xl border border-zinc-200" style={{ background: "#F4F2EE" }} aria-hidden>
+      <div className="flex items-center gap-2 bg-white px-3 py-2">
+        <span className="h-2.5 w-12 rounded" style={{ background: "#E02A00" }} />
+        <span className="flex h-4 flex-1 items-center justify-end rounded-full border border-zinc-200 pr-0.5"><span className="h-3 w-4 rounded-full" style={{ background: "#E02A00" }} /></span>
+        <span className="size-2.5 rounded-full bg-zinc-300" /><span className="size-2.5 rounded-full bg-zinc-300" />
+      </div>
+      <div className="relative mx-2 mt-2 h-20 overflow-hidden rounded-lg" style={{ background: "linear-gradient(90deg,#141110 35%,#5b5550)" }}>
+        <span className="absolute left-3 top-4 block h-2.5 w-16 rounded-sm bg-white" /><span className="absolute left-3 top-8 block h-2.5 w-10 rounded-sm" style={{ background: "#FF5A2A" }} />
+        <span className="absolute left-3 top-[52px] block h-3.5 w-12 rounded-full" style={{ background: "#E02A00" }} />
+      </div>
+      <div className="relative mx-5 -mt-2 flex justify-between rounded-md bg-white px-2 py-1.5 shadow">{[0, 1, 2, 3, 4, 5].map((i) => <span key={i} className="size-3 rounded-full" style={{ background: i === 5 ? "#FFE3D9" : "#EEE9E3" }} />)}</div>
+      <div className="m-2 grid grid-cols-5 gap-1">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="h-10 rounded bg-white" />)}</div>
+      <div className="mx-2 mb-2 grid grid-cols-2 gap-1"><span className="h-5 rounded" style={{ background: "#E02A00" }} /><span className="h-5 rounded" style={{ background: "#1D2420" }} /></div>
+    </div>
+  );
+}
+
 function Preview({ k }: { k: T }) {
   if (k === "sport") return <SportPreview />;
+  if (k === "shop") return <ShopPreview />;
   const court = k === "court";
   const bg = court ? "#F6F5F1" : "#F4F1ED", accent = court ? "#5C6347" : "#D42800";
   return (
@@ -68,7 +89,7 @@ export function ThemePicker({ current }: { current: T }) {
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-4 md:grid-cols-2">
       {THEMES.map((t) => {
         const on = active === t.key;
         return (
@@ -86,8 +107,8 @@ export function ThemePicker({ current }: { current: T }) {
           </section>
         );
       })}
-      {err && <p className="text-sm text-red-600 md:col-span-2 xl:col-span-3">{err}</p>}
-      <a href="/ru" target="_blank" rel="noopener" className="flex w-fit items-center gap-2 text-sm font-semibold text-brand md:col-span-2 xl:col-span-3"><ExternalLink className="size-4" />Открыть сайт и посмотреть</a>
+      {err && <p className="text-sm text-red-600 md:col-span-2">{err}</p>}
+      <a href="/ru" target="_blank" rel="noopener" className="flex w-fit items-center gap-2 text-sm font-semibold text-brand md:col-span-2"><ExternalLink className="size-4" />Открыть сайт и посмотреть</a>
     </div>
   );
 }

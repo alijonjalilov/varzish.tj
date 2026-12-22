@@ -84,7 +84,7 @@ export default function Header({ locale, t, categories, visual }: Props) {
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-1 lg:ml-0">
+          <div data-ui="hdr-right" className="ml-auto flex items-center gap-1 lg:ml-0">
             {/* wide search field: grows in place when clicked (no window in the middle) */}
             <InlineSearch locale={locale} t={t.search} visual={visual} placeholder={t.nav.searchTab + "…"} />
             <button onClick={() => setSearchOpen(true)} data-ui="hdr-search" className="grid size-10 place-items-center rounded-full hover:bg-black/5 sm:hidden" aria-label={t.search.button}>
@@ -293,6 +293,7 @@ function InlineSearch({ locale, t, visual, placeholder }: { locale: Locale; t: D
           </label>
         )}
         {q && focus && <button type="button" onClick={() => setQ("")} className="grid size-7 shrink-0 place-items-center rounded-full hover:bg-sand" aria-label="×"><X className="size-4" /></button>}
+        <button type="submit" data-ui="search-go" className="hidden" aria-label={t.button}><Search className="size-5" /></button>
       </form>
       {showList && (
         <div className="absolute right-0 top-12 z-50 w-[360px] overflow-hidden rounded-3xl bg-white p-2 shadow-lift anim-fade-up">

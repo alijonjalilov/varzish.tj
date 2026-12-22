@@ -40,6 +40,7 @@ const tg: Dict = {
     page: "Саҳифа", prev: "Қаблӣ", next: "Баъдӣ", flags: "Интихобҳо",
   },
   home: {
+    saleTitle: "Тахфифҳои ҳафта", saleText: "Молҳо бо тахфиф — то даме ки дар анбор ҳастанд.", saleBtn: "Дидани тахфифҳо", newText: "Молҳои нав ҳар ҳафта.", newBtn: "Дидани навҳо", allCatalog: "Ҳамаи каталог", bestsellersSub: "Он чи бештар мехаранд",
     heroCta: "Ба каталог гузаштан", categoriesTitle: "Намудҳои варзиш", categoriesSubtitle: "Ҳама чиз барои машқ, бозӣ ва истироҳат — дар як мағоза",
     bestsellersTitle: "Хитҳои фурӯш", newTitle: "Навигариҳо", viewAll: "Ҳамаро дидан", reviewsTitle: "Шарҳҳои харидорон",
     advantagesTitle: "Чаро VARZISH.TJ?", contactsTitle: "Бо мо тамос гиред", allFor: "Ҳама чиз барои",

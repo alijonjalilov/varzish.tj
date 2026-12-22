@@ -275,7 +275,7 @@ export async function deleteSection(id: number): Promise<R> {
 
 const BannerIn = z.object({
   id: z.number().int().positive().optional(), imageUrl: z.string().max(1000).nullable(), link: z.string().trim().max(500).nullable(),
-  productId: z.number().int().positive().nullable(), bgFrom: hex, bgTo: hex, isActive: z.boolean(),
+  productId: z.number().int().positive().nullable(), bgFrom: hex, bgTo: hex, isActive: z.boolean(), isPhoto: z.boolean().optional(),
   t: z.record(z.enum(["tg", "ru", "en"]), z.object({ title: z.string().trim().max(160), subtitle: z.string().trim().max(400), buttonText: z.string().trim().max(40) })),
 });
 export async function saveBanner(input: z.input<typeof BannerIn>): Promise<R> {
@@ -294,7 +294,7 @@ export async function saveBanner(input: z.input<typeof BannerIn>): Promise<R> {
     if (b.link && !/^(\/|https:\/\/)/.test(b.link)) return { ok: false, error: "Ссылка должна начинаться с / или https://" };
     await db.transaction(async (tx) => {
       let id = b.id;
-      const vals = { imageUrl: b.imageUrl, link: b.link || null, productId: b.productId, bgFrom: b.bgFrom, bgTo: b.bgTo, isActive: b.isActive };
+      const vals = { imageUrl: b.imageUrl, link: b.link || null, productId: b.productId, bgFrom: b.bgFrom, bgTo: b.bgTo, isActive: b.isActive, isPhoto: b.isPhoto ?? false };
       if (id) await tx.update(s.homepageBanners).set(vals).where(eq(s.homepageBanners.id, id));
       else {
         const [{ m }] = await tx.select({ m: sql<number>`coalesce(max(sort_order), -1)::int` }).from(s.homepageBanners);
@@ -522,10 +522,10 @@ export async function deleteOrders(ids: number[]): Promise<R & { deleted?: numbe
 }
 
 /** Owner switches the storefront design. */
-export async function setTheme(theme: "energy" | "court" | "sport"): Promise<R> {
+export async function setTheme(theme: "energy" | "court" | "sport" | "shop"): Promise<R> {
   try {
     const u = await requireAction("owner");
-    const t = z.enum(["energy", "court", "sport"]).parse(theme);
+    const t = z.enum(["energy", "court", "sport", "shop"]).parse(theme);
     await db.insert(s.storeSettings).values({ key: "theme", value: t }).onConflictDoUpdate({ target: s.storeSettings.key, set: { value: t } });
     await audit(u.id, "settings.theme", "settings", "theme", { theme: t });
     revalidatePath("/", "layout"); return { ok: true };

@@ -13,7 +13,7 @@ export default async function Banners() {
     .from(s.products).innerJoin(s.productTranslations, and(eq(s.productTranslations.productId, s.products.id), eq(s.productTranslations.locale, "ru"))).where(inArray(s.products.id, pids)) : [];
   const data: BannerT[] = rows.map((b) => {
     const t = (l: "tg" | "ru" | "en") => { const r = b.translations.find((x) => x.locale === l); return { title: r?.title ?? "", subtitle: r?.subtitle ?? "", buttonText: r?.buttonText ?? "" }; };
-    return { id: b.id, imageUrl: b.imageUrl, link: b.link, product: prods.find((p) => p.id === b.productId) ?? null, bgFrom: b.bgFrom, bgTo: b.bgTo, isActive: b.isActive, t: { tg: t("tg"), ru: t("ru"), en: t("en") } };
+    return { id: b.id, imageUrl: b.imageUrl, link: b.link, product: prods.find((p) => p.id === b.productId) ?? null, bgFrom: b.bgFrom, bgTo: b.bgTo, isPhoto: b.isPhoto, isActive: b.isActive, t: { tg: t("tg"), ru: t("ru"), en: t("en") } };
   });
   return (<><PageHead title="Рекламные баннеры" subtitle="Слайды главного экрана. Порядок — стрелками. Каждый баннер на трёх языках." /><BannerList rows={data} /></>);
 }
