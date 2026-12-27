@@ -173,15 +173,18 @@ export async function saveProduct(payload: ProductPayload): Promise<SaveResult> 
 
     if (mediaAllowed || !p.id) {
       const oldImgs = await tx.select().from(s.productImages).where(eq(s.productImages.productId, pid));
-      const keepImg = p.images.map((i) => i.id).filter(Boolean) as number[];
-      for (const o of oldImgs) if (!keepImg.includes(o.id) && o.storageKey) removedKeys.push(o.storageKey);
+      // a file is deleted only when no image in the saved list still points to it
+      // (rows are re-created on every save, so their ids change — never compare by id)
+      const keepImg = new Set(p.images.flatMap((i) => [i.storageKey, i.url]).filter(Boolean) as string[]);
+      for (const o of oldImgs) if (o.storageKey && !keepImg.has(o.storageKey) && !keepImg.has(o.url)) removedKeys.push(o.storageKey);
       await tx.delete(s.productImages).where(eq(s.productImages.productId, pid));
       if (p.images.length) await tx.insert(s.productImages).values(p.images.map((im, i) => ({
         productId: pid, url: im.url, storageKey: im.storageKey ?? null, width: im.width ?? null, height: im.height ?? null, sortOrder: i,
         colorId: im.colorKey ? colorIdByKey.get(im.colorKey) ?? null : null,
       })));
       const oldVids = await tx.select().from(s.productVideos).where(eq(s.productVideos.productId, pid));
-      for (const o of oldVids) if (!p.videos.some((v) => v.id === o.id) && o.storageKey) removedKeys.push(o.storageKey);
+      const keepVid = new Set(p.videos.flatMap((v) => [v.storageKey, v.url]).filter(Boolean) as string[]);
+      for (const o of oldVids) if (o.storageKey && !keepVid.has(o.storageKey) && !keepVid.has(o.url)) removedKeys.push(o.storageKey);
       await tx.delete(s.productVideos).where(eq(s.productVideos.productId, pid));
       if (p.videos.length) await tx.insert(s.productVideos).values(p.videos.map((v, i) => ({ productId: pid, url: v.url, storageKey: v.storageKey ?? null, sortOrder: i })));
     }
