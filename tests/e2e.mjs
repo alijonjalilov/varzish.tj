@@ -166,6 +166,25 @@ const [chooser] = await Promise.all([a.waitForEvent("filechooser"), a.click("tex
 await chooser.setFiles("public/demo/demo-treadmill-run-x-black-0.webp");
 await a.waitForSelector('text=ГЛАВНОЕ', { timeout: 15000 });
 ok("photo upload + compression", true);
+// photo editor: background removed, another variant, erase + undo, accept → replaces the photo in the list
+const px = (fx, fy) => a.evaluate(([fx, fy]) => { const c = document.querySelector('[data-testid="photo-canvas"]'); return c.getContext("2d").getImageData(c.width * fx | 0, c.height * fy | 0, 1, 1).data[3]; }, [fx, fy]);
+const dlg = a.locator('[role="dialog"][aria-label="Редактор фото"]');
+await a.setInputFiles('[data-testid="edit-file"]', "tests/fixtures/ball-on-floor.jpg");
+await dlg.locator("text=Вариант 1 из 3").waitFor({ timeout: 30000 });
+ok("photo editor: background removed automatically", (await px(0.02, 0.02)) === 0 && (await px(0.5, 0.5)) === 255);
+await dlg.locator('button:has-text("Ещё вариант")').click(); await dlg.locator("text=Вариант 2 из 3").waitFor({ timeout: 30000 });
+const cb = await a.locator('[data-testid="photo-canvas"]').boundingBox();
+await a.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2); await a.mouse.down(); await a.mouse.move(cb.x + cb.width * 0.6, cb.y + cb.height / 2, { steps: 4 }); await a.mouse.up();
+const erased = (await px(0.5, 0.5)) === 0;
+await dlg.locator('button:has-text("Отменить шаг")').click();
+ok("photo editor: eraser and undo", erased && (await px(0.5, 0.5)) === 255);
+await dlg.locator('button:has-text("Принять")').click(); await dlg.waitFor({ state: "detached", timeout: 20000 });
+ok("photo editor: edited photo added", (await a.locator('button:has-text("Редактировать")').count()) === 2);
+await a.locator('button:has-text("Редактировать")').nth(1).click(); await a.setViewportSize({ width: 390, height: 844 });
+await dlg.locator('button:has-text("Убрать фон автоматически"):not([disabled])').click(); await dlg.locator("text=Вариант 1 из 3").waitFor({ timeout: 30000 });
+await a.screenshot({ path: `${OUT}/a_photo_editor_phone.png` });
+ok("photo editor fits a phone", await dlg.locator('button:has-text("Принять")').evaluate((e) => { const r = e.getBoundingClientRect(); return r.right <= innerWidth && r.bottom <= innerHeight; }));
+await dlg.locator('button:has-text("Отмена")').click(); await a.setViewportSize({ width: 1440, height: 900 });
 await a.fill('input[placeholder^="Например: Беговая"]', "Беговая дорожка Home Pro");
 await a.waitForTimeout(300);
 ok("smart suggestion appears for treadmill", (await a.locator("text=Подсказки").count()) === 1);

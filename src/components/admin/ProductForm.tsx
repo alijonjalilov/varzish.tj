@@ -3,12 +3,13 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import clsx from "clsx";
-import { Wand2, Plus, Trash2, ChevronLeft, ChevronRight, Upload, Loader2, Check, X, Video, Save, ExternalLink, Sparkles, ChevronDown, Languages, AlertTriangle } from "lucide-react";
+import { Wand2, Plus, Trash2, ChevronLeft, ChevronRight, Upload, Loader2, Check, X, Video, Save, ExternalLink, Sparkles, Scissors, ChevronDown, Languages, AlertTriangle } from "lucide-react";
 import { saveProduct, deleteProduct, type ProductPayload } from "@/app/admin/actions/products";
 import { suggestForName, TEMPLATES, ATTRS } from "@/lib/templates";
 import { sortSizes } from "@/lib/sizes";
 import { stageColors, autoStage, BG_PRESETS } from "@/lib/color";
 import { Btn, Field, inputCls } from "./ui";
+import PhotoEditor from "./PhotoEditor";
 
 type L3 = { tg: string; ru: string; en: string };
 type Color = { key: string; id?: number; nameTg: string; nameRu: string; nameEn: string; hex: string; bgFrom: string | null; bgTo: string | null };
@@ -110,7 +111,7 @@ export default function ProductForm({ initial, categories, brands, canDelete, ca
   return (
     <div className="mx-auto max-w-4xl pb-28">
       <div className="space-y-4">
-        <Step n={1} title="Фотографии" hint="Сначала фото. Лучше всего — PNG/WebP без фона или чёткое фото на светлом фоне. Первое фото — главное.">
+        <Step n={1} title="Фотографии" hint="Первое фото — главное. Если фон не нравится, его можно убрать прямо здесь.">
           {!canMedia && <p className="mb-3 text-xs text-amber-700">У вас нет права «Управление фотографиями».</p>}
           <MediaEditor images={f.images} colors={f.colors} disabled={!canMedia} onImages={(v) => set("images", v)} />
         </Step>
@@ -370,6 +371,14 @@ function MediaEditor({ images, colors, onImages, disabled }: { images: Img[]; co
   const [err, setErr] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const editInput = useRef<HTMLInputElement>(null);
+  /** photo open in the editor: one already in the list (index) or a new file from the device */
+  const [edit, setEdit] = useState<{ src: string; url?: string; auto: boolean } | null>(null);
+  const closeEdit = () => { if (edit?.src.startsWith("blob:")) URL.revokeObjectURL(edit.src); setEdit(null); };
+  const applyEdit = (n: { url: string; storageKey: string; width: number; height: number }) => {
+    onImages(edit?.url ? images.map((x) => x.url === edit.url ? { ...n, colorKey: x.colorKey } : x) : [...images, { ...n, colorKey: null }]);
+    closeEdit();
+  };
   const upload = async (files: FileList | File[]) => {
     if (disabled) return;
     setBusy(true); setErr(null);
@@ -391,6 +400,13 @@ function MediaEditor({ images, colors, onImages, disabled }: { images: Img[]; co
         <p className="text-xs text-zinc-400">JPG, PNG, WebP до 15 МБ · можно сразу несколько</p>
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden onChange={(e) => e.target.files && upload(e.target.files)} />
       </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Btn type="button" variant="dark" onClick={() => editInput.current?.click()}><Scissors className="size-4" /> Добавить фото и убрать фон</Btn>
+        <span className="text-xs text-zinc-500">Откроется редактор: фон уберётся сам, результат можно поправить вручную</span>
+        <input ref={editInput} type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden data-testid="edit-file"
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setEdit({ src: URL.createObjectURL(f), auto: true }); }} />
+      </div>
+      {edit && <PhotoEditor src={edit.src} auto={edit.auto} onCancel={closeEdit} onDone={applyEdit} />}
       {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
       {images.length > 0 && (
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -400,6 +416,7 @@ function MediaEditor({ images, colors, onImages, disabled }: { images: Img[]; co
                 <Image src={im.url} alt="" fill sizes="200px" className="object-contain p-2" />
                 {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-zinc-900 px-2 py-0.5 text-[10px] font-bold text-white">ГЛАВНОЕ</span>}
               </div>
+              <button type="button" onClick={() => setEdit({ src: im.url, url: im.url, auto: false })} className="mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-zinc-100 text-xs font-semibold hover:bg-zinc-200"><Scissors className="size-3.5" /> Редактировать</button>
               {colors.length > 1 && (
                 <select value={im.colorKey ?? ""} onChange={(e) => onImages(images.map((x, j) => j === i ? { ...x, colorKey: e.target.value || null } : x))} className={inputCls + " mt-2 h-8 text-xs"}>
                   <option value="">Для всех цветов</option>{colors.map((c) => <option key={c.key} value={c.key}>{c.nameRu || c.hex}</option>)}

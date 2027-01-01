@@ -19,6 +19,7 @@ ok("courier feed requires login", (await st("/api/courier/feed")) === 403);
 ok("drafts API rejects cross-site POST", (await st("/api/admin/drafts", { method: "POST", headers: { origin: "https://evil.example" } })) === 403);
 ok("drafts API rejects anonymous same-origin POST", (await st("/api/admin/drafts", { method: "POST", headers: { origin: BASE }, body: new FormData() })) === 403);
 ok("upload API rejects anonymous POST", (await st("/api/admin/upload", { method: "POST", headers: { origin: BASE }, body: new FormData() })) === 403);
+ok("cutout API rejects anonymous POST", (await st("/api/admin/cutout", { method: "POST", headers: { origin: BASE }, body: new FormData() })) === 403);
 // 3. orders can't be enumerated
 ok("random order token → 404", (await st("/ru/order/AAAAAAAAAAAAAAAAAAAAAAAA")) === 404);
 ok("order status API: bad token rejected", (await st("/api/order/1234")) === 400);
