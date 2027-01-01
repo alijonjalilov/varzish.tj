@@ -28,6 +28,8 @@ const h = (await fetch(BASE + "/ru")).headers;
 ok("CSP with nonce", /script-src 'self' 'nonce-/.test(h.get("content-security-policy") ?? ""));
 ok("frame-ancestors none", /frame-ancestors 'none'/.test(h.get("content-security-policy") ?? ""));
 ok("HSTS", !!h.get("strict-transport-security"));
+const fr = async (path, site) => (await fetch(BASE + path, { redirect: "manual", headers: { "sec-fetch-dest": "iframe", "sec-fetch-site": site } })).headers.get("content-security-policy") ?? "";
+ok("framing: only our own /phone page, never the admin", /frame-ancestors 'self'/.test(await fr("/ru", "same-origin")) && /frame-ancestors 'none'/.test(await fr("/ru", "cross-site")) && /frame-ancestors 'none'/.test(await fr("/admin/login", "same-origin")));
 ok("X-Frame-Options DENY", h.get("x-frame-options") === "DENY");
 ok("nosniff", h.get("x-content-type-options") === "nosniff");
 ok("no X-Powered-By", !h.get("x-powered-by"));

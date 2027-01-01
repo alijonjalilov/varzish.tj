@@ -47,6 +47,22 @@ await p.goto(BASE + "/ru/c/fitness?stock=1&flag=new", { waitUntil: "networkidle"
 await p.screenshot({ path: `${OUT}/m_catalog.png` });
 
 // product: colors + sizes + cart
+// /phone: the shop inside a phone, with a pointer that marks what to change
+{
+  const q = await newPage(p.context()); await q.setViewportSize({ width: 1200, height: 860 });
+  await q.goto(BASE + "/phone", { waitUntil: "networkidle" });
+  const f = q.frameLocator('[data-testid="phone-frame"]');
+  await q.click('button:has-text("Каталог")'); await f.locator("main [data-pt-card]").first().waitFor({ timeout: 15000 });
+  ok("phone view shows the mobile site", await f.locator('button:has-text("Фильтры")').first().isVisible());
+  await q.click('button:has-text("Отметить, что изменить")'); await f.locator('button:has-text("Фильтры")').first().click();
+  await q.fill('[data-testid="phone-notes"] textarea', "поднять выше");
+  const note = await q.locator('[data-testid="phone-notes"]').innerText();
+  ok("phone view: pointing at a place makes a note instead of pressing it", note.includes("кнопка «Фильтры") && !(await f.locator("text=Показать").first().isVisible().catch(() => false)));
+  await q.screenshot({ path: `${OUT}/phone_view.png` });
+  await f.locator("main [data-pt-card]").first().click({ position: { x: 40, y: 80 } }); await f.locator('[data-testid="pstage-back"]').waitFor({ timeout: 15000 });
+  ok("phone view: products open inside the phone", true);
+  await q.screenshot({ path: `${OUT}/phone_view2.png` }); await q.close();
+}
 // card ⇄ product page transition: grows into the page, "‹" returns to the same place; nothing is left behind
 await p.goto(BASE + "/ru/catalog", { waitUntil: "networkidle" });
 await p.evaluate(() => window.scrollTo({ top: 260, behavior: "instant" })); await p.waitForTimeout(300);

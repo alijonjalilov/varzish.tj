@@ -13,7 +13,7 @@ function detect(req: NextRequest) {
 }
 
 /** Content-Security-Policy with a per-request nonce: only our own scripts may run. */
-function csp(nonce: string) {
+function csp(nonce: string, frame: { inOurPhone: boolean; isPhone: boolean }) {
   const dev = process.env.NODE_ENV !== "production";
   const r2 = (() => { try { return process.env.R2_PUBLIC_URL ? new URL(process.env.R2_PUBLIC_URL).origin : ""; } catch { return ""; } })();
   return [
@@ -24,8 +24,8 @@ function csp(nonce: string) {
     `media-src 'self' blob: ${r2}`.trim(),
     "font-src 'self' data:",
     "connect-src 'self'",
-    "frame-src https://www.youtube-nocookie.com",
-    "frame-ancestors 'none'",
+    `frame-src ${frame.isPhone ? "'self' " : ""}https://www.youtube-nocookie.com`,
+    `frame-ancestors ${frame.inOurPhone ? "'self'" : "'none'"}`,
     "base-uri 'self'",
     "form-action 'self'",
     "object-src 'none'",
@@ -35,7 +35,12 @@ function csp(nonce: string) {
 /** Pass the request on, with the CSP nonce visible to Next.js (it adds the nonce to its own scripts). */
 function next(req: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
-  const policy = csp(nonce);
+  const { pathname } = req.nextUrl;
+  const policy = csp(nonce, {
+    isPhone: pathname === "/phone",
+    // only our own /phone page may show the shop in a frame; other sites and the admin panel stay forbidden
+    inOurPhone: !pathname.startsWith("/admin") && req.headers.get("sec-fetch-dest") === "iframe" && req.headers.get("sec-fetch-site") === "same-origin",
+  });
   const headers = new Headers(req.headers);
   headers.set("x-nonce", nonce);
   headers.set("content-security-policy", policy);
@@ -57,7 +62,7 @@ export function middleware(req: NextRequest) {
     }
   }
   if (pathname.startsWith("/api") || pathname.startsWith("/media")) return NextResponse.next();
-  if (pathname.startsWith("/admin")) return next(req);
+  if (pathname.startsWith("/admin") || pathname === "/phone") return next(req);
   if (LOCALES.includes(first)) {
     const res = next(req);
     if (req.cookies.get(COOKIE)?.value !== first) {
