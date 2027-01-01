@@ -401,11 +401,11 @@ await a.click('button:has-text("Удалить выбранные")'); await a.w
 ok("courier deleted via selection", (await a.locator('section:has-text("Курьер Тест")').count()) === 0);
 // design switch
 await a.goto(BASE + "/admin/design", { waitUntil: "networkidle" });
-await a.locator('section:has-text("«Корт»") button:has-text("Включить")').click(); await a.waitForTimeout(1500);
+await a.locator('[data-testid="theme-court"]').click(); await a.waitForTimeout(1500);
 const th = await fetch(BASE + "/ru").then((r) => r.text());
 ok("design «Корт» switched on for the site", th.includes('data-theme="court"'));
 await a.reload({ waitUntil: "networkidle" });
-await a.locator('section:has-text("«Энергия»") button:has-text("Включить")').click(); await a.waitForTimeout(1500);
+await a.locator('[data-testid="theme-energy"]').click(); await a.waitForTimeout(1500);
 ok("design back to «Энергия»", (await fetch(BASE + "/ru").then((r) => r.text())).includes('data-theme="energy"'));
 await a.goto(BASE + "/admin/login", { waitUntil: "networkidle" }).catch(() => {});
 

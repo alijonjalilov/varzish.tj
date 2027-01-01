@@ -11,7 +11,7 @@ export default async function DesignPage() {
   const s = await getSettings();
   return (
     <>
-      <PageHead title="Дизайн сайта" subtitle="Выберите оформление магазина. Товары, тексты и настройки не меняются — меняется только внешний вид, сразу для всех посетителей." />
+      <PageHead title="Дизайн сайта" subtitle="Нажмите на оформление, и сайт сразу сменит вид для всех посетителей. Товары и тексты не меняются." />
       <ThemePicker current={(["court", "sport", "shop"] as const).find((x) => x === s.theme) ?? "energy"} />
     </>
   );
