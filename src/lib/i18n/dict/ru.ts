@@ -71,7 +71,8 @@ const ru = {
   order: {
     thanks: "Спасибо за заказ!", number: "Заказ №", created: "Мы получили ваш заказ и скоро свяжемся с вами для подтверждения.",
     status: "Статус", items: "Товары", saveLink: "Сохраните эту страницу — по ней можно проверить статус заказа.",
-    statuses: { NEW: "Новый", CONFIRMED: "Подтверждён", PREPARING: "Готовится", SHIPPED: "Передан доставке", DELIVERED: "Доставлен", CANCELLED: "Отменён" },
+    statuses: { NEW: "Новый", CONFIRMED: "Подтверждён", PREPARING: "Готовится", SHIPPED: "Доставляется", DELIVERED: "Доставлен", CANCELLED: "Отменён" },
+    pickupReady: "Готов к выдаче", pickupTaken: "Выдан", courierCalls: "Доставщик скоро вам позвонит.", deliverBy: "Доставим до {when}", pickupCan: "Можно забирать заказ.",
     deliveryInfo: "Получение", customer: "Получатель", live: "Статус обновляется автоматически",
     receivedQ: "Вы получили заказ?", yes: "Да, получил", no: "Нет", receivedThanks: "Спасибо за ответ!", notReceived: "Спасибо, мы свяжемся с вами и всё проверим.",
     reviewAsk: "Оставьте отзыв о товаре — это поможет другим покупателям", leaveReview: "Оставить отзыв", verified: "Покупка подтверждена",

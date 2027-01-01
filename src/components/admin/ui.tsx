@@ -34,8 +34,8 @@ export function Badge({ tone = "zinc", children }: { tone?: "zinc" | "green" | "
   return <span className={clsx("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold", c)}>{children}</span>;
 }
 export const ORDER_STATUS: Record<string, { label: string; tone: "zinc" | "green" | "amber" | "red" | "blue" | "brand" }> = {
-  NEW: { label: "Новый", tone: "brand" }, CONFIRMED: { label: "Подтверждён", tone: "blue" }, PREPARING: { label: "Готовится", tone: "amber" },
-  SHIPPED: { label: "Передан доставке", tone: "blue" }, DELIVERED: { label: "Доставлен", tone: "green" }, CANCELLED: { label: "Отменён", tone: "red" },
+  NEW: { label: "Новый", tone: "brand" }, CONFIRMED: { label: "Подтверждён", tone: "blue" }, /* no longer set, kept for old orders */ PREPARING: { label: "Подтверждён", tone: "blue" },
+  SHIPPED: { label: "Доставляется", tone: "blue" }, DELIVERED: { label: "Доставлен", tone: "green" }, CANCELLED: { label: "Отменён", tone: "red" },
 };
 export const PRODUCT_STATUS: Record<string, { label: string; tone: "zinc" | "green" | "amber" | "red" }> = {
   PUBLISHED: { label: "Опубликован", tone: "green" }, DRAFT: { label: "Черновик", tone: "zinc" }, HIDDEN: { label: "Скрыт", tone: "amber" }, ARCHIVED: { label: "Архив", tone: "red" },

@@ -2,16 +2,27 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
-import { OrderLive, ReceivedPrompt } from "@/components/store/OrderLive";
-import { CheckCircle2, Clock, Truck, Store, MapPin } from "lucide-react";
+import { OrderBanner, OrderLive, ReceivedPrompt } from "@/components/store/OrderLive";
+import { Clock, Truck, Store, MapPin } from "lucide-react";
 import clsx from "clsx";
 import { db, schema as s } from "@/db";
-import { getDict, isLocale, pick, type Locale } from "@/lib/i18n";
+import { fmt, getDict, isLocale, pick, type Locale } from "@/lib/i18n";
 import { formatPrice } from "@/lib/format";
 import { getDelivery } from "@/lib/queries";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
-const FLOW = ["NEW", "CONFIRMED", "PREPARING", "SHIPPED", "DELIVERED"] as const;
+const STAGES = ["NEW", "CONFIRMED", "SHIPPED"] as const;
+const STAGE_OF: Record<string, number> = { NEW: 0, CONFIRMED: 1, PREPARING: 1, SHIPPED: 2, DELIVERED: 3 };
+const TAGS: Record<Locale, string> = { ru: "ru-RU", en: "en-GB", tg: "tg-TJ" };
+const TG_MONTHS = ["январ", "феврал", "март", "апрел", "май", "июн", "июл", "август", "сентябр", "октябр", "ноябр", "декабр"];
+
+/** «18:00, 3 января» — Tajikistan time */
+function when(d: Date, locale: Locale) {
+  const o = { timeZone: "Asia/Dushanbe" } as const;
+  const time = d.toLocaleTimeString("ru-RU", { ...o, hour: "2-digit", minute: "2-digit" });
+  const [day, month] = d.toLocaleDateString("ru-RU", { ...o, day: "numeric", month: "numeric" }).split(".").map(Number);
+  return `${time}, ${locale === "tg" ? `${day} ${TG_MONTHS[month - 1]}` : d.toLocaleDateString(TAGS[locale], { ...o, day: "numeric", month: "long" })}`;
+}
 
 export default async function OrderPage({ params, searchParams }: { params: Promise<{ locale: string; token: string }>; searchParams: Promise<{ new?: string }> }) {
   const { locale: l, token } = await params;
@@ -22,39 +33,46 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   if (!o) notFound();
   const isNew = (await searchParams).new === "1";
   const d = await getDelivery();
+  const pickup = o.deliveryMethod === "PICKUP";
   const methodLabel = { DUSHANBE: t.checkout.methodDushanbe, REGIONS: t.checkout.methodRegions, PICKUP: t.checkout.methodPickup }[o.deliveryMethod];
   const MI = { DUSHANBE: Truck, REGIONS: MapPin, PICKUP: Store }[o.deliveryMethod];
   const fee = o.deliveryFeeStatus === "PENDING" ? null : o.deliveryFee ?? 0;
-  const step = FLOW.indexOf(o.status as (typeof FLOW)[number]);
+  const cancelled = o.status === "CANCELLED";
+  const stage = STAGE_OF[o.status] ?? 0;
+  const label = (st: string) => pickup && st === "SHIPPED" ? t.order.pickupReady : pickup && st === "DELIVERED" ? t.order.pickupTaken : t.order.statuses[(st === "PREPARING" ? "CONFIRMED" : st) as keyof typeof t.order.statuses];
+  const live = !["DELIVERED", "CANCELLED"].includes(o.status) || o.customerReceived == null;
+  // the promised time is shown only while it can still be kept
+  const by = !pickup && ["CONFIRMED", "PREPARING", "SHIPPED"].includes(o.status) && o.deliveryDeadline && o.deliveryDeadline > new Date() ? when(o.deliveryDeadline, locale) : null;
   const version = [o.status, o.deliveryFee ?? "", o.deliveryFeeStatus, o.updatedAt.getTime(), o.customerReceived ?? ""].join("|");
   const pids = [...new Set(o.items.map((i) => i.productId).filter((x): x is number => x != null))];
   const slugs = o.status === "DELIVERED" && pids.length
     ? new Map((await db.select({ id: s.products.id, slug: s.products.slug }).from(s.products).where(inArray(s.products.id, pids))).map((r) => [r.id, r.slug]))
     : new Map<number, string>();
+  const card = "mt-3 rounded-[24px] bg-white p-4 shadow-soft sm:p-6 lg:mt-5 lg:rounded-[28px]";
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-10 pt-4 md:px-6">
-      <div className="stage stage-noise relative overflow-hidden rounded-[32px] p-8 text-white shadow-lift" style={{ ["--g-from" as string]: o.status === "CANCELLED" ? "#6b6460" : "#FF5A1F", ["--g-to" as string]: o.status === "CANCELLED" ? "#2a2420" : "#A82300" }}>
-        <Image src="/brand/mark-white.png" alt="" width={400} height={485} className="pointer-events-none absolute -right-10 -top-6 w-52 opacity-10" />
-        {isNew ? <CheckCircle2 className="size-12" /> : <Clock className="size-12" />}
-        <h1 className="mt-4 font-display text-3xl font-extrabold md:text-4xl">{isNew ? t.order.thanks : `${t.order.number} ${o.number}`}</h1>
-        {isNew && <p className="mt-2 font-display text-xl font-bold opacity-90">{t.order.number} {o.number}</p>}
-        <p className="mt-3 max-w-lg opacity-90">{isNew ? t.order.created : ""} {t.order.saveLink}</p>
-      </div>
+    <div data-plain className="mx-auto max-w-3xl px-4 pb-10 pt-1 md:px-6 lg:pt-4">
+      <OrderBanner isNew={isNew} cancelled={cancelled} number={`${t.order.number} ${o.number}`} thanks={t.order.thanks} text={`${t.order.created} ${t.order.saveLink}`} />
 
-      <section className="mt-6 rounded-[28px] bg-white p-6 shadow-soft">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-lg font-bold">{t.order.status}: <span className={o.status === "CANCELLED" ? "text-red-600" : "text-brand"}>{t.order.statuses[o.status]}</span></h2>
-          {!["DELIVERED", "CANCELLED"].includes(o.status) || o.customerReceived == null ? <OrderLive token={token} version={version} label={t.order.live} /> : null}
-        </div>
-        {o.status !== "CANCELLED" && (
-          <ol className="mt-5 grid grid-cols-5 gap-1">
-            {FLOW.map((st, i) => (
-              <li key={st} className="text-center">
-                <span className={clsx("mx-auto block h-1.5 rounded-full", i <= step ? "bg-brand" : "bg-line")} />
-                <span className={clsx("mt-2 block text-[11px] leading-tight sm:text-xs", i <= step ? "font-semibold text-ink" : "text-muted")}>{t.order.statuses[st]}</span>
+      <section className={card}>
+        <h2 className="flex items-center gap-2 font-display text-lg font-bold">
+          {live && <OrderLive token={token} version={version} label={t.order.live} />}
+          <span>{t.order.status}: <span data-testid="order-status" className={cancelled ? "text-red-600" : "text-brand"}>{label(o.status)}</span></span>
+        </h2>
+        {!cancelled && (
+          <ol className="mt-3 grid grid-cols-3 gap-1.5" data-testid="order-stages">
+            {STAGES.map((st, i) => (
+              <li key={st} className="text-center" aria-current={i === stage ? "step" : undefined}>
+                <span className={clsx("block h-1.5 rounded-full transition-colors duration-500", i <= stage ? "bg-brand" : "bg-line")} />
+                <span className={clsx("mt-1.5 block text-xs leading-tight sm:text-sm", i <= stage ? "font-semibold text-ink" : "text-muted")}>{label(st)}</span>
               </li>
             ))}
           </ol>
+        )}
+        {(by || o.status === "SHIPPED") && (
+          <div className="mt-3 flex items-start gap-2.5 rounded-2xl bg-brand-50 p-3 text-sm leading-snug" data-testid="order-promise">
+            {pickup ? <Store className="size-5 shrink-0 text-brand" /> : <Clock className="size-5 shrink-0 text-brand" />}
+            <p>{by && <b className="block text-[15px]">{fmt(t.order.deliverBy, { when: by })}</b>}{o.status === "SHIPPED" && (pickup ? t.order.pickupCan : t.order.courierCalls)}</p>
+          </div>
         )}
       </section>
 
@@ -63,21 +81,21 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           items={[...new Map(o.items.map((i) => [i.productId, { productSlug: i.productId ? slugs.get(i.productId) ?? null : null, name: i.name, imageUrl: i.imageUrl }])).values()]} />
       )}
 
-      <section className="mt-6 rounded-[28px] bg-white p-6 shadow-soft">
-        <h2 className="mb-4 font-display text-lg font-bold">{t.order.items}</h2>
+      <section className={card}>
+        <h2 className="sr-only">{t.order.items}</h2>
         <div className="space-y-3">
           {o.items.map((it) => (
             <div key={it.id} className="flex items-center gap-3">
-              <span className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-sand">{it.imageUrl && <Image src={it.imageUrl} alt="" fill sizes="64px" className="object-contain p-1" />}</span>
-              <span className="min-w-0 flex-1"><span className="block font-medium">{it.name}</span><span className="text-sm text-muted">{[it.colorName, it.size, `× ${it.quantity}`].filter(Boolean).join(" · ")}</span></span>
-              <span className="font-semibold">{formatPrice(it.price * it.quantity, locale)}</span>
+              <span className="w-5 shrink-0 text-center font-display text-lg font-extrabold" data-testid="item-qty">{it.quantity}</span>
+              <span className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-sand sm:size-16">{it.imageUrl && <Image src={it.imageUrl} alt="" fill sizes="64px" className="object-contain p-1" />}</span>
+              <span className="min-w-0 flex-1"><span className="line-clamp-2 font-medium leading-snug">{it.name}</span><span className="text-sm text-muted">{[it.colorName, it.size && `${t.product.size} ${it.size}`].filter(Boolean).join(" · ")}</span></span>
+              <span className="shrink-0 font-semibold">{formatPrice(it.price * it.quantity, locale)}</span>
             </div>
           ))}
         </div>
-        <div className="mt-5 space-y-2 border-t border-line pt-4 text-sm">
-          <div className="flex justify-between"><span className="text-muted">{t.cart.subtotal}</span><span>{formatPrice(o.subtotal, locale)}</span></div>
-          <div className="flex justify-between"><span className="text-muted">{t.cart.delivery}</span><span className={fee == null ? "font-semibold text-amber-700" : ""}>{o.deliveryMethod === "PICKUP" ? t.checkout.methodPickup : fee == null ? t.checkout.feePending : fee === 0 ? t.checkout.free : formatPrice(fee, locale)}</span></div>
-          <div className="flex justify-between border-t border-line pt-3 text-base"><b>{t.cart.total}</b><b className="font-display text-2xl">{formatPrice(o.subtotal + (fee ?? 0), locale)}{fee == null ? " +" : ""}</b></div>
+        <div className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm">
+          <div className="flex justify-between"><span className="text-muted">{t.cart.delivery}</span><span className={fee == null ? "font-semibold text-amber-700" : ""}>{pickup ? t.checkout.methodPickup : fee == null ? t.checkout.feePending : fee === 0 ? t.checkout.free : formatPrice(fee, locale)}</span></div>
+          <div className="flex items-baseline justify-between text-base"><b>{t.cart.total}</b><b className="font-display text-2xl">{formatPrice(o.subtotal + (fee ?? 0), locale)}{fee == null ? " +" : ""}</b></div>
           {o.paymentMethod === "COD" ? <p className="text-xs text-muted">{t.checkout.cod}</p> : (
             <div className="mt-2 rounded-2xl bg-sand p-4">
               <p className="text-sm font-semibold">{t.checkout.payOnline}: {o.paymentMethod === "ALIF" ? t.checkout.payAlif : t.checkout.payDc}</p>
@@ -90,16 +108,13 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         </div>
       </section>
 
-      <section className="mt-6 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-[28px] bg-white p-6 shadow-soft">
-          <h3 className="flex items-center gap-2 font-semibold"><MI className="size-5 text-brand" /> {t.order.deliveryInfo}</h3>
-          <p className="mt-2 text-sm">{methodLabel}</p>
-          <p className="text-sm text-muted">{o.deliveryMethod === "PICKUP" ? pick(d.pickupAddress as Record<string, string>, locale) || t.checkout.pickupTbd : [o.city, o.address].filter(Boolean).join(", ")}</p>
-        </div>
-        <div className="rounded-[28px] bg-white p-6 shadow-soft">
-          <h3 className="font-semibold">{t.order.customer}</h3>
-          <p className="mt-2 text-sm">{o.name}</p>
-          <p className="text-sm text-muted">{o.phone.replace(/(\+992)(\d{2})(\d{3})(\d{2})(\d{2})/, "$1 $2 ••• •• $5")}</p>
+      <section className={clsx(card, "flex items-start gap-3")} data-testid="order-delivery">
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand"><MI className="size-5" /></span>
+        <div className="min-w-0 flex-1 text-sm">
+          <h2 className="text-base font-semibold">{o.name}</h2>
+          <p>{[o.phone, o.phone2].filter(Boolean).join(", ")}</p>
+          <p className="mt-1.5 text-muted">{methodLabel}</p>
+          <p className="break-words">{pickup ? pick(d.pickupAddress as Record<string, string>, locale) || t.checkout.pickupTbd : [o.city, o.address].filter(Boolean).join(", ")}</p>
         </div>
       </section>
     </div>

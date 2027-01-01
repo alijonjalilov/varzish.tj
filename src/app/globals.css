@@ -87,3 +87,6 @@ html[data-pt="page"] [data-pt-fade] { animation: pt-in .32s var(--ease-out-expo)
   }
   [data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
 }
+
+/* phones: checkout and the order page are short, without the big site footer */
+@media (max-width: 1023px) { body:has([data-plain]) footer { display: none; } }

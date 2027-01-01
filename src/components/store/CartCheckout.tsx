@@ -3,11 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { Minus, Plus, Trash2, ShoppingCart, ArrowRight, Loader2, Truck, MapPin, Store, AlertTriangle, Wallet, CheckCircle2, Smartphone, Copy, Check, MessageSquarePlus } from "lucide-react";
+import { Minus, Plus, Trash2, ShoppingCart, ArrowLeft, ArrowRight, Loader2, Truck, MapPin, Store, AlertTriangle, Wallet, CheckCircle2, Smartphone, Copy, Check, MessageSquarePlus } from "lucide-react";
 import clsx from "clsx";
 import { cart, useCart, buyNow, type CartLine } from "@/lib/client-store";
 import { getCartLines, placeOrder, type ResolvedLine } from "@/app/actions/store";
 import { formatPrice } from "@/lib/format";
+import { HintInput } from "@/components/store/HintInput";
 import { consentBox } from "@/lib/consent-box";
 import { fmt, type Dict } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/config";
@@ -50,7 +51,7 @@ export function CartView({ locale, t }: { locale: Locale; t: Dict }) {
   const subtotal = lines.filter((l) => l.available).reduce((a, l) => a + l.price * l.qty, 0);
   const hasUnavailable = lines.some((l) => !l.available);
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+    <div className="grid gap-3 lg:grid-cols-[1fr_380px] lg:gap-6">
       <div className="space-y-3">
         {lines.map((l) => {
           const i = idx(raw, l);
@@ -95,10 +96,10 @@ export function CartView({ locale, t }: { locale: Locale; t: Dict }) {
           );
         })}
       </div>
-      <aside className="h-fit space-y-4 rounded-[28px] bg-white p-6 shadow-soft lg:sticky lg:top-24">
-        <Row k={t.cart.subtotal} v={formatPrice(subtotal, locale)} />
-        <Row k={t.cart.delivery} v={<span className="text-sm text-muted">{t.cart.deliveryCalculated}</span>} />
-        <div className="border-t border-line pt-4"><Row k={<b>{t.cart.total}</b>} v={<b className="font-display text-2xl">{formatPrice(subtotal, locale)}</b>} /></div>
+      <aside className="h-fit space-y-4 rounded-[28px] bg-white p-6 shadow-soft max-lg:p-4 lg:sticky lg:top-24">
+        <div className="space-y-4 max-lg:hidden"><Row k={t.cart.subtotal} v={formatPrice(subtotal, locale)} />
+        <Row k={t.cart.delivery} v={<span className="text-sm text-muted">{t.cart.deliveryCalculated}</span>} /></div>
+        <div className="border-line lg:border-t lg:pt-4"><Row k={<b>{t.cart.total}</b>} v={<b className="font-display text-2xl">{formatPrice(subtotal, locale)}</b>} /></div>
         {hasUnavailable ? (
           <button onClick={() => cart.set(raw.filter((r) => lines.some((l) => l.available && l.productId === r.productId && l.variantId === r.variantId && l.colorId === r.colorId)))} className="h-14 w-full rounded-full bg-amber-100 font-semibold text-amber-900">
             {t.cart.remove}: {t.cart.unavailable.toLowerCase()}
@@ -128,6 +129,8 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
   const [phoneView, setPhoneView] = useState(false);
   const [phoneFilled, setPhoneFilled] = useState(false);
   const [commentOpen, setCommentOpen] = useState(false);
+  const home = locale === "en" ? "Dushanbe" : "Душанбе";
+  const [city, setCity] = useState(home);
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => { setPhoneView(isPhone()); }, []);
   // every step is a history entry, so swiping back returns to the previous step, not out of the order
@@ -202,15 +205,19 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
     });
   };
 
-  const field = (name: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, hint?: string, k?: string) => (
+  const field = (name: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, hint?: string, k?: string, places?: Pick<React.ComponentProps<typeof HintInput>, "initial" | "find" | "tail" | "onText">) => {
+    const look = { name, ...props, className: clsx("h-13 w-full rounded-2xl border bg-sand px-4 py-3.5 outline-none transition focus:border-brand focus:bg-white", errors.includes(name) ? "border-red-400 bg-red-50" : "border-transparent"), "aria-invalid": errors.includes(name) };
+    return (
     <label className="block">
       <span className="mb-1.5 block text-sm font-semibold">{label}{props.required && <span className="text-brand"> *</span>}</span>
-      <input key={k} name={name} {...props} className={clsx("h-13 w-full rounded-2xl border bg-sand px-4 py-3.5 outline-none transition focus:border-brand focus:bg-white", errors.includes(name) ? "border-red-400 bg-red-50" : "border-transparent")} aria-invalid={errors.includes(name)} />
+      {places ? <HintInput key={k} {...look} {...places} /> : <input key={k} {...look} />}
       {errors.includes(name) ? <span className="mt-1 block text-xs text-red-600">{name === "phone" || name === "phone2" ? tc.invalidPhone : tc.required}</span> : hint && <span className="mt-1 hidden text-xs text-muted lg:block">{hint}</span>}
     </label>
-  );
+    );
+  };
   const on = (n: number) => step !== n && "max-lg:hidden";
-  const nextBtn = <button type="button" onClick={next} className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand font-bold text-white shadow-lg shadow-brand/30 active:scale-[.99] lg:hidden">{tc.next} <ArrowRight className="size-5" /></button>;
+  const backBtn = <button type="button" onClick={() => step > 1 ? goStep(step - 1) : window.history.length > 1 ? router.back() : router.push(`/${locale}/cart`)} aria-label={t.common.back} data-testid="checkout-back" className="grid size-14 shrink-0 place-items-center rounded-full bg-sand text-ink active:scale-95 lg:hidden"><ArrowLeft className="size-5" /></button>;
+  const nextBtn = <div className="mt-5 flex gap-2.5 lg:hidden">{backBtn}<button type="button" onClick={next} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-brand font-bold text-white shadow-lg shadow-brand/30 active:scale-[.99]">{tc.next} <ArrowRight className="size-5" /></button></div>;
 
   return (
     <form ref={form} onSubmit={submit} onInput={(e) => { const k = (e.target as HTMLInputElement).name; if (errors.includes(k)) setErrors((x) => x.filter((y) => y !== k)); }} noValidate className="grid gap-4 lg:grid-cols-[1fr_400px] lg:gap-6">
@@ -238,7 +245,7 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
           <h2 className="mb-4 font-display text-xl font-bold">{tc.method}</h2>
           <div className="grid gap-3">
             {methods.map((m) => (
-              <button type="button" key={m.k} onClick={() => setMethod(m.k)} className={clsx("flex items-start gap-4 rounded-2xl border-2 p-4 text-left transition max-lg:items-center max-lg:gap-3 max-lg:p-2.5 max-lg:pr-3.5", method === m.k ? "border-brand bg-brand-50" : "border-line hover:border-ink/20")}>
+              <button type="button" key={m.k} onClick={() => { if (m.k !== method) setCity(m.k === "DUSHANBE" ? home : ""); setMethod(m.k); }} className={clsx("flex items-start gap-4 rounded-2xl border-2 p-4 text-left transition max-lg:items-center max-lg:gap-3 max-lg:p-2.5 max-lg:pr-3.5", method === m.k ? "border-brand bg-brand-50" : "border-line hover:border-ink/20")}>
                 <span className={clsx("grid size-11 shrink-0 place-items-center rounded-xl", method === m.k ? "bg-brand text-white" : "bg-sand")}><m.I className="size-5" /></span>
                 <span className="flex-1"><span className="block font-semibold max-lg:text-[15px] max-lg:leading-tight">{m.title}</span>{m.text && <span className={clsx("mt-0.5 block text-sm text-muted max-lg:text-xs", method !== m.k && "max-lg:hidden")}>{m.text}</span>}</span>
                 <span className="shrink-0 font-semibold">{m.price}</span>
@@ -246,8 +253,8 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
             ))}
           </div>
           {method !== "PICKUP" && <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            {field("city", tc.city, { required: true, autoComplete: "address-level2", maxLength: 80, defaultValue: method === "DUSHANBE" ? (locale === "en" ? "Dushanbe" : "Душанбе") : undefined }, undefined, method)}
-            {field("address", tc.address, { required: true, autoComplete: "street-address", maxLength: 300 }, tc.addressHint)}
+            {field("city", tc.city, { required: true, maxLength: 80 }, undefined, method, { initial: method === "DUSHANBE" ? home : "", find: (p, x) => p.townHints(x, locale), onText: setCity })}
+            {field("address", tc.address, { required: true, maxLength: 300 }, tc.addressHint, undefined, { find: (p, x) => p.isDushanbe(city) ? p.streetHints(x, locale) : [], tail: ", " })}
           </div>}
           <button type="button" aria-expanded={commentOpen} onClick={() => setCommentOpen((x) => !x)} className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-sand px-3.5 text-[13px] font-semibold lg:hidden"><MessageSquarePlus className="size-4" />{tc.addComment}</button>
           <label className={clsx("mt-4 block", !commentOpen && "max-lg:hidden")}>
@@ -258,17 +265,17 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
           {nextBtn}
         </section>
         <section className={clsx("rounded-[28px] bg-white p-5 shadow-soft lg:p-6", on(3))}>
-          <h2 className="mb-4 font-display text-xl font-bold">{tc.payment}</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <h2 className="mb-4 font-display text-xl font-bold max-lg:mb-3">{tc.payment}</h2>
+          <div className="grid gap-2 sm:grid-cols-2 lg:gap-3">
             {([
               { k: "COD" as const, I: Wallet, title: tc.cod, text: tc.codText },
               ...(d?.onlinePayEnabled ? [{ k: "ONLINE" as const, I: Smartphone, title: tc.payOnline, text: tc.payOnlineText }] : []),
             ]).map((m) => {
               const active = m.k === "COD" ? pay === "COD" : pay !== "COD";
               return (
-                <button type="button" key={m.k} onClick={() => setPay(m.k === "COD" ? "COD" : pay === "COD" ? "ALIF" : pay)} className={clsx("flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition", active ? "border-brand bg-brand-50" : "border-line hover:border-ink/20")}>
+                <button type="button" key={m.k} onClick={() => setPay(m.k === "COD" ? "COD" : pay === "COD" ? "ALIF" : pay)} className={clsx("flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition max-lg:items-center max-lg:p-2.5", active ? "border-brand bg-brand-50" : "border-line hover:border-ink/20")}>
                   <span className={clsx("grid size-11 shrink-0 place-items-center rounded-xl", active ? "bg-brand text-white" : "bg-sand")}><m.I className="size-5" /></span>
-                  <span className="flex-1"><span className="block font-semibold">{m.title}</span><span className="mt-0.5 block text-sm text-muted">{m.text}</span></span>
+                  <span className="flex-1"><span className="block font-semibold">{m.title}</span><span className={clsx("mt-0.5 block text-sm text-muted max-lg:text-xs", !active && "max-lg:hidden")}>{m.text}</span></span>
                   {active && <CheckCircle2 className="size-5 shrink-0 text-brand" />}
                 </button>
               );
@@ -294,7 +301,7 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
         </section>
       </div>
       <aside className={clsx("h-fit rounded-[28px] bg-white p-5 shadow-soft lg:sticky lg:top-24 lg:p-6", on(3))}>
-        <h2 className="mb-4 font-display text-xl font-bold">{tc.summary}</h2>
+        <h2 className="mb-4 font-display text-xl font-bold max-lg:sr-only">{tc.summary}</h2>
         {isNow && <p className="mb-3 hidden rounded-xl bg-brand-50 px-3 py-2 text-xs font-medium text-brand lg:block">{tc.buyNowNote}</p>}
         <div className="max-h-72 space-y-3 overflow-y-auto">
           {lines.map((l) => (
@@ -305,10 +312,10 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
             </div>
           ))}
         </div>
-        <div className="mt-4 space-y-2 border-t border-line pt-4">
-          <Row k={t.cart.subtotal} v={formatPrice(subtotal, locale)} />
+        <div className="mt-4 space-y-2 border-t border-line pt-4 max-lg:mt-3 max-lg:pt-3">
+          <div className="max-lg:hidden"><Row k={t.cart.subtotal} v={formatPrice(subtotal, locale)} /></div>
           <Row k={t.cart.delivery} v={method === "PICKUP" ? tc.methodPickup : fee == null ? <span className="font-semibold text-amber-700">{tc.feePending}</span> : fee === 0 ? tc.free : formatPrice(fee, locale)} />
-          <div className="border-t border-line pt-3"><Row k={<b>{t.cart.total}</b>} v={<b className="font-display text-2xl">{formatPrice(subtotal + (fee ?? 0), locale)}{fee == null && " +"}</b>} /></div>
+          <div className="border-line lg:border-t lg:pt-3"><Row k={<b>{t.cart.total}</b>} v={<b className="font-display text-2xl">{formatPrice(subtotal + (fee ?? 0), locale)}{fee == null && " +"}</b>} /></div>
         </div>
         <label className={clsx("mt-4 flex cursor-pointer items-start gap-3 rounded-2xl p-3 text-sm transition max-lg:mt-5", errors.includes("consent") ? "bg-red-50 ring-1 ring-red-300" : "bg-sand max-lg:bg-transparent max-lg:p-0")}>
           <input type="checkbox" name="consent" onChange={(e) => e.target.checked && setErrors((x) => x.filter((k) => k !== "consent"))} className={clsx("mt-0.5 size-5 shrink-0 accent-[var(--color-brand)]", consentBox)} aria-invalid={errors.includes("consent")} />
@@ -316,9 +323,9 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
             {errors.includes("consent") && <span className="mt-1 block text-xs text-red-600">{tc.consentRequired}</span>}</span>
         </label>
         {general && <p className="mt-4 rounded-2xl bg-red-50 p-3 text-sm text-red-700">{general}</p>}
-        <button disabled={pending || lines.some((l) => !l.available)} className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand font-bold text-white shadow-lg shadow-brand/30 transition hover:bg-brand-600 disabled:opacity-60">
+        <div className="mt-5 flex gap-2.5">{backBtn}<button disabled={pending || lines.some((l) => !l.available)} className="flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-brand font-bold text-white shadow-lg shadow-brand/30 transition hover:bg-brand-600 disabled:opacity-60">
           {pending ? <><Loader2 className="size-5 animate-spin" />{tc.placing}</> : tc.placeOrder}
-        </button>
+        </button></div>
         <p className="mt-3 text-center text-xs text-muted">{tc.agreement}</p>
       </aside>
     </form>

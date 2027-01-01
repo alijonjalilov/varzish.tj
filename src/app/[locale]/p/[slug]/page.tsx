@@ -59,9 +59,9 @@ export default async function ProductPage({ params, searchParams }: P & { search
       </nav>
       <ProductStage p={p} locale={locale} t={t.product} tCart={t.cart} fromCategory={from?.slug ?? null} backLabel={t.common.back} backHref={crumb ? `/${locale}/c/${crumb.slug}` : `/${locale}/catalog`} />
 
-      <div data-pt-fade className="mx-auto mt-10 grid max-w-[1400px] gap-6 px-4 md:mt-14 md:px-6 lg:grid-cols-[1.3fr_1fr]">
-        <section className="rounded-[28px] bg-white p-6 shadow-soft md:p-8">
-          <h2 className="font-display text-2xl font-extrabold">{t.product.description}</h2>
+      <div data-pt-fade className="mx-auto mt-3 grid max-w-[1400px] gap-3 px-4 lg:mt-14 lg:gap-6 md:px-6 lg:grid-cols-[1.3fr_1fr]">
+        <section className="rounded-[28px] bg-white p-5 shadow-soft md:p-8">
+          <h2 className="font-display text-lg lg:text-2xl font-extrabold">{t.product.description}</h2>
           <div className="mt-4 whitespace-pre-line leading-relaxed text-ink/80">{p.description}</div>
           {p.categories.length > 0 && (
             <div className="mt-6 flex flex-wrap gap-2">

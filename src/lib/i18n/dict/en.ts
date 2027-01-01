@@ -73,7 +73,8 @@ const en: Dict = {
   order: {
     thanks: "Thank you for your order!", number: "Order #", created: "We have received your order and will contact you shortly to confirm it.",
     status: "Status", items: "Items", saveLink: "Bookmark this page to check your order status later.",
-    statuses: { NEW: "New", CONFIRMED: "Confirmed", PREPARING: "Preparing", SHIPPED: "Shipped", DELIVERED: "Delivered", CANCELLED: "Cancelled" },
+    statuses: { NEW: "New", CONFIRMED: "Confirmed", PREPARING: "Preparing", SHIPPED: "On the way", DELIVERED: "Delivered", CANCELLED: "Cancelled" },
+    pickupReady: "Ready for pickup", pickupTaken: "Picked up", courierCalls: "The courier will call you soon.", deliverBy: "We will deliver by {when}", pickupCan: "You can pick up your order.",
     deliveryInfo: "Delivery", customer: "Recipient", live: "Status updates automatically",
     receivedQ: "Did you receive your order?", yes: "Yes, received", no: "No", receivedThanks: "Thanks for your answer!", notReceived: "Thank you — we will contact you and check everything.",
     reviewAsk: "Leave a review — it helps other customers", leaveReview: "Write a review", verified: "Verified purchase",

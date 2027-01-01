@@ -106,7 +106,7 @@ export async function setOrderStatus(id: number, status: (typeof STATUSES)[numbe
       return { ok: false, error: "Сначала укажите стоимость доставки" };
     }
     if (["SHIPPED", "DELIVERED"].includes(st) && o.deliveryMethod !== "PICKUP" && !o.courierId) {
-      return { ok: false, error: "Сначала назначьте доставщика (блок «Доставка»)" };
+      return { ok: false, error: "Сначала выберите доставщика" };
     }
     await db.transaction(async (tx) => {
       await tx.update(s.orders).set({ status: st, updatedAt: new Date(), deliveredAt: st === "DELIVERED" ? new Date() : o.status === "DELIVERED" ? null : o.deliveredAt }).where(eq(s.orders.id, id));
@@ -473,26 +473,27 @@ export async function removeCourierLogin(courierId: number): Promise<R> {
     revalidatePath("/admin/couriers"); return { ok: true };
   } catch (e) { return fail(e); }
 }
-/** Hand an approved order to a courier with a deadline and instructions. The delivery fee is credited to that courier. */
-export async function assignCourier(orderId: number, input: { courierId: number | null; deadline: string | null; note: string }): Promise<R> {
+/** One step: courier, deadline, instructions and delivery fee are saved and the order goes out (SHIPPED). Also used to change them later. */
+export async function handToCourier(orderId: number, input: { courierId: number; deadline: string | null; note: string; fee: number }): Promise<R> {
   try {
     const u = await requireAction("orders.manage");
-    const d = z.object({ courierId: z.number().int().positive().nullable(), deadline: z.string().max(40).nullable(), note: z.string().trim().max(1000) }).parse(input);
+    const d = z.object({ courierId: z.number().int().positive(), deadline: z.string().max(40).nullable(), note: z.string().trim().max(1000), fee: z.number().int().min(0).max(100_000_000) }).parse(input);
     const o = await db.query.orders.findFirst({ where: eq(s.orders.id, orderId) });
     if (!o) return { ok: false, error: "Заказ не найден" };
+    if (o.deliveryMethod === "PICKUP") return { ok: false, error: "Это самовывоз, доставщик не нужен" };
+    if (!["CONFIRMED", "PREPARING", "SHIPPED"].includes(o.status)) return { ok: false, error: "Статус уже изменился, обновите страницу" };
     let deadline: Date | null = null;
     if (d.deadline) { deadline = new Date(d.deadline); if (isNaN(deadline.getTime())) return { ok: false, error: "Неверный срок доставки" }; }
-    let courierName: string | null = null;
-    if (d.courierId) {
-      const c = await db.query.couriers.findFirst({ where: eq(s.couriers.id, d.courierId) });
-      if (!c || !c.isActive) return { ok: false, error: "Доставщик не найден или отключён" };
-      courierName = c.name;
-    }
+    const c = await db.query.couriers.findFirst({ where: eq(s.couriers.id, d.courierId) });
+    if (!c || (!c.isActive && c.id !== o.courierId)) return { ok: false, error: "Доставщик не найден или отключён" };
+    const wasPending = o.deliveryFeeStatus === "PENDING";
     await db.transaction(async (tx) => {
-      await tx.update(s.orders).set({ courierId: d.courierId, deliveryDeadline: deadline, courierNote: d.note || null, updatedAt: new Date() }).where(eq(s.orders.id, orderId));
-      if (o.courierId !== d.courierId) await tx.insert(s.orderEvents).values({ orderId, userId: u.id, type: "COURIER", toValue: courierName ?? "—" });
+      await tx.update(s.orders).set({ courierId: c.id, deliveryDeadline: deadline, courierNote: d.note || null, deliveryFee: d.fee, deliveryFeeStatus: "FIXED", status: "SHIPPED", updatedAt: new Date() }).where(eq(s.orders.id, orderId));
+      if (wasPending || o.deliveryFee !== d.fee) await tx.insert(s.orderEvents).values({ orderId, userId: u.id, type: "FEE", fromValue: wasPending ? "Уточняется" : String((o.deliveryFee ?? 0) / 100), toValue: String(d.fee / 100) });
+      if (o.courierId !== c.id) await tx.insert(s.orderEvents).values({ orderId, userId: u.id, type: "COURIER", toValue: c.name });
+      if (o.status !== "SHIPPED") await tx.insert(s.orderEvents).values({ orderId, userId: u.id, type: "STATUS", fromValue: o.status, toValue: "SHIPPED" });
     });
-    await audit(u.id, "order.courier", "order", orderId, { courierId: d.courierId, deadline: d.deadline });
+    await audit(u.id, "order.courier", "order", orderId, { courierId: c.id, deadline: d.deadline, fee: d.fee });
     revalidatePath(`/admin/orders/${orderId}`); return { ok: true };
   } catch (e) { return fail(e); }
 }

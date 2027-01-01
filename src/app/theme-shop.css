@@ -30,7 +30,8 @@
 @media (max-width: 1023px) {
   [data-theme="shop"] body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   [data-theme="shop"] [data-ui="hdr-fav"], [data-theme="shop"] [data-m="hdr-cart"] { display: none !important; }
-  [data-theme="shop"] [data-ui="m-search"] { display: block; }
-  [data-theme="shop"] [data-ui="hdr-search"], [data-theme="shop"] [data-ui="inline-search"] { display: none !important; }
+  [data-theme="shop"] [data-ui="inline-search"] { display: none !important; }
+  [data-theme="shop"] [data-ui="hdr-search"] { display: grid; }
+  [data-theme="shop"] header > div:first-child { height: 3.5rem; }
   [data-theme="shop"] [data-ui="hdr-right"] { flex: 0 0 auto; margin-left: auto; }
 }

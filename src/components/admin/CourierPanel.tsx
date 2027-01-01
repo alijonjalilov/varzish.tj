@@ -5,7 +5,7 @@ import { Bell, BellRing, X, Loader2, PackageCheck, Truck } from "lucide-react";
 import { courierSetStatus } from "@/app/admin/actions/courier";
 
 type Item = { id: number; number: string; status: string; v: string };
-const ST: Record<string, string> = { NEW: "Новый", CONFIRMED: "Подтверждён", PREPARING: "Готовится", SHIPPED: "Передан доставке", DELIVERED: "Доставлен", CANCELLED: "Отменён" };
+const ST: Record<string, string> = { NEW: "Новый", CONFIRMED: "Подтверждён", PREPARING: "Подтверждён", SHIPPED: "Доставляется", DELIVERED: "Доставлен", CANCELLED: "Отменён" };
 type Toast = { key: number; text: string; orderId: number };
 
 // Orders this courier changed himself — don't notify about his own actions

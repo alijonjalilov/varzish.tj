@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Star } from "lucide-react";
+import { CheckCircle2, Star, XCircle } from "lucide-react";
 import clsx from "clsx";
 import { answerReceived } from "@/app/actions/store";
 import type { Dict } from "@/lib/i18n";
@@ -26,7 +26,29 @@ export function OrderLive({ token, version, label }: { token: string; version: s
     document.addEventListener("visibilitychange", tick);
     return () => { clearInterval(id); document.removeEventListener("visibilitychange", tick); };
   }, [token, router]);
-  return <span className="inline-flex items-center gap-1.5 text-xs text-muted"><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" /><span className="relative inline-flex size-2 rounded-full bg-emerald-500" /></span>{label}</span>;
+  return (
+    <span role="img" aria-label={label} title={label} data-testid="order-live" className="relative flex size-3 shrink-0">
+      <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-70" /><span className="relative inline-flex size-3 rounded-full bg-emerald-500" />
+    </span>
+  );
+}
+
+/** «Thank you» for a couple of seconds, then it folds into a line with the order number and the page moves up. */
+export function OrderBanner({ isNew, cancelled, number, thanks, text }: { isNew: boolean; cancelled: boolean; number: string; thanks: string; text: string }) {
+  const [big, setBig] = useState(isNew);
+  useEffect(() => {
+    if (!big) return;
+    const id = setTimeout(() => { setBig(false); window.history.replaceState(null, "", window.location.pathname); }, 3500);
+    return () => clearTimeout(id);
+  }, [big]);
+  return (
+    <div data-testid="order-banner" data-big={big || undefined} className={clsx("relative overflow-hidden text-white transition-all duration-700 ease-[var(--ease-out-expo)]", cancelled ? "bg-zinc-600" : "bg-brand", big ? "rounded-[28px] px-5 py-6" : "rounded-2xl px-4 py-2.5")}>
+      <h1 className="flex items-center gap-2.5 font-display text-lg font-extrabold">{cancelled ? <XCircle className="size-6 shrink-0" /> : <CheckCircle2 className="size-6 shrink-0" />}{number}</h1>
+      <div className={clsx("grid transition-all duration-700 ease-[var(--ease-out-expo)]", big ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")} aria-hidden={!big}>
+        <div className="min-h-0 overflow-hidden"><p className="pt-3 font-display text-2xl font-extrabold sm:text-3xl">{thanks}</p><p className="mt-2 max-w-lg text-sm leading-snug opacity-95">{text}</p></div>
+      </div>
+    </div>
+  );
 }
 
 type Item = { productSlug: string | null; name: string; imageUrl: string | null };
@@ -36,7 +58,7 @@ export function ReceivedPrompt({ token, answered, locale, t, items }: { token: s
   const router = useRouter();
   const reviewable = items.filter((i) => i.productSlug);
   return (
-    <section className="mt-6 rounded-[28px] bg-white p-6 shadow-soft">
+    <section className="mt-3 rounded-[24px] bg-white p-4 shadow-soft sm:p-6 lg:mt-5 lg:rounded-[28px]">
       {ans == null ? (
         <>
           <h2 className="font-display text-xl font-bold">{t.receivedQ}</h2>

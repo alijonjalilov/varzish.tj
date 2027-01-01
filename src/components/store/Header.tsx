@@ -107,13 +107,6 @@ export default function Header({ locale, t, categories, visual }: Props) {
           </div>
         </div>
 
-        {/* phone search bar (design «Корт») */}
-        <div data-ui="m-search" className="hidden px-4 pb-3">
-          <button type="button" onClick={() => setSearchOpen(true)} className="flex h-11 w-full items-center gap-2.5 rounded-2xl border border-line bg-white px-4 text-left text-sm text-muted">
-            <Search className="size-4 shrink-0" /><span className="flex-1 truncate">{t.nav.searchPlaceholder}</span>
-          </button>
-        </div>
-
         {/* mega menu */}
         <div className={clsx("absolute inset-x-0 top-full hidden origin-top transition-all duration-300 lg:block", mega ? "visible scale-y-100 opacity-100" : "invisible scale-y-95 opacity-0")}>
           <div className="mx-auto max-w-[1400px] px-6">

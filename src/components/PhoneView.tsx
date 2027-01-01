@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import { ArrowLeft, Check, Copy, MousePointerClick, RotateCw, Trash2, X } from "lucide-react";
+import { ArrowLeft, LogOut, Check, Copy, MousePointerClick, RotateCw, Trash2, X } from "lucide-react";
 
 type Note = { id: number; path: string; what: string; text: string; x: number; y: number };
 const SIZES = [["Обычный", 390, 844], ["Маленький", 360, 680], ["Большой", 430, 932]] as const;
@@ -93,7 +93,7 @@ export default function PhoneView() {
       <div style={{ width: (W + 24) * scale, height: (H + 24) * scale }} className="relative shrink-0">
         <div style={{ width: W + 24, height: H + 24, transform: `scale(${scale})`, transformOrigin: "0 0" }} className="absolute left-0 top-0 rounded-[54px] bg-zinc-900 p-3 shadow-[0_30px_60px_-20px_rgb(0_0_0/.45)]">
           <div className="relative size-full overflow-hidden rounded-[42px] bg-white">
-            <iframe ref={frame} src="/ru" title="Сайт на телефоне" data-testid="phone-frame" className="block size-full border-0" />
+            <iframe ref={frame} src="/ru" aria-label="Сайт на телефоне" data-testid="phone-frame" className="block size-full border-0" />
             <div className="pointer-events-none absolute inset-0 overflow-hidden">
               {notes.map((n, i) => n.path === path.split("?")[0] && <span key={n.id} className="absolute grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white bg-blue-600 text-xs font-bold text-white shadow-lg" style={{ left: n.x - pos.x, top: n.y - pos.y }}>{i + 1}</span>)}
             </div>
@@ -104,6 +104,7 @@ export default function PhoneView() {
       </div>
 
       <div className="w-full max-w-[320px] space-y-4">
+        <a href="/admin" data-testid="phone-exit" className={clsx(btn, "h-12 w-full")}><LogOut className="size-4" /> Выйти в панель управления</a>
         <div className="grid grid-cols-2 gap-1.5">
           <button type="button" className={btn} disabled={path === "/ru"} onClick={() => win()?.history.back()}><ArrowLeft className="size-4" /> Назад</button>
           <button type="button" className={btn} onClick={() => win()?.location.reload()}><RotateCw className="size-4" /> Обновить</button>

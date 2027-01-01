@@ -6,9 +6,11 @@ import { Phone, MapPin, MessageSquare, ExternalLink } from "lucide-react";
 import { db, schema as s } from "@/db";
 import { requirePage } from "@/lib/auth";
 import { Card, PageHead, Badge, ORDER_STATUS, METHOD, somoni, dt } from "@/components/admin/ui";
-import { OrderControls, CourierAssign } from "@/components/admin/editors";
+import { AutoRefresh } from "@/components/admin/AutoRefresh";
+import { HistoryButton, OrderSteps } from "@/components/admin/OrderFlow";
 
 export const metadata = { title: "Заказ" };
+const TONE = { zinc: "bg-zinc-100 text-zinc-800", green: "bg-emerald-100 text-emerald-800", amber: "bg-amber-100 text-amber-900", red: "bg-red-100 text-red-800", blue: "bg-sky-100 text-sky-800", brand: "bg-brand text-white" };
 const EV: Record<string, string> = { CREATED: "Заказ создан", STATUS: "Статус", FEE: "Стоимость доставки", NOTE: "Комментарий", COURIER: "Доставщик", RECEIVED: "Ответ покупателя «Получили заказ?»" };
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
@@ -36,11 +38,32 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     `${o.paymentMethod === "COD" ? "Получить с покупателя" : "Сумма заказа"}: ${((o.subtotal + (fee ?? 0)) / 100).toLocaleString("ru-RU")} смн${fee == null ? " + доставка (уточняется)" : ""}`,
     fee != null && fee > 0 ? `Ваша оплата за доставку: ${(fee / 100).toLocaleString("ru-RU")} смн` : "",
   ].filter(Boolean).join("\n");
+  const st = ORDER_STATUS[o.status];
+  const pickup = o.deliveryMethod === "PICKUP";
+  const late = !!o.deliveryDeadline && o.deliveryDeadline < new Date() && o.status === "SHIPPED";
   return (
     <>
-      <PageHead title={`Заказ ${o.number}`} subtitle={`${dt(o.createdAt)} · язык сайта: ${o.locale.toUpperCase()}`} actions={<><Badge tone={ORDER_STATUS[o.status].tone}>{ORDER_STATUS[o.status].label}</Badge><Link href={`/${o.locale}/order/${o.publicToken}`} target="_blank" className="flex items-center gap-1 text-sm font-semibold text-brand"><ExternalLink className="size-4" />Страница покупателя</Link></>} />
-      <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
-        <div className="space-y-4">
+      <AutoRefresh seconds={5} quiet />
+      <PageHead title={`Заказ ${o.number}`} subtitle={`${dt(o.createdAt)} · язык сайта: ${o.locale.toUpperCase()}`} actions={<>
+        <Link href={`/${o.locale}/order/${o.publicToken}`} target="_blank" aria-label="Страница покупателя" title="Страница покупателя" className="grid size-10 place-items-center rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50"><ExternalLink className="size-[18px]" /></Link>
+        <HistoryButton id={o.id}>
+            <ol className="space-y-3">
+              {o.events.map((e) => (
+                <li key={e.id} className="flex gap-3 text-sm">
+                  <span className={`mt-1.5 size-2 shrink-0 rounded-full ${e.type === "NOTE" ? "bg-sky-500" : e.type === "FEE" ? "bg-amber-500" : "bg-brand"}`} />
+                  <div className="flex-1">
+                    <p><b>{EV[e.type] ?? e.type}</b>{e.type === "STATUS" && <>: {ORDER_STATUS[e.fromValue ?? ""]?.label ?? e.fromValue} → {ORDER_STATUS[e.toValue ?? ""]?.label ?? e.toValue}</>}{e.type === "FEE" && <>: {e.fromValue} → {e.toValue} смн</>}{e.type === "COURIER" && <>: {e.toValue}</>}{e.type === "RECEIVED" && <>: {e.toValue === "yes" ? "да" : "нет"}</>}{e.type === "CREATED" && e.message === "oversized" && <> · есть крупногабаритный товар</>}</p>
+                    {e.type === "NOTE" && <p className="mt-1 whitespace-pre-line rounded-lg bg-sky-50 p-2">{e.message}</p>}
+                    <p className="text-xs text-zinc-400">{dt(e.createdAt)} · {e.user?.name ?? "покупатель"}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+        </HistoryButton>
+        <span data-testid="order-state" className={`inline-flex h-10 items-center rounded-xl px-4 text-sm font-bold ${TONE[st.tone]}`}>{pickup && o.status === "SHIPPED" ? "Готов к выдаче" : pickup && o.status === "DELIVERED" ? "Выдан" : st.label}</span>
+      </>} />
+      <div className="grid items-start gap-4 lg:grid-cols-[1.35fr_1fr]">
+        <div className="order-last space-y-4 lg:order-first">
           <Card title="Товары">
             <div className="divide-y divide-zinc-100">
               {o.items.map((it) => (
@@ -58,37 +81,23 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <div className="flex justify-between pt-2 text-base"><b>{o.paymentMethod === "COD" ? "Итого к оплате при получении" : "Итого (покупатель переводит онлайн)"}</b><b>{somoni(o.subtotal + (fee ?? 0))}{fee == null && " + доставка"}</b></div>
             </div>
           </Card>
-          <Card title="История заказа">
-            <ol className="space-y-3">
-              {o.events.map((e) => (
-                <li key={e.id} className="flex gap-3 text-sm">
-                  <span className={`mt-1.5 size-2 shrink-0 rounded-full ${e.type === "NOTE" ? "bg-sky-500" : e.type === "FEE" ? "bg-amber-500" : "bg-brand"}`} />
-                  <div className="flex-1">
-                    <p><b>{EV[e.type] ?? e.type}</b>{e.type === "STATUS" && <>: {ORDER_STATUS[e.fromValue ?? ""]?.label ?? e.fromValue} → {ORDER_STATUS[e.toValue ?? ""]?.label ?? e.toValue}</>}{e.type === "FEE" && <>: {e.fromValue} → {e.toValue} смн</>}{e.type === "COURIER" && <>: {e.toValue}</>}{e.type === "RECEIVED" && <>: {e.toValue === "yes" ? "да" : "нет"}</>}{e.type === "CREATED" && e.message === "oversized" && <> · есть крупногабаритный товар</>}</p>
-                    {e.type === "NOTE" && <p className="mt-1 whitespace-pre-line rounded-lg bg-sky-50 p-2">{e.message}</p>}
-                    <p className="text-xs text-zinc-400">{dt(e.createdAt)} · {e.user?.name ?? "покупатель"}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </Card>
-        </div>
-        <div className="space-y-4">
-          <Card title="Покупатель">
-            <p className="font-semibold">{o.name}</p>
-            <a href={`tel:${o.phone}`} className="mt-1 flex items-center gap-2 text-sm text-brand"><Phone className="size-4" />{o.phone}</a>
-            {o.phone2 && <a href={`tel:${o.phone2}`} className="mt-1 flex items-center gap-2 text-sm text-brand"><Phone className="size-4" />{o.phone2} <span className="text-xs text-zinc-400">доп.</span></a>}
-            <p className="mt-2 flex items-start gap-2 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-zinc-400" />{METHOD[o.deliveryMethod]}<br />{[o.city, o.address].filter(Boolean).join(", ")}</p>
-            {o.comment && <p className="mt-2 flex items-start gap-2 rounded-lg bg-zinc-50 p-2 text-sm"><MessageSquare className="mt-0.5 size-4 shrink-0 text-zinc-400" />{o.comment}</p>}
-            {o.customerReceived != null && <p className={`mt-3 rounded-lg p-2 text-sm font-medium ${o.customerReceived ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>Покупатель ответил, что {o.customerReceived ? "получил заказ" : "НЕ получил заказ"} · {dt(o.customerReceivedAt!)}</p>}
+          <Card title={pickup ? "Покупатель" : "Покупатель и доставка"}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <p className="font-semibold">{o.name}</p>
+                <a href={`tel:${o.phone}`} className="mt-1 flex items-center gap-2 text-sm text-brand"><Phone className="size-4" />{o.phone}</a>
+                {o.phone2 && <a href={`tel:${o.phone2}`} className="mt-1 flex items-center gap-2 text-sm text-brand"><Phone className="size-4" />{o.phone2} <span className="text-xs text-zinc-500">доп.</span></a>}
+              </div>
+              <div className="flex items-start gap-2 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-zinc-400" /><p>{METHOD[o.deliveryMethod]}{!pickup && <><br /><b className="font-semibold">{[o.city, o.address].filter(Boolean).join(", ")}</b></>}</p></div>
+            </div>
+            {o.comment && <p className="mt-3 flex items-start gap-2 rounded-lg bg-zinc-50 p-2.5 text-sm"><MessageSquare className="mt-0.5 size-4 shrink-0 text-zinc-400" /><span><span className="text-zinc-500">Покупатель пишет: </span>{o.comment}</span></p>}
+            {o.customerReceived != null && <p className={`mt-3 rounded-lg p-2.5 text-sm font-medium ${o.customerReceived ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>Покупатель ответил, что {o.customerReceived ? "получил заказ" : "НЕ получил заказ"} · {dt(o.customerReceivedAt!)}</p>}
             <p className="mt-3 text-xs text-zinc-500">Заказов с этого номера: {prev}{o.consentAt && <> · согласие на обработку данных: {dt(o.consentAt)}</>}</p>
           </Card>
-          {o.deliveryMethod !== "PICKUP" && (
-            <Card title="Доставка">
-              <CourierAssign orderId={o.id} couriers={couriers} task={task} current={{ courierId: o.courierId, deadline: o.deliveryDeadline?.toISOString() ?? null, note: o.courierNote }} />
-            </Card>
-          )}
-          <Card title="Управление"><OrderControls id={o.id} status={o.status} fee={o.deliveryFee} feePending={o.deliveryFeeStatus === "PENDING"} method={o.deliveryMethod} /></Card>
+        </div>
+        <div className="lg:sticky lg:top-20">
+          <OrderSteps id={o.id} status={o.status} pickup={pickup} fee={o.deliveryFee} feePending={o.deliveryFeeStatus === "PENDING"} couriers={couriers} task={task} late={late}
+            current={{ courierId: o.courierId, deadline: o.deliveryDeadline?.toISOString() ?? null, note: o.courierNote }} />
         </div>
       </div>
     </>

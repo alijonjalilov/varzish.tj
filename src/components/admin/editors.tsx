@@ -163,43 +163,6 @@ function BrandRow({ b, isOwner }: { b: { id: number; name: string; count: number
   );
 }
 
-/* ---------------------------------- Orders ---------------------------------- */
-const STATUS_LIST = [["NEW", "Новый"], ["CONFIRMED", "Подтверждён"], ["PREPARING", "Готовится"], ["SHIPPED", "Передан доставке"], ["DELIVERED", "Доставлен"], ["CANCELLED", "Отменён"]] as const;
-export function OrderControls({ id, status, fee, feePending, method }: { id: number; status: string; fee: number | null; feePending: boolean; method: string }) {
-  const [st, setSt] = useState(status);
-  const [f, setF] = useState(fee != null ? String(fee / 100) : "");
-  const [note, setNote] = useState("");
-  const s1 = useAct(); const s2 = useAct(); const s3 = useAct();
-  useEffect(() => setSt(status), [status]);
-  return (
-    <div className="space-y-5">
-      <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">Статус заказа</p>
-        <div className="flex flex-wrap gap-1.5">
-          {STATUS_LIST.map(([k, l]) => <button type="button" key={k} onClick={() => setSt(k)} className={clsx("rounded-full border px-3 py-1.5 text-xs font-semibold", st === k ? (k === "CANCELLED" ? "border-red-600 bg-red-600 text-white" : "border-zinc-900 bg-zinc-900 text-white") : "border-zinc-200 hover:border-zinc-400")}>{l}</button>)}
-        </div>
-        {st !== status && <Btn type="button" className="mt-3" disabled={s1.pending} onClick={() => s1.run(() => A.setOrderStatus(id, st as "NEW"))}>{s1.pending && <Loader2 className="size-4 animate-spin" />}Применить статус</Btn>}
-        <div className="mt-2"><Status err={s1.err} ok={s1.ok} /></div>
-      </div>
-      {method !== "PICKUP" && (
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">Стоимость доставки, смн {feePending && <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 normal-case text-amber-800">Уточняется</span>}</p>
-          <div className="flex gap-2"><input inputMode="decimal" value={f} onChange={(e) => setF(e.target.value)} placeholder="например, 50" className={inputCls + " max-w-[160px]"} />
-            <Btn type="button" variant="dark" disabled={s2.pending || f.trim() === ""} onClick={() => { const n = Math.round(Number(f.replace(",", ".")) * 100); if (Number.isFinite(n) && n >= 0) s2.run(() => A.setDeliveryFee(id, n)); else s2.setErr("Неверная сумма"); }}>Установить</Btn></div>
-          <p className="mt-1 text-xs text-zinc-400">После установки покупатель увидит окончательную сумму на странице заказа.</p>
-          <div className="mt-2"><Status err={s2.err} ok={s2.ok} /></div>
-        </div>
-      )}
-      <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">Внутренний комментарий</p>
-        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className={inputCls + " h-auto py-2"} placeholder="Видят только сотрудники" />
-        <Btn type="button" variant="ghost" className="mt-2" disabled={s3.pending || !note.trim()} onClick={() => s3.run(() => A.addOrderNote(id, note), () => setNote(""))}>Добавить комментарий</Btn>
-        <Status err={s3.err} ok={false} />
-      </div>
-    </div>
-  );
-}
-
 /* ---------------------------------- Reviews ---------------------------------- */
 export function ReviewActions({ id, status, reply, showOnHome }: { id: number; status: string; reply: string | null; showOnHome: boolean }) {
   const [open, setOpen] = useState(false);
@@ -569,46 +532,6 @@ function PermToggle({ userId, k, label, on }: { userId: number; k: string; label
       <input type="checkbox" checked={on} disabled={pending} onChange={() => run(() => A.setPermission(userId, k, !on))} className="size-4 accent-[var(--color-brand)]" />
       <span className="flex-1">{label}</span>{pending && <Loader2 className="size-3.5 animate-spin" />}{err && <span className="text-xs text-red-600">!</span>}
     </label>
-  );
-}
-
-/* ---------------------------------- Courier assignment on an order ---------------------------------- */
-type CourierOpt = { id: number; name: string; phone: string | null };
-export function CourierAssign({ orderId, couriers, current, task }: {
-  orderId: number; couriers: CourierOpt[];
-  current: { courierId: number | null; deadline: string | null; note: string | null };
-  task: string;
-}) {
-  const toLocal = (iso: string | null) => { if (!iso) return ""; const d = new Date(iso); const p = (n: number) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
-  const [courierId, setCourierId] = useState<number | "">(current.courierId ?? "");
-  const [deadline, setDeadline] = useState(toLocal(current.deadline));
-  const [note, setNote] = useState(current.note ?? "");
-  const [copied, setCopied] = useState(false);
-  const a = useAct();
-  const c = couriers.find((x) => x.id === courierId);
-  const fullTask = `${task}${deadline ? `\nДоставить до: ${new Date(deadline).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : ""}${note ? `\nКомментарий: ${note}` : ""}`;
-  return (
-    <div className="space-y-3">
-      {couriers.length === 0 ? (
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Доставщиков пока нет. <a href="/admin/couriers" className="font-semibold underline">Добавьте доставщика</a>, чтобы назначать заказы.</p>
-      ) : (
-        <Field label="Доставщик">
-          <select value={courierId} onChange={(e) => setCourierId(e.target.value ? Number(e.target.value) : "")} className={inputCls}>
-            <option value="">— Не назначен —</option>
-            {couriers.map((x) => <option key={x.id} value={x.id}>{x.name}{x.phone ? ` · ${x.phone}` : ""}</option>)}
-          </select>
-        </Field>
-      )}
-      <Field label="Доставить до" hint="Дедлайн для доставщика"><input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={inputCls} /></Field>
-      <Field label="Комментарий для доставщика"><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className={inputCls + " h-auto py-2"} placeholder="Например: позвонить за 30 минут, подъезд со двора" /></Field>
-      <div className="flex flex-wrap items-center gap-2">
-        <Btn type="button" disabled={a.pending} onClick={() => a.run(() => A.assignCourier(orderId, { courierId: courierId || null, deadline: deadline ? new Date(deadline).toISOString() : null, note }))}>{a.pending && <Loader2 className="size-4 animate-spin" />}Сохранить</Btn>
-        <Btn type="button" variant="ghost" onClick={async () => { try { await navigator.clipboard.writeText(fullTask); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* clipboard blocked */ } }}>{copied ? <><Check className="size-4" />Скопировано</> : "Скопировать задание"}</Btn>
-        {c?.phone && <a href={`tel:${c.phone}`} className="text-sm font-semibold text-brand">Позвонить {c.name}</a>}
-      </div>
-      <Status err={a.err} ok={a.ok} />
-      <p className="text-xs text-zinc-400">Плата за доставку по этому заказу начисляется выбранному доставщику. Задание можно скопировать и отправить ему в мессенджер — позже подключим отправку в Telegram автоматически.</p>
-    </div>
   );
 }
 

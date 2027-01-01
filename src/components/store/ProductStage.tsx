@@ -212,9 +212,9 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
           </div>
 
           {/* LEFT — info */}
-          <div data-pt-fade className="order-3 flex flex-col lg:order-1 lg:pt-6">
+          <div data-pt-fade className="order-3 hidden flex-col lg:order-1 lg:flex lg:pt-6">
             <div className="hidden lg:block">{titleBlock("p")}</div>
-            {p.description && <p className="line-clamp-5 max-w-md text-[15px] leading-relaxed opacity-85 lg:mt-5">{p.description}</p>}
+            {p.description && <p className="line-clamp-5 max-w-md max-lg:hidden text-[15px] leading-relaxed opacity-85 lg:mt-5">{p.description}</p>}
             <div className="mt-6 hidden lg:block">{buy}</div>
             <div className="mt-auto hidden items-center gap-2 pt-8 text-sm lg:flex">
               {!available && <><span className="size-2.5 rounded-full bg-zinc-400" />{t.outOfStock}</>}
