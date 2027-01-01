@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LangSwitch } from "./Header";
 import Image from "next/image";
 import { ArrowUpRight, ArrowRight, Star, Phone, Mail, MapPin, Clock } from "lucide-react";
 import { SportIcon, AdvIcon, Social } from "@/components/icons";
@@ -153,14 +154,15 @@ export function ContactsBlock({ s, locale, t }: { s: StoreSettings; locale: Loca
 
 export function Footer({ s, locale, t, categories }: { s: StoreSettings; locale: Locale; t: Dict; categories: CategoryDTO[] }) {
   return (
-    <footer data-ui="footer" className="mt-20 bg-graphite pb-24 text-white lg:pb-0">
-      <div className="mx-auto grid max-w-[1400px] gap-10 px-4 py-14 md:grid-cols-2 md:px-6 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
+    <footer data-ui="footer" className="mt-12 bg-graphite lg:mt-20 pb-24 text-white lg:pb-0">
+      <div className="mx-auto grid max-w-[1400px] gap-8 px-4 py-10 lg:gap-10 lg:py-14 md:grid-cols-2 md:px-6 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
         <div>
           <span data-ui="logo-on-dark"><Logo locale={locale} white size={42} /></span><span data-ui="logo-on-light" className="hidden"><Logo locale={locale} size={42} /></span>
           <p className="mt-4 max-w-xs text-sm text-white/60">{t.footer.about}</p>
           <SocialLinks socials={s.showPhones ? s.socials : { ...s.socials, whatsapp: "" }} className="mt-6" />
         </div>
-        <div>
+        <Link href={`/${locale}/catalog`} className="flex h-13 items-center justify-between rounded-2xl bg-white/10 px-5 font-semibold lg:hidden">{t.nav.catalog} <ArrowRight className="size-4" /></Link>
+        <div className="hidden lg:block">
           <h3 className="mb-4 text-xs font-bold uppercase tracking-widest text-white/40">{t.footer.shop}</h3>
           <ul className="space-y-2 text-sm text-white/80">
             {categories.slice(0, 8).map((c) => <li key={c.slug}><Link href={`/${locale}/c/${c.slug}`} className="hover:text-brand">{c.name}</Link></li>)}
@@ -176,7 +178,7 @@ export function Footer({ s, locale, t, categories }: { s: StoreSettings; locale:
             <li><Link href={`/${locale}/info/terms`} className="hover:text-brand">{t.footer.terms}</Link></li>
             {s.returns?.[locale] && <li><Link href={`/${locale}/info/returns`} className="hover:text-brand">{t.footer.returns}</Link></li>}
             <li><Link href={`/${locale}/favorites`} className="hover:text-brand">{t.nav.favorites}</Link></li>
-            <li><a href="/admin" className="hover:text-brand">{t.nav.staffSignIn}</a></li>
+            <li className="max-lg:hidden"><a href="/admin" className="hover:text-brand">{t.nav.staffSignIn}</a></li>
           </ul>
         </div>
         <div>
@@ -188,7 +190,8 @@ export function Footer({ s, locale, t, categories }: { s: StoreSettings; locale:
             {pick(s.address, locale) && <li>{pick(s.address, locale)}</li>}
             {pick(s.workingHours, locale) && <li className="text-white/50">{pick(s.workingHours, locale)}</li>}
           </ul>
-          <div className="mt-6 flex gap-2 text-xs font-semibold">
+          <LangSwitch locale={locale} label={t.nav.language} up className="mt-6 w-fit lg:hidden" />
+          <div className="mt-6 hidden gap-2 text-xs font-semibold lg:flex">
             {(["tg", "ru", "en"] as const).map((l) => <a key={l} href={`/${l}`} hrefLang={l} className={`rounded-full px-3 py-1.5 ${l === locale ? "bg-brand" : "bg-white/10 hover:bg-white/20"}`}>{l.toUpperCase()}</a>)}
           </div>
         </div>

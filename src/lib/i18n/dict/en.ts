@@ -40,6 +40,7 @@ const en: Dict = {
     page: "Page", prev: "Previous", next: "Next", flags: "Collections",
   },
   home: {
+    phoneSale: "Up to {p}% off",
     saleTitle: "Deals of the week", saleText: "Discounted items — while stock lasts.", saleBtn: "See deals", newText: "Fresh arrivals every week.", newBtn: "See new arrivals", allCatalog: "Full catalog", bestsellersSub: "What people buy most",
     heroCta: "Shop the catalog", categoriesTitle: "Sports", categoriesSubtitle: "Everything for training, games and outdoors — in one store",
     bestsellersTitle: "Bestsellers", newTitle: "New arrivals", viewAll: "View all", reviewsTitle: "Customer reviews",
@@ -52,6 +53,7 @@ const en: Dict = {
     unavailable: "This item is no longer available", change: "Change", items: "items", maxReached: "Cannot add more",
   },
   checkout: {
+    next: "Next", stepContact: "Contacts", stepDelivery: "Delivery", optional: "Optional", addComment: "Comment",
     title: "Checkout", contact: "Contact details", name: "Name", phone: "Phone number",
     phoneHint: "For example: +992 90 123 45 67", phone2: "Second phone number", phone2Hint: "Optional — in case we can’t reach the main one", city: "City or district", address: "Delivery address",
     addressHint: "Street, building, apartment, landmark", comment: "Order comment", method: "Delivery method",

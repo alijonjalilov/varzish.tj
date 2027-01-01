@@ -48,7 +48,7 @@ const tok = await p.evaluate(async () => {
   const r = await fetch("/ru/catalog"); return r.ok;
 });
 await p.goto(BASE + "/ru/p/demo-sport-bottle-750", { waitUntil: "networkidle" });
-const buy = p.locator('button:has-text("Купить сейчас")').first();
+const buy = p.locator('button:has-text("Купить сейчас"):visible').first();
 if (await buy.count()) {
   await buy.click(); await p.waitForURL(/checkout/); await p.waitForTimeout(800);
   await p.fill('input[name="name"]', xss); await p.fill('input[name="phone"]', "+992 90 111 22 33");

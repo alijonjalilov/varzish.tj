@@ -40,6 +40,7 @@ const tg: Dict = {
     page: "Саҳифа", prev: "Қаблӣ", next: "Баъдӣ", flags: "Интихобҳо",
   },
   home: {
+    phoneSale: "Тахфиф то −{p}%",
     saleTitle: "Тахфифҳои ҳафта", saleText: "Молҳо бо тахфиф — то даме ки дар анбор ҳастанд.", saleBtn: "Дидани тахфифҳо", newText: "Молҳои нав ҳар ҳафта.", newBtn: "Дидани навҳо", allCatalog: "Ҳамаи каталог", bestsellersSub: "Он чи бештар мехаранд",
     heroCta: "Ба каталог гузаштан", categoriesTitle: "Намудҳои варзиш", categoriesSubtitle: "Ҳама чиз барои машқ, бозӣ ва истироҳат — дар як мағоза",
     bestsellersTitle: "Хитҳои фурӯш", newTitle: "Навигариҳо", viewAll: "Ҳамаро дидан", reviewsTitle: "Шарҳҳои харидорон",
@@ -52,6 +53,7 @@ const tg: Dict = {
     unavailable: "Мол дигар дастрас нест", change: "Иваз кардан", items: "мол", maxReached: "Зиёдтар илова кардан мумкин нест",
   },
   checkout: {
+    next: "Давом додан", stepContact: "Тамос", stepDelivery: "Расонидан", optional: "Ихтиёрӣ", addComment: "Шарҳ",
     title: "Расмигардонии фармоиш", contact: "Маълумоти тамос", name: "Ном", phone: "Рақами телефон",
     phoneHint: "Масалан: +992 90 123 45 67", phone2: "Рақами иловагӣ", phone2Hint: "Ихтиёрӣ — агар бо рақами асосӣ занг нагузарад", city: "Шаҳр ё ноҳия", address: "Суроғаи расонидан",
     addressHint: "Кӯча, хона, ҳуҷра, нишона", comment: "Шарҳ ба фармоиш", method: "Тарзи гирифтан",

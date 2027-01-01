@@ -72,6 +72,15 @@ export function Filters({ t, facets, categories, currentCategory, locale, flagLa
           </div>
         </Group>
       )}
+      {!withCats && (
+        <Group title={t.sort}>
+          <div className="flex flex-wrap gap-2">
+            {([["price_asc", t.sortPriceAsc], ["price_desc", t.sortPriceDesc]] as const).map(([k, l]) => (
+              <Chip key={k} on={sp.get("sort") === k} onClick={() => update((p) => p.get("sort") === k ? p.delete("sort") : p.set("sort", k))}>{l}</Chip>
+            ))}
+          </div>
+        </Group>
+      )}
       <Group title={t.flags}>
         <div className="flex flex-wrap gap-2">
           {(["bestseller", "new", "sale"] as const).map((k) => (
@@ -124,7 +133,7 @@ export function Filters({ t, facets, categories, currentCategory, locale, flagLa
   return (
     <>
       {/* phones: "Фильтры" button first, then the categories as a swipeable row */}
-      <div className="mb-3 space-y-3 lg:hidden">
+      <div className="mb-4 space-y-3 lg:hidden">
         <button onClick={() => setOpen(true)} className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-ink px-4 text-sm font-semibold text-white">
           <SlidersHorizontal className="size-4" /> {t.filters}{activeCount > 0 && <span className="grid size-5 place-items-center rounded-full bg-brand text-[11px]">{activeCount}</span>}
         </button>

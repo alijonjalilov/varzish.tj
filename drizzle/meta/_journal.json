@@ -99,6 +99,13 @@
       "when": 1797921187417,
       "tag": "0013_banner_photo",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797921188417,
+      "tag": "0014_color_name",
+      "breakpoints": true
     }
   ]
 }

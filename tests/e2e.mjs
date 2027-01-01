@@ -12,7 +12,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 const results = [];
 const ok = (name, cond, extra = "") => { results.push(`${cond ? "PASS" : "FAIL"}  ${name}${extra ? " — " + extra : ""}`); };
 const errs = [];
-const newPage = async (ctx) => { const p = await ctx.newPage(); p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && /Content.Security.Policy|Refused to/i.test(m.text())) errs.push("CSP: " + m.text().slice(0, 200)); }); return p; };
+const newPage = async (ctx) => { const p = await ctx.newPage(); p.on("pageerror", (e) => errs.push(`${p.url()}: ${e.message}`)); p.on("console", (m) => { if (m.type() === "error" && /Content.Security.Policy|Refused to/i.test(m.text())) errs.push("CSP: " + m.text().slice(0, 200)); }); return p; };
 
 /* ---------------- storefront (mobile) ---------------- */
 const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: "ru-RU" });
@@ -22,10 +22,15 @@ ok("root redirects to a locale", /\/(tg|ru|en)$/.test(p.url()), p.url());
 await p.goto(BASE + "/tg", { waitUntil: "networkidle" });
 ok("Tajik homepage has Tajik UI", (await p.content()).includes("Намудҳои варзиш"));
 await p.screenshot({ path: `${OUT}/m_home_tg.png`, fullPage: false });
-// language switch via drawer
-await p.click('button[aria-label="Меню"]');
-await p.waitForTimeout(500);
-await p.click('a[hreflang="en"] >> nth=0');
+// phones: menu has icons only for sports and no languages; the globe is at the bottom of the page
+await p.click('button[aria-label="Меню"]'); await p.waitForTimeout(600);
+const dr = p.locator('[data-ui="drawer"]');
+ok("phone menu: icons, no language, staff sign-in without text", (await dr.locator('[data-testid="drawer-cats"] a').count()) > 10 && (await dr.locator("a[hreflang]").count()) === 0 && !(await dr.innerText()).includes("кормандон"));
+await dr.locator("button").first().click(); await p.waitForTimeout(600);
+const home = await p.locator("main").innerText();
+ok("phone home: product rows, no contacts panel", (await p.locator('[data-ui="phone-feed"] [data-pt-card]').count()) >= 4 && !(await p.locator('[data-ui="contact"]').first().isVisible().catch(() => false)), home.slice(0, 80));
+await p.locator("footer button[aria-expanded]").click(); await p.waitForTimeout(300);
+await p.click('footer a[hreflang="en"]:visible');
 await p.waitForLoadState("networkidle");
 ok("language switch to EN", p.url().endsWith("/en") && (await p.content()).includes("Sports"));
 await p.goto(BASE + "/", { waitUntil: "networkidle" });
@@ -52,14 +57,14 @@ await p.screenshot({ path: `${OUT}/m_catalog.png` });
   const q = await newPage(p.context()); await q.setViewportSize({ width: 1200, height: 860 });
   await q.goto(BASE + "/phone", { waitUntil: "networkidle" });
   const f = q.frameLocator('[data-testid="phone-frame"]');
-  await q.click('button:has-text("Каталог")'); await f.locator("main [data-pt-card]").first().waitFor({ timeout: 15000 });
+  await q.click('button:has-text("Каталог")'); await f.locator('button:has-text("Фильтры")').first().waitFor({ timeout: 15000 });
   ok("phone view shows the mobile site", await f.locator('button:has-text("Фильтры")').first().isVisible());
   await q.click('button:has-text("Отметить, что изменить")'); await f.locator('button:has-text("Фильтры")').first().click();
   await q.fill('[data-testid="phone-notes"] textarea', "поднять выше");
   const note = await q.locator('[data-testid="phone-notes"]').innerText();
   ok("phone view: pointing at a place makes a note instead of pressing it", note.includes("кнопка «Фильтры") && !(await f.locator("text=Показать").first().isVisible().catch(() => false)));
   await q.screenshot({ path: `${OUT}/phone_view.png` });
-  await f.locator("main [data-pt-card]").first().click({ position: { x: 40, y: 80 } }); await f.locator('[data-testid="pstage-back"]').waitFor({ timeout: 15000 });
+  await f.locator("main [data-pt-card]").first().click({ position: { x: 40, y: 80 } }); await f.locator('[data-ui="p-title"]:visible').first().waitFor({ timeout: 15000 });
   ok("phone view: products open inside the phone", true);
   await q.screenshot({ path: `${OUT}/phone_view2.png` }); await q.close();
 }
@@ -70,8 +75,8 @@ const clean = () => p.waitForFunction(() => !document.querySelector(".pt-layer")
 await p.evaluate(() => { window.__pt = 0; new MutationObserver(() => { if (document.querySelector(".pt-layer")) window.__pt++; }).observe(document.body, { childList: true }); });
 const tcard = p.locator("main [data-pt-card]").nth(2);
 await tcard.click({ position: { x: 50, y: 90 } }); await p.waitForURL(/\/p\//); await clean();
-ok("card opens with the transition", (await p.evaluate(() => window.__pt)) > 0 && await p.locator('[data-testid="pstage-back"]').isVisible() && (await p.evaluate(() => scrollY)) === 0);
-await p.click('[data-testid="pstage-back"]'); await p.waitForURL(/\/catalog/); await clean();
+ok("card opens with the transition", (await p.evaluate(() => window.__pt)) > 0 && !(await p.locator('[data-testid="pstage-back"]').isVisible()) && (await p.evaluate(() => scrollY)) === 0);
+await p.goBack(); await p.waitForURL(/\/catalog/); await clean();
 ok("back returns to the same place in the catalog", Math.abs((await p.evaluate(() => scrollY)) - 260) < 3 && await tcard.isVisible());
 await p.goto(BASE + "/ru/p/demo-football-boots-strike-fg", { waitUntil: "networkidle" });
 await p.screenshot({ path: `${OUT}/m_product.png` });
@@ -82,15 +87,22 @@ ok("color switch changes main photo", img1 !== img2, `${(img1 || "").slice(-30)}
 const bg = await p.locator(".stage").first().evaluate((e) => getComputedStyle(e).getPropertyValue("--g-from"));
 ok("color switch changes background", /c9c7c4|201, 199, 196/i.test(bg), bg);
 ok("all sizes selectable (everything in stock)", await p.locator('button[title="Нет этого размера"]').count() === 0);
-await p.locator('.fixed.bottom-0 button[aria-label="В корзину"]').click(); await p.waitForTimeout(300);
+await p.locator('section button[aria-label="В корзину"]:visible').first().click(); await p.waitForTimeout(300);
 ok("add-to-cart requires size", (await p.content()).includes("Сначала выберите размер"));
 await p.locator('section button:has-text("42")').first().click();
-await p.locator('.fixed.bottom-0 button[aria-label="В корзину"]').click(); await p.waitForTimeout(400);
-ok("added to cart", (await p.locator('.fixed.bottom-0 button[aria-label="В корзину"].bg-emerald-500').count()) === 1);
+await p.locator('section button[aria-label="В корзину"]:visible').first().click(); await p.waitForTimeout(400);
+ok("added to cart", (await p.locator('section button[aria-label="В корзину"].bg-emerald-500:visible').count()) >= 1);
+await p.evaluate(() => window.scrollTo({ top: 900, behavior: "instant" })); await p.waitForTimeout(700);
+const bar = p.locator('[data-testid="buy-bar"]');
+ok("buy bar appears after scrolling, with «Размер 42»", (await bar.innerText()).includes("Размер 42") && (await bar.evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight + 1)));
+await p.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" })); await p.waitForTimeout(400);
+const c0 = await p.locator('section button[aria-pressed="true"]:visible').last().getAttribute("aria-label");
+for (let i = 0; i < 2; i++) { await p.click('button[aria-label="→"]'); await p.waitForTimeout(300); }
+ok("phone arrows lead to the next colour", (await p.locator('section button[aria-pressed="true"]:visible').last().getAttribute("aria-label")) !== c0);
 // single-color product: no swatches
 await p.goto(BASE + "/ru/p/demo-dumbbells-2x10", { waitUntil: "networkidle" });
 ok("no color switcher for single-color product", (await p.locator("text=Цвет:").count()) === 0);
-await p.locator('.fixed.bottom-0 button[aria-label="В корзину"]').click(); await p.waitForTimeout(300);
+await p.locator('section button[aria-label="В корзину"]:visible').first().click(); await p.waitForTimeout(300);
 // everything on the site is in stock: no stock filter, no "В наличии" label, no "Популярное"
 await p.goto(BASE + "/ru/catalog", { waitUntil: "networkidle" });
 const cat = await p.locator("body").innerText();
@@ -110,24 +122,31 @@ const total = await p.locator("aside b.font-display").innerText();
 ok("quantity change recalculates total", total.includes("2"), total);
 await p.screenshot({ path: `${OUT}/m_cart.png`, fullPage: true });
 
-// checkout — validation, then success (Dushanbe 20 TJS)
+// checkout on a phone: three steps (contacts → delivery → payment)
+const next = async () => { await p.locator('button:has-text("Далее"):visible').click(); await p.waitForTimeout(400); };
 await p.goto(BASE + "/ru/checkout", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
-await p.click('button:has-text("Подтвердить заказ")'); await p.waitForTimeout(300);
-ok("checkout validation", (await p.locator("text=Обязательное поле").count()) >= 1);
-ok("Dushanbe fee 20 TJS shown", (await p.content()).includes("20&nbsp;смн") || (await p.content()).includes("20 смн"));
+await next();
+ok("checkout validation", (await p.locator("text=Обязательное поле").count()) >= 1 && await p.locator('input[name="name"]').isVisible());
+await p.fill('input[name="name"]', "Тест Покупатель");
+ok("second phone is hidden until the first is filled", !(await p.locator('input[name="phone2"]').isVisible()));
+await p.fill('input[name="phone"]', "+992 90 123 45 67"); await p.waitForTimeout(200);
+ok("second phone appears, marked optional", await p.locator('input[name="phone2"]').isVisible() && (await p.locator('input[name="phone2"]').getAttribute("placeholder")) === "Необязательно");
+await next();
+ok("Dushanbe fee 20 TJS shown", /20\s*смн/.test(await p.locator("main form").innerText()));
 await p.click('button:has-text("Самовывоз")'); await p.waitForTimeout(200);
 ok("pickup: no city/address fields", (await p.locator('input[name="city"], input[name="address"]').count()) === 0);
+await next();
 ok("pickup: summary says 'Самовывоз' not 'Бесплатно'", (await p.locator("aside.h-fit").innerText()).includes("Самовывоз"));
-await p.click('button:has-text("Доставка в другие города")'); await p.waitForTimeout(200);
-ok("regions cost the same as Dushanbe", (await p.locator("aside.h-fit").innerText()).includes("20"));
 await p.click('button:has-text("Оплата онлайн")'); await p.waitForTimeout(200);
 ok("online payment: Alif / Dushanbe City + number area", (await p.locator('button:text-is("Душанбе Сити")').count()) === 1 && (await p.content()).includes("Номер для перевода"));
 await p.click('button:has-text("Оплата при получении")');
+await p.goBack(); await p.waitForTimeout(500);
+ok("back returns to the previous step, nothing lost", await p.locator('button:has-text("Самовывоз")').isVisible() && (await p.inputValue('input[name="name"]')) === "Тест Покупатель");
+await p.click('button:has-text("Доставка в другие города")'); await p.waitForTimeout(200);
+ok("regions cost the same as Dushanbe", /20\s*смн/.test(await p.locator('button:has-text("Доставка в другие города")').innerText()));
 await p.click('button:has-text("Доставка по Душанбе")'); await p.waitForTimeout(200);
-await p.fill('input[name="name"]', "Тест Покупатель");
-await p.fill('input[name="phone"]', "+992 90 123 45 67");
 await p.fill('input[name="address"]', "ул. Рудаки 10, кв 5");
-await p.screenshot({ path: `${OUT}/m_checkout.png`, fullPage: true });
+await p.screenshot({ path: `${OUT}/m_checkout.png`, fullPage: true }); await next();
 await p.click('button:has-text("Подтвердить заказ")'); await p.waitForTimeout(500);
 ok("order blocked without personal-data consent", p.url().includes("/checkout") && (await p.locator("text=Поставьте галочку").count()) === 1);
 ok("consent links to privacy policy", (await p.locator('a[href="/ru/info/privacy"]:has-text("Политика конфиденциальности")').count()) >= 1);
@@ -143,11 +162,11 @@ ok("cart cleared after order", (await p.content()).includes("Корзина пу
 
 // regions order with oversized → pending fee
 await p.goto(BASE + "/ru/p/demo-treadmill-run-x", { waitUntil: "networkidle" });
-await p.locator('.fixed.bottom-0 button[aria-label="В корзину"]').click(); await p.waitForTimeout(300);
+await p.locator('section button[aria-label="В корзину"]:visible').first().click(); await p.waitForTimeout(300);
 await p.goto(BASE + "/ru/checkout", { waitUntil: "networkidle" }); await p.waitForTimeout(800);
+await p.fill('input[name="name"]', "Регион Тест"); await p.fill('input[name="phone"]', "927001122"); await p.fill('input[name="phone2"]', "+992 93 555 44 33"); await next();
 await p.click('button:has-text("Доставка в другие города")');
-await p.fill('input[name="name"]', "Регион Тест"); await p.fill('input[name="phone"]', "927001122"); await p.fill('input[name="phone2"]', "+992 93 555 44 33");
-await p.fill('input[name="city"]', "Худжанд"); await p.fill('input[name="address"]', "мкр 12");
+await p.fill('input[name="city"]', "Худжанд"); await p.fill('input[name="address"]', "мкр 12"); await next();
 ok("regions fee shows 'Уточняется'", (await p.locator("aside >> text=Уточняется").count()) >= 1);
 await p.check('input[name="consent"]');
 await p.click('button:has-text("Подтвердить заказ")'); await p.waitForURL(/\/order\//, { timeout: 15000 });
@@ -164,10 +183,10 @@ await p.click('button:has-text("Отправить")'); await p.waitForTimeout(8
 ok("review submitted for moderation", (await p.content()).includes("после проверки"));
 // buy now: only this item, cart untouched
 await p.goto(BASE + "/ru/p/demo-treadmill-run-x", { waitUntil: "networkidle" });
-await p.locator('.fixed.bottom-0 button:has-text("Купить сейчас")').click();
+await p.locator('section button:has-text("Купить сейчас"):visible').first().click();
 await p.waitForURL(/\/checkout\?now=1/, { timeout: 10000 }); await p.waitForTimeout(1200);
-const nowAside = await p.locator("aside.h-fit").innerText();
-ok("buy now → checkout with only that item", nowAside.includes("Беговая дорожка") && nowAside.includes("только этот товар"));
+const nowAside = await p.locator("aside.h-fit").textContent();
+ok("buy now → checkout with only that item", nowAside.includes("Беговая дорожка") && !nowAside.includes("Гантели"));
 await p.goto(BASE + "/ru/cart", { waitUntil: "networkidle" });
 ok("buy now does not touch the cart", (await p.content()).includes("Корзина пуста"));
 await mctx.close();

@@ -81,8 +81,8 @@ const KEY = "vz_pt_geo";
 function landing(): { plate: Box; area: Box; radius: string } {
   const W = root().clientWidth;
   try { const g = JSON.parse(sessionStorage.getItem(KEY) ?? "null"); if (g?.W === W) return g; } catch { /* private mode */ }
-  const top = (document.querySelector("header")?.getBoundingClientRect().height ?? 64) + (W >= 768 ? 48 : 40);
-  if (W < 1024) { const m = W >= 768 ? 24 : W >= 640 ? 16 : 0, w = Math.min(560, W - m * 2 - 40); return { plate: { x: m, y: top, w: W - m * 2, h: w * 0.75 + 480 }, area: { x: (W - w) / 2, y: top + 24, w, h: w * 0.75 }, radius: m ? "36px" : "0px" }; }
+  const top = (document.querySelector("header")?.getBoundingClientRect().height ?? 64) + (W >= 1024 ? 48 : W >= 768 ? 16 : 8);
+  if (W < 1024) { const m = W >= 768 ? 24 : W >= 640 ? 16 : 0, w = Math.min(560, W - m * 2 - 32); return { plate: { x: m, y: top, w: W - m * 2, h: w * 0.75 + 400 }, area: { x: (W - w) / 2, y: top + 80, w, h: w * 0.75 }, radius: m ? "36px" : "0px" }; }
   const w = Math.min(1400, W) - 48, x = (W - w) / 2, unit = (w - 96 - 32) / 3.1, a = Math.min(560, unit * 1.2);
   return { plate: { x, y: top, w, h: 640 }, area: { x: x + 48 + unit + 16 + (unit * 1.2 - a) / 2, y: top + 48, w: a, h: a }, radius: "36px" };
 }

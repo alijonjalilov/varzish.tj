@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import HeroSlider from "@/components/store/HeroSlider";
 import ShopHero from "@/components/store/ShopHero";
-import { ShopCategoryStrip, ShopHead, ShopGrid, ShopPromos, ShopAdvantages } from "@/components/store/ShopHome";
+import { ShopCategoryStrip, ShopHead, ShopGrid, ShopPromos, ShopAdvantages, PhoneFeed } from "@/components/store/ShopHome";
 import { SectionHead, CategoryGrid, ProductRail, Advantages, ReviewsRail, ContactsBlock, SocialLinks } from "@/components/store/Sections";
-import { getCategories, getFlagged, getHomepage, getSettings, getByCategory, getSectionProducts } from "@/lib/queries";
-import { getDict, isLocale, locales, type Locale } from "@/lib/i18n";
+import { getCategories, getFlagged, getHomepage, getSettings, getByCategory, getPhoneRows, getSectionProducts } from "@/lib/queries";
+import { getDict, isLocale, locales, fmt, type Locale } from "@/lib/i18n";
+import { discountPercent } from "@/lib/format";
 import { db, schema as s } from "@/db";
 import { and, desc, eq } from "drizzle-orm";
 
@@ -22,6 +23,14 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const t = getDict(locale);
   const [{ sections, banners }, settings, categories] = await Promise.all([getHomepage(locale), getSettings(), getCategories(locale)]);
 
+  const phone = await getPhoneRows(locale, categories);
+  const maxOff = Math.max(0, ...phone.sale.map((p) => discountPercent(p.price, p.oldPrice)));
+  const phoneRows = [
+    { key: "sale", title: maxOff ? fmt(t.home.phoneSale, { p: maxOff }) : t.nav.sale, href: `/${locale}/catalog?flag=sale`, items: phone.sale },
+    { key: "new", title: t.home.newTitle, href: `/${locale}/catalog?flag=new`, items: phone.fresh },
+    { key: "hits", title: t.home.bestsellersTitle, href: `/${locale}/catalog?flag=bestseller`, items: phone.hits },
+    ...phone.categories.map((c) => ({ key: c.slug, title: c.name, href: `/${locale}/c/${c.slug}`, items: c.items })),
+  ].filter((r) => r.items.length);
   const shop = settings.theme === "shop";
   const hasHero = banners.length > 0 && sections.some((x) => x.type === "HERO");
   const hasCats = sections.some((x) => x.type === "CATEGORIES");
@@ -145,13 +154,17 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   }));
 
   return (
-    <div className={shop ? "space-y-12 pb-4 pt-3 md:space-y-16 md:pt-6" : "space-y-16 pb-4 pt-2 md:space-y-24 md:pt-4"}>
+    <div className={shop ? "space-y-9 pb-4 pt-3 lg:space-y-12 md:space-y-16 md:pt-6" : "space-y-16 pb-4 pt-2 md:space-y-24 md:pt-4"}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
         "@context": "https://schema.org", "@type": "Store", name: "VARZISH.TJ", url: `${site}/${locale}`, logo: `${site}/brand/icon-512.png`,
         currenciesAccepted: "TJS", paymentAccepted: "Cash, Bank transfer", address: { "@type": "PostalAddress", addressCountry: "TJ", addressLocality: "Dushanbe" },
         ...(settings.showPhones && settings.phone ? { telephone: settings.phone } : {}),
       }).replace(/</g, "\\u003c") }} />
-      {blocks}
+      {sections.map((sec, i) => blocks[i] && (
+        // phones have their own product rows, and no "why us" / contacts panels
+        <div key={sec.id} className={["HERO", "CATEGORIES", "REVIEWS"].includes(sec.type) ? undefined : "max-lg:hidden"}>{blocks[i]}</div>
+      )).toSpliced(sections.findIndex((x) => x.type === (sections.some((y) => y.type === "CATEGORIES") ? "CATEGORIES" : "HERO")) + 1, 0,
+        <PhoneFeed key="phone" rows={phoneRows} locale={locale} t={t.product} viewAll={t.home.viewAll} />)}
     </div>
   );
 }

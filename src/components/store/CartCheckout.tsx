@@ -2,12 +2,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
-import { Minus, Plus, Trash2, ShoppingCart, ArrowRight, Loader2, Truck, MapPin, Store, AlertTriangle, Wallet, CheckCircle2, Smartphone, Copy, Check } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Minus, Plus, Trash2, ShoppingCart, ArrowRight, Loader2, Truck, MapPin, Store, AlertTriangle, Wallet, CheckCircle2, Smartphone, Copy, Check, MessageSquarePlus } from "lucide-react";
 import clsx from "clsx";
 import { cart, useCart, buyNow, type CartLine } from "@/lib/client-store";
 import { getCartLines, placeOrder, type ResolvedLine } from "@/app/actions/store";
 import { formatPrice } from "@/lib/format";
+import { consentBox } from "@/lib/consent-box";
 import { fmt, type Dict } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -111,6 +112,10 @@ export function CartView({ locale, t }: { locale: Locale; t: Dict }) {
   );
 }
 
+/** Phones fill the order in three short steps; a computer shows everything at once. */
+const isPhone = () => window.matchMedia("(max-width: 1023px)").matches;
+const STEP_OF: Record<string, number> = { name: 1, phone: 1, phone2: 1, city: 2, address: 2, consent: 3 };
+
 type Method = "DUSHANBE" | "REGIONS" | "PICKUP";
 
 export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Dict; now?: boolean }) {
@@ -119,6 +124,23 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
   const [method, setMethod] = useState<Method>("DUSHANBE");
   const [pay, setPay] = useState<"COD" | "ALIF" | "DC">("COD");
   const [copied, setCopied] = useState(false);
+  const [step, setStepState] = useState(1);
+  const [phoneView, setPhoneView] = useState(false);
+  const [phoneFilled, setPhoneFilled] = useState(false);
+  const [commentOpen, setCommentOpen] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => { setPhoneView(isPhone()); }, []);
+  // every step is a history entry, so swiping back returns to the previous step, not out of the order
+  useEffect(() => {
+    const on = () => setStepState(Number(new URLSearchParams(window.location.search).get("step")) || 1);
+    if (new URLSearchParams(window.location.search).has("step")) { const u = new URL(window.location.href); u.searchParams.delete("step"); window.history.replaceState(null, "", u); }
+    window.addEventListener("popstate", on); return () => window.removeEventListener("popstate", on);
+  }, []);
+  const goStep = (n: number) => {
+    if (n < step) { window.history.go(n - step); return; }
+    for (let i = step + 1; i <= n; i++) { const u = new URL(window.location.href); u.searchParams.set("step", String(i)); window.history.pushState(null, "", u); }
+    setStepState(n); window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  };
   const [errors, setErrors] = useState<string[]>([]);
   const [general, setGeneral] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -146,9 +168,7 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
     d?.pickupEnabled && { k: "PICKUP" as const, I: Store, title: tc.methodPickup, text: d.pickupAddress ? `${d.pickupAddress}${d.pickupHours ? " · " + d.pickupHours : ""}` : tc.pickupTbd, price: tc.free },
   ].filter(Boolean)) as { k: Method; I: typeof Truck; title: string; text: string | null; price: string }[];
 
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
+  const check = (f: FormData) => {
     const v = (k: string) => String(f.get(k) ?? "").trim();
     const errs: string[] = [];
     if (v("name").length < 2) errs.push("name");
@@ -157,12 +177,26 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
     if (method !== "PICKUP" && v("city").length < 2) errs.push("city");
     if (method !== "PICKUP" && v("address").length < 3) errs.push("address");
     if (f.get("consent") !== "on") errs.push("consent");
+    return errs;
+  };
+  const next = () => {
+    const errs = check(new FormData(form.current!)).filter((k) => STEP_OF[k] === step);
     setErrors(errs); setGeneral(null);
+    if (errs.length) form.current!.querySelector<HTMLInputElement>(`[name="${errs[0]}"]`)?.focus(); else goStep(step + 1);
+  };
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (isPhone() && step < 3) return next();
+    const f = new FormData(e.currentTarget);
+    const v = (k: string) => String(f.get(k) ?? "").trim();
+    const errs = check(f);
+    setErrors(errs); setGeneral(null);
+    if (errs.length && isPhone() && STEP_OF[errs[0]] < step) return goStep(STEP_OF[errs[0]]);
     if (errs.length) { document.querySelector<HTMLInputElement>(`[name="${errs[0]}"]`)?.focus(); return; }
     start(async () => {
       const r = await placeOrder({ locale, name: v("name"), phone: v("phone"), phone2: v("phone2"), city: v("city"), address: v("address"), comment: v("comment"), method, payment: pay, lines: raw, consent: true, website: v("website") });
       if (r.ok) { if (isNow) buyNow.clear(); else cart.clear(); router.push(`/${locale}/order/${r.token}?new=1`); }
-      else if (r.error === "validation") setErrors(r.fields ?? []);
+      else if (r.error === "validation") { setErrors(r.fields ?? []); const at = STEP_OF[r.fields?.[0] ?? ""]; if (isPhone() && at && at < step) goStep(at); }
       else if (r.error === "unavailable") { setGeneral(tc.errorUnavailable); router.push(`/${locale}/cart`); }
       else setGeneral(tc.errorGeneric);
     });
@@ -172,28 +206,41 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
     <label className="block">
       <span className="mb-1.5 block text-sm font-semibold">{label}{props.required && <span className="text-brand"> *</span>}</span>
       <input key={k} name={name} {...props} className={clsx("h-13 w-full rounded-2xl border bg-sand px-4 py-3.5 outline-none transition focus:border-brand focus:bg-white", errors.includes(name) ? "border-red-400 bg-red-50" : "border-transparent")} aria-invalid={errors.includes(name)} />
-      {errors.includes(name) ? <span className="mt-1 block text-xs text-red-600">{name === "phone" || name === "phone2" ? tc.invalidPhone : tc.required}</span> : hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
+      {errors.includes(name) ? <span className="mt-1 block text-xs text-red-600">{name === "phone" || name === "phone2" ? tc.invalidPhone : tc.required}</span> : hint && <span className="mt-1 hidden text-xs text-muted lg:block">{hint}</span>}
     </label>
   );
+  const on = (n: number) => step !== n && "max-lg:hidden";
+  const nextBtn = <button type="button" onClick={next} className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand font-bold text-white shadow-lg shadow-brand/30 active:scale-[.99] lg:hidden">{tc.next} <ArrowRight className="size-5" /></button>;
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-6 lg:grid-cols-[1fr_400px]">
-      <div className="space-y-6">
-        <section className="rounded-[28px] bg-white p-6 shadow-soft">
+    <form ref={form} onSubmit={submit} onInput={(e) => { const k = (e.target as HTMLInputElement).name; if (errors.includes(k)) setErrors((x) => x.filter((y) => y !== k)); }} noValidate className="grid gap-4 lg:grid-cols-[1fr_400px] lg:gap-6">
+      <ol className="grid grid-cols-3 gap-2 lg:hidden" data-testid="checkout-steps">
+        {[tc.stepContact, tc.stepDelivery, tc.payment].map((l, i) => (
+          <li key={l}>
+            <button type="button" disabled={i + 1 >= step} onClick={() => goStep(i + 1)} aria-current={step === i + 1 ? "step" : undefined} className="w-full py-1 text-left">
+              <span className={clsx("block h-1.5 rounded-full transition-colors", i < step ? "bg-brand" : "bg-ink/10")} />
+              <span className={clsx("mt-1.5 flex items-center gap-1 text-xs font-semibold", step === i + 1 ? "text-ink" : "text-muted")}>{i + 1 < step && <Check className="size-3.5 text-emerald-600" />}{l}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className={clsx("space-y-6", step === 3 && "max-lg:space-y-0")}>
+        <section className={clsx("rounded-[28px] bg-white p-5 shadow-soft lg:p-6", on(1))}>
           <h2 className="mb-4 font-display text-xl font-bold">{tc.contact}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             {field("name", tc.name, { required: true, autoComplete: "name", maxLength: 80 })}
-            {field("phone", tc.phone, { required: true, type: "tel", autoComplete: "tel", inputMode: "tel", placeholder: "+992 ", maxLength: 25 }, tc.phoneHint)}
-            {field("phone2", tc.phone2, { type: "tel", inputMode: "tel", placeholder: "+992 ", maxLength: 25 }, tc.phone2Hint)}
+            {field("phone", tc.phone, { required: true, type: "tel", autoComplete: "tel", inputMode: "tel", placeholder: "+992 ", maxLength: 25, onChange: (e) => setPhoneFilled((x) => x || e.target.value.replace(/\D/g, "").length >= 9) }, tc.phoneHint)}
+            <div className={phoneFilled ? undefined : "max-lg:hidden"}>{field("phone2", tc.phone2, { type: "tel", inputMode: "tel", placeholder: phoneView ? tc.optional : "+992 ", maxLength: 25 }, tc.phone2Hint)}</div>
           </div>
+          {nextBtn}
         </section>
-        <section className="rounded-[28px] bg-white p-6 shadow-soft">
+        <section className={clsx("rounded-[28px] bg-white p-5 shadow-soft lg:p-6", on(2))}>
           <h2 className="mb-4 font-display text-xl font-bold">{tc.method}</h2>
           <div className="grid gap-3">
             {methods.map((m) => (
-              <button type="button" key={m.k} onClick={() => setMethod(m.k)} className={clsx("flex items-start gap-4 rounded-2xl border-2 p-4 text-left transition", method === m.k ? "border-brand bg-brand-50" : "border-line hover:border-ink/20")}>
+              <button type="button" key={m.k} onClick={() => setMethod(m.k)} className={clsx("flex items-start gap-4 rounded-2xl border-2 p-4 text-left transition max-lg:items-center max-lg:gap-3 max-lg:p-2.5 max-lg:pr-3.5", method === m.k ? "border-brand bg-brand-50" : "border-line hover:border-ink/20")}>
                 <span className={clsx("grid size-11 shrink-0 place-items-center rounded-xl", method === m.k ? "bg-brand text-white" : "bg-sand")}><m.I className="size-5" /></span>
-                <span className="flex-1"><span className="block font-semibold">{m.title}</span>{m.text && <span className="mt-0.5 block text-sm text-muted">{m.text}</span>}</span>
+                <span className="flex-1"><span className="block font-semibold max-lg:text-[15px] max-lg:leading-tight">{m.title}</span>{m.text && <span className={clsx("mt-0.5 block text-sm text-muted max-lg:text-xs", method !== m.k && "max-lg:hidden")}>{m.text}</span>}</span>
                 <span className="shrink-0 font-semibold">{m.price}</span>
               </button>
             ))}
@@ -202,13 +249,15 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
             {field("city", tc.city, { required: true, autoComplete: "address-level2", maxLength: 80, defaultValue: method === "DUSHANBE" ? (locale === "en" ? "Dushanbe" : "Душанбе") : undefined }, undefined, method)}
             {field("address", tc.address, { required: true, autoComplete: "street-address", maxLength: 300 }, tc.addressHint)}
           </div>}
-          <label className="mt-4 block">
-            <span className="mb-1.5 block text-sm font-semibold">{tc.comment}</span>
+          <button type="button" aria-expanded={commentOpen} onClick={() => setCommentOpen((x) => !x)} className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-sand px-3.5 text-[13px] font-semibold lg:hidden"><MessageSquarePlus className="size-4" />{tc.addComment}</button>
+          <label className={clsx("mt-4 block", !commentOpen && "max-lg:hidden")}>
+            <span className="mb-1.5 block text-sm font-semibold max-lg:sr-only">{tc.comment}</span>
             <textarea name="comment" rows={3} maxLength={1000} className="w-full rounded-2xl border border-transparent bg-sand p-4 outline-none focus:border-brand focus:bg-white" />
           </label>
           <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
+          {nextBtn}
         </section>
-        <section className="rounded-[28px] bg-white p-6 shadow-soft">
+        <section className={clsx("rounded-[28px] bg-white p-5 shadow-soft lg:p-6", on(3))}>
           <h2 className="mb-4 font-display text-xl font-bold">{tc.payment}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {([
@@ -244,14 +293,14 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
           )}
         </section>
       </div>
-      <aside className="h-fit rounded-[28px] bg-white p-6 shadow-soft lg:sticky lg:top-24">
+      <aside className={clsx("h-fit rounded-[28px] bg-white p-5 shadow-soft lg:sticky lg:top-24 lg:p-6", on(3))}>
         <h2 className="mb-4 font-display text-xl font-bold">{tc.summary}</h2>
-        {isNow && <p className="mb-3 rounded-xl bg-brand-50 px-3 py-2 text-xs font-medium text-brand">{tc.buyNowNote}</p>}
+        {isNow && <p className="mb-3 hidden rounded-xl bg-brand-50 px-3 py-2 text-xs font-medium text-brand lg:block">{tc.buyNowNote}</p>}
         <div className="max-h-72 space-y-3 overflow-y-auto">
           {lines.map((l) => (
             <div key={`${l.productId}-${l.variantId}-${l.colorId}`} className="flex gap-3">
               <span className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-sand">{l.image && <Image src={l.image} alt="" fill sizes="56px" className="object-contain p-1" />}<span className="absolute -right-0 -top-0 grid size-5 place-items-center rounded-full bg-ink text-[10px] font-bold text-white">{l.qty}</span></span>
-              <span className="min-w-0 flex-1 text-sm"><span className="line-clamp-1 font-medium">{l.name}</span><span className="text-muted">{[l.colorName, l.size].filter(Boolean).join(" · ")}</span></span>
+              <span className="min-w-0 flex-1 text-sm"><span className="line-clamp-1 font-medium">{l.name}</span><span className="text-muted">{l.colorName}{l.colorName && l.size && " · "}{l.size && <><span className="lg:hidden">{t.product.size} </span>{l.size}</>}</span></span>
               <span className="text-sm font-semibold">{formatPrice(l.price * l.qty, locale)}</span>
             </div>
           ))}
@@ -261,9 +310,9 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
           <Row k={t.cart.delivery} v={method === "PICKUP" ? tc.methodPickup : fee == null ? <span className="font-semibold text-amber-700">{tc.feePending}</span> : fee === 0 ? tc.free : formatPrice(fee, locale)} />
           <div className="border-t border-line pt-3"><Row k={<b>{t.cart.total}</b>} v={<b className="font-display text-2xl">{formatPrice(subtotal + (fee ?? 0), locale)}{fee == null && " +"}</b>} /></div>
         </div>
-        <label className={clsx("mt-4 flex cursor-pointer items-start gap-3 rounded-2xl p-3 text-sm transition", errors.includes("consent") ? "bg-red-50 ring-1 ring-red-300" : "bg-sand")}>
-          <input type="checkbox" name="consent" onChange={(e) => e.target.checked && setErrors((x) => x.filter((k) => k !== "consent"))} className="mt-0.5 size-5 shrink-0 accent-[var(--color-brand)]" aria-invalid={errors.includes("consent")} />
-          <span>{tc.consent}. <a href={`/${locale}/info/privacy`} target="_blank" rel="noopener" className="font-semibold text-brand underline-offset-2 hover:underline">{tc.privacyLink}</a>
+        <label className={clsx("mt-4 flex cursor-pointer items-start gap-3 rounded-2xl p-3 text-sm transition max-lg:mt-5", errors.includes("consent") ? "bg-red-50 ring-1 ring-red-300" : "bg-sand max-lg:bg-transparent max-lg:p-0")}>
+          <input type="checkbox" name="consent" onChange={(e) => e.target.checked && setErrors((x) => x.filter((k) => k !== "consent"))} className={clsx("mt-0.5 size-5 shrink-0 accent-[var(--color-brand)]", consentBox)} aria-invalid={errors.includes("consent")} />
+          <span className="max-lg:leading-snug">{tc.consent}<span className="max-lg:hidden">. </span><a href={`/${locale}/info/privacy`} target="_blank" rel="noopener" className="font-semibold text-brand underline-offset-2 hover:underline max-lg:mt-0.5 max-lg:block max-lg:text-xs max-lg:font-medium max-lg:text-muted max-lg:underline">{tc.privacyLink}</a>
             {errors.includes("consent") && <span className="mt-1 block text-xs text-red-600">{tc.consentRequired}</span>}</span>
         </label>
         {general && <p className="mt-4 rounded-2xl bg-red-50 p-3 text-sm text-red-700">{general}</p>}

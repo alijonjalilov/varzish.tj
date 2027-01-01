@@ -46,7 +46,9 @@ export default function PhoneView() {
       const w = win(); if (!w) return;
       setPath(w.location.pathname + w.location.search);
       setPos((p) => p.x === w.scrollX && p.y === w.scrollY ? p : { x: w.scrollX, y: w.scrollY });
-      if (!w.document.getElementById("vz-phone")) { const s = w.document.createElement("style"); s.id = "vz-phone"; s.textContent = "html{scrollbar-width:none}::-webkit-scrollbar{display:none}html[data-vz-mark] *{cursor:crosshair!important}"; w.document.head.append(s); }
+      // a style sheet outside the page's own HTML, so the site's start-up isn't disturbed
+      const doc = w.document as Document & { vzPhone?: boolean };
+      if (!doc.vzPhone) { doc.vzPhone = true; const c = new (w as Window & typeof globalThis).CSSStyleSheet(); c.replaceSync("html{scrollbar-width:none}::-webkit-scrollbar{display:none}html[data-vz-mark] *{cursor:crosshair!important}"); doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, c]; }
     }, 120);
     return () => clearInterval(id);
   }, []);

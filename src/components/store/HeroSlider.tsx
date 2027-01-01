@@ -15,7 +15,10 @@ export default function HeroSlider({ banners, locale, cta, socials, tagline }: {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const touch = useRef<number | null>(null);
-  const n = banners.length;
+  // phones show only the first banner
+  const [solo, setSolo] = useState(false);
+  useEffect(() => { const m = window.matchMedia("(max-width: 1023px)"); const on = () => { setSolo(m.matches); if (m.matches) setI(0); }; on(); m.addEventListener("change", on); return () => m.removeEventListener("change", on); }, []);
+  const n = solo ? Math.min(1, banners.length) : banners.length;
   const go = useCallback((d: number) => setI((x) => (x + d + n) % n), [n]);
   useEffect(() => {
     if (n < 2 || paused) return;

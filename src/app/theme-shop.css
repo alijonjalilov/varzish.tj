@@ -34,4 +34,3 @@
   [data-theme="shop"] [data-ui="hdr-search"], [data-theme="shop"] [data-ui="inline-search"] { display: none !important; }
   [data-theme="shop"] [data-ui="hdr-right"] { flex: 0 0 auto; margin-left: auto; }
 }
-[data-theme="shop"] [data-ui="shop-cats"] { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); }

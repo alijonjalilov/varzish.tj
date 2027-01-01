@@ -122,6 +122,22 @@ export async function getFlagged(flag: "isBestseller" | "isNew" | "isPopular" | 
   return rows.map(toCard);
 }
 
+/** Rows for the home page on phones: biggest discounts first, new, bestsellers, then categories. A product is shown once. */
+export async function getPhoneRows(locale: Locale, categories: { id: number; slug: string; name: string }[]) {
+  const pct = sql`case when ${s.products.oldPrice} > ${s.products.price} then 1 - ${s.products.price}::float / ${s.products.oldPrice} else 0 end`;
+  const [sale, fresh, hits, used] = await Promise.all([
+    baseCardQuery(locale).where(and(published, sql`(${s.products.isDiscount} = true or ${s.products.oldPrice} > ${s.products.price})`)).orderBy(desc(pct), desc(s.products.updatedAt)).limit(6).then((r) => r.map(toCard)),
+    getFlagged("isNew", locale, 12), getFlagged("isBestseller", locale, 16),
+    db.selectDistinct({ id: s.productCategories.categoryId }).from(s.productCategories).innerJoin(s.products, eq(s.products.id, s.productCategories.productId)).where(published),
+  ]);
+  const has = new Set(used.map((u) => u.id)), seen = new Set<number>();
+  const take = (items: ProductCardDTO[], n: number) => { const r = items.filter((p) => !seen.has(p.id)).slice(0, n); r.forEach((p) => seen.add(p.id)); return r; };
+  const top = { sale: take(sale, 6), fresh: take(fresh, 4), hits: take(hits, 4) };
+  const cats = categories.filter((c) => has.has(c.id)).slice(0, 10);
+  const lists = await Promise.all(cats.map((c) => getByCategory(c.id, locale, 18)));
+  return { ...top, categories: cats.map((c, i) => ({ ...c, items: take(lists[i], 4) })).filter((c) => c.items.length) };
+}
+
 export async function getByCategory(categoryId: number, locale: Locale, limit = 12) {
   const rows = await baseCardQuery(locale)
     .where(and(published, sql`exists (select 1 from ${s.productCategories} pc where pc.product_id = ${s.products.id} and pc.category_id = ${categoryId})`))

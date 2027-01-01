@@ -11,7 +11,10 @@ export default function ShopHero({ banners, locale, cta, allLabel }: { banners: 
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const touch = useRef<number | null>(null);
-  const n = banners.length;
+  // phones show only the first banner
+  const [solo, setSolo] = useState(false);
+  useEffect(() => { const m = window.matchMedia("(max-width: 1023px)"); const on = () => { setSolo(m.matches); if (m.matches) setI(0); }; on(); m.addEventListener("change", on); return () => m.removeEventListener("change", on); }, []);
+  const n = solo ? Math.min(1, banners.length) : banners.length;
   const go = useCallback((d: number) => setI((x) => (x + d + n) % n), [n]);
   useEffect(() => {
     if (n < 2 || paused) return;
@@ -57,7 +60,7 @@ export default function ShopHero({ banners, locale, cta, allLabel }: { banners: 
           </div>
         </div>
         {n > 1 && (
-          <div className="absolute right-5 top-5 flex gap-1.5 md:right-7 md:top-7">
+          <div className="absolute right-5 top-5 flex gap-1.5 max-lg:hidden md:right-7 md:top-7">
             {banners.map((x, k) => (
               <button key={x.id} onClick={() => setI(k)} aria-label={`${k + 1}`} aria-current={k === i}
                 className="grid h-6 place-items-center"><span className={clsx("block h-1 rounded-full bg-white transition-all", k === i ? "w-7" : "w-2.5 opacity-45")} /></button>

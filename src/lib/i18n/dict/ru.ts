@@ -38,6 +38,7 @@ const ru = {
     page: "Страница", prev: "Назад", next: "Вперёд", flags: "Подборки",
   },
   home: {
+    phoneSale: "Скидки до −{p}%",
     saleTitle: "Скидки недели", saleText: "Товары со скидкой — пока есть на складе.", saleBtn: "Смотреть скидки", newText: "Свежие поступления каждую неделю.", newBtn: "Смотреть новинки", allCatalog: "Весь каталог", bestsellersSub: "То, что берут чаще всего",
     heroCta: "Перейти в каталог", categoriesTitle: "Виды спорта", categoriesSubtitle: "Всё для тренировок, игр и отдыха — в одном магазине",
     bestsellersTitle: "Хиты продаж", newTitle: "Новинки", viewAll: "Смотреть все", reviewsTitle: "Отзывы покупателей",
@@ -50,6 +51,7 @@ const ru = {
     unavailable: "Товар больше недоступен", change: "Изменить", items: "товаров", maxReached: "Нельзя добавить больше",
   },
   checkout: {
+    next: "Далее", stepContact: "Контакты", stepDelivery: "Доставка", optional: "Необязательно", addComment: "Комментарий",
     title: "Оформление заказа", contact: "Контактные данные", name: "Имя", phone: "Номер телефона",
     phoneHint: "Например: +992 90 123 45 67", phone2: "Дополнительный номер", phone2Hint: "Необязательно — если до вас не дозвонятся по основному", city: "Город или район", address: "Адрес доставки",
     addressHint: "Улица, дом, квартира, ориентир", comment: "Комментарий к заказу", method: "Способ получения",

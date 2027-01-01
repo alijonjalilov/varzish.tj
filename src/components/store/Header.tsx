@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Search, Heart, ShoppingCart, Menu, X, ChevronDown, Globe, ArrowRight, Loader2, LayoutGrid, Camera, UserRound } from "lucide-react";
+import { Search, Heart, ShoppingCart, Menu, X, ChevronDown, Globe, ArrowRight, Loader2, LayoutGrid, Camera, UserRound, Flame, Percent } from "lucide-react";
 import clsx from "clsx";
 import { useCart, useFavorites, favorites, cart } from "@/lib/client-store";
 import { existingProductIds } from "@/app/actions/store";
@@ -12,6 +12,7 @@ import Logo from "@/components/Logo";
 import type { Locale } from "@/lib/i18n/config";
 import { locales, localeNames, localeShort } from "@/lib/i18n/config";
 import type { Dict } from "@/lib/i18n";
+import { shortName } from "@/lib/short-name";
 import { formatPrice } from "@/lib/format";
 
 type Cat = { slug: string; name: string; icon: string; color: string };
@@ -61,8 +62,8 @@ export default function Header({ locale, t, categories, visual }: Props) {
     <>
       <header className={clsx("sticky top-0 z-40 transition-all duration-300", scrolled ? "bg-sand/80 backdrop-blur-xl shadow-[0_1px_0_rgb(0_0_0/0.05)]" : "bg-sand")}>
         <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-4 md:h-20 md:px-6">
-          <button onClick={() => setDrawer(true)} className="grid size-10 place-items-center rounded-full hover:bg-black/5 lg:hidden" aria-label={t.nav.menu}>
-            <Menu className="size-5" />
+          <button onClick={() => setDrawer(true)} className="order-last -mr-2 grid size-11 place-items-center rounded-full hover:bg-black/5 lg:hidden" aria-label={t.nav.menu}>
+            <Menu className="size-[22px]" />
           </button>
           <Link href={`/${locale}`} className="flex shrink-0 items-center" aria-label="VARZISH.TJ">
             <span data-ui="logo-hdr" className="hidden sm:block"><Logo locale={locale} size={38} priority /></span>
@@ -139,31 +140,33 @@ export default function Header({ locale, t, categories, visual }: Props) {
       {/* mobile drawer */}
       <div className={clsx("fixed inset-0 z-50 lg:hidden", drawer ? "visible" : "invisible")}>
         <div className={clsx("absolute inset-0 bg-black/40 transition-opacity", drawer ? "opacity-100" : "opacity-0")} onClick={() => setDrawer(false)} />
-        <aside data-ui="drawer" className={clsx("absolute inset-y-0 left-0 flex w-[88%] max-w-sm flex-col bg-graphite text-white transition-transform duration-500 ease-[var(--ease-out-expo)]", drawer ? "translate-x-0" : "-translate-x-full")}>
+        <aside data-ui="drawer" className={clsx("absolute inset-y-0 right-0 flex w-[88%] max-w-sm flex-col bg-graphite text-white transition-transform duration-500 ease-[var(--ease-out-expo)]", drawer ? "translate-x-0" : "translate-x-full")}>
           <div className="flex items-center justify-between p-4">
             <span data-ui="logo-on-dark"><Logo locale={locale} white size={32} /></span><span data-ui="logo-on-light" className="hidden"><Logo locale={locale} size={32} /></span>
             <button onClick={() => setDrawer(false)} className="grid size-10 place-items-center rounded-full bg-white/10" aria-label={t.nav.close}><X className="size-5" /></button>
           </div>
           <div className="flex-1 overflow-y-auto px-4 pb-6">
-            <div className="grid grid-cols-2 gap-2">
-              {nav.map((n) => (
-                <Link key={n.href} href={n.href} className="rounded-2xl bg-white/5 px-4 py-3 text-sm font-semibold">{n.label}</Link>
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              {nav.map((n, i) => (
+                <Link key={n.href} href={n.href} className="flex flex-col items-center gap-2 rounded-2xl py-1.5 text-center text-xs font-semibold">
+                  <span className={clsx("grid size-14 place-items-center rounded-full", i === 2 ? "bg-brand text-white" : "bg-white/10")}>
+                    {i === 0 ? <Flame className="size-6" /> : i === 1 ? <span aria-hidden className="text-[13px] font-extrabold tracking-wide">NEW</span> : <Percent className="size-6" />}
+                  </span>{n.label}
+                </Link>
               ))}
             </div>
-            <p className="mb-2 mt-6 text-xs font-semibold uppercase tracking-widest text-white/50">{t.nav.categories}</p>
-            <div className="space-y-1">
+            <p className="mb-3 mt-6 text-xs font-semibold uppercase tracking-widest text-white/50">{t.nav.categories}</p>
+            <div data-testid="drawer-cats" className="grid grid-cols-4 gap-x-1 gap-y-3">
               {categories.map((c) => (
-                <Link key={c.slug} href={`/${locale}/c/${c.slug}`} className="flex items-center gap-3 rounded-2xl px-2 py-2 active:bg-white/10">
-                  <span data-ui="cat-chip" className="grid size-9 place-items-center rounded-xl" style={{ background: c.color }}><SportIcon name={c.icon} className="size-[18px]" /></span>
-                  <span className="text-[15px]">{c.name}</span>
+                <Link key={c.slug} href={`/${locale}/c/${c.slug}`} aria-label={c.name} className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl py-1 active:bg-white/10">
+                  <span data-ui="cat-chip" className="grid size-12 place-items-center rounded-2xl" style={{ background: c.color }}><SportIcon name={c.icon} className="size-[22px]" /></span>
+                  <span className="line-clamp-2 w-full break-words text-center text-[11px] leading-[1.2] hyphens-auto">{shortName(c.name)}</span>
                 </Link>
               ))}
             </div>
           </div>
           <div className="border-t border-white/10 p-4">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-white/50">{t.nav.language}</p>
-            <LangPills locale={locale} />
-            <a href="/admin" className="mt-4 flex items-center gap-2 rounded-2xl bg-white/5 px-4 py-3 text-sm font-semibold"><UserRound className="size-4" />{t.nav.staffSignIn}</a>
+            <a href="/admin" aria-label={t.nav.staffSignIn} className="grid size-11 place-items-center rounded-full bg-white/10"><UserRound className="size-5" /></a>
           </div>
         </aside>
       </div>
@@ -188,7 +191,8 @@ function useSwitchHref() {
   };
 }
 
-function LangSwitch({ locale, label, className }: { locale: Locale; label: string; className?: string }) {
+/** Globe button with the list of languages; `up`: the dark one at the bottom of the page, opens upwards */
+export function LangSwitch({ locale, label, className, up }: { locale: Locale; label: string; className?: string; up?: boolean }) {
   const [open, setOpen] = useState(false);
   const href = useSwitchHref();
   const ref = useRef<HTMLDivElement>(null);
@@ -198,11 +202,11 @@ function LangSwitch({ locale, label, className }: { locale: Locale; label: strin
   }, []);
   return (
     <div ref={ref} className={clsx("relative", className)}>
-      <button onClick={() => setOpen((v) => !v)} data-tip={open ? undefined : label} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={label} aria-expanded={open}>
+      <button onClick={() => setOpen((v) => !v)} data-tip={open || up ? undefined : label} className={clsx("grid place-items-center rounded-full", up ? "size-12 bg-white/10" : "size-10 hover:bg-black/5")} aria-label={label} aria-expanded={open}>
         <Globe className="size-5" />
       </button>
       {open && (
-        <div className="absolute right-0 top-12 w-40 overflow-hidden rounded-2xl bg-white p-1 shadow-lift anim-fade-up">
+        <div className={clsx("absolute w-40 overflow-hidden rounded-2xl bg-white p-1 text-ink shadow-lift anim-fade-up", up ? "bottom-14 left-0 z-10" : "right-0 top-12")}>
           {locales.map((l) => (
             <a key={l} href={href(l)} hrefLang={l} className={clsx("flex items-center justify-between rounded-xl px-3 py-2 text-sm", l === locale ? "bg-sand font-semibold" : "hover:bg-sand")}>
               {localeNames[l]} <span className="text-xs text-muted">{localeShort[l]}</span>
@@ -210,19 +214,6 @@ function LangSwitch({ locale, label, className }: { locale: Locale; label: strin
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-export function LangPills({ locale }: { locale: Locale }) {
-  const href = useSwitchHref();
-  return (
-    <div className="flex gap-2">
-      {locales.map((l) => (
-        <a key={l} href={href(l)} hrefLang={l} className={clsx("flex-1 rounded-full py-2 text-center text-sm font-semibold", l === locale ? "bg-brand text-white" : "bg-white/10")}>
-          {localeNames[l]}
-        </a>
-      ))}
     </div>
   );
 }

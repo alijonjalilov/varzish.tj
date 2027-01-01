@@ -74,7 +74,7 @@ export default function ProductCard({ p, locale, t, view = "grid", priority, fro
             {p.image2 && <Image src={p.image2} alt="" fill sizes="25vw" className="object-contain p-4 opacity-0 transition duration-700 group-hover:scale-[1.06] group-hover:opacity-100" />}
           </>
         ) : <div className="absolute inset-0 grid place-items-center"><Image src="/brand/mark.png" alt="" width={60} height={72} className="opacity-15" /></div>}
-        <Flags p={p} t={t} className="absolute left-2.5 top-2.5 max-w-[75%]" />
+        <Flags p={p} t={t} className="absolute left-2.5 top-2.5 max-w-[75%] max-lg:left-2 max-lg:top-2 max-lg:max-w-[calc(100%-3.5rem)] max-lg:[&>span]:px-2 max-lg:[&>span]:py-0.5 max-lg:[&>span]:text-[9.5px] max-lg:[&>span]:tracking-normal" />
         <FavButton id={p.id} t={t} className="absolute right-2.5 top-2.5" />
         {!p.inStock && <span className="absolute inset-x-2.5 bottom-2.5 rounded-full bg-white/90 py-1.5 text-center text-xs font-semibold text-muted backdrop-blur">{t.outOfStock}</span>}
       </div>
