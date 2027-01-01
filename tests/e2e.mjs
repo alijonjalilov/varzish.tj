@@ -47,6 +47,16 @@ await p.goto(BASE + "/ru/c/fitness?stock=1&flag=new", { waitUntil: "networkidle"
 await p.screenshot({ path: `${OUT}/m_catalog.png` });
 
 // product: colors + sizes + cart
+// card ⇄ product page transition: grows into the page, "‹" returns to the same place; nothing is left behind
+await p.goto(BASE + "/ru/catalog", { waitUntil: "networkidle" });
+await p.evaluate(() => window.scrollTo({ top: 260, behavior: "instant" })); await p.waitForTimeout(300);
+const clean = () => p.waitForFunction(() => !document.querySelector(".pt-layer") && !document.documentElement.dataset.pt, null, { timeout: 9000 });
+await p.evaluate(() => { window.__pt = 0; new MutationObserver(() => { if (document.querySelector(".pt-layer")) window.__pt++; }).observe(document.body, { childList: true }); });
+const tcard = p.locator("main [data-pt-card]").nth(2);
+await tcard.click({ position: { x: 50, y: 90 } }); await p.waitForURL(/\/p\//); await clean();
+ok("card opens with the transition", (await p.evaluate(() => window.__pt)) > 0 && await p.locator('[data-testid="pstage-back"]').isVisible() && (await p.evaluate(() => scrollY)) === 0);
+await p.click('[data-testid="pstage-back"]'); await p.waitForURL(/\/catalog/); await clean();
+ok("back returns to the same place in the catalog", Math.abs((await p.evaluate(() => scrollY)) - 260) < 3 && await tcard.isVisible());
 await p.goto(BASE + "/ru/p/demo-football-boots-strike-fg", { waitUntil: "networkidle" });
 await p.screenshot({ path: `${OUT}/m_product.png` });
 const img1 = await p.locator("section img[priority], section .anim-swap").first().getAttribute("src");

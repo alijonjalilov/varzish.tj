@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ShoppingCart, Check, ChevronLeft, ChevronRight, Truck, Play, Zap } from "lucide-react";
 import clsx from "clsx";
 import { cart, buyNow } from "@/lib/client-store";
@@ -12,11 +12,14 @@ import { sortSizes } from "@/lib/sizes";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dict } from "@/lib/i18n";
 import type { ProductPageDTO } from "@/lib/queries";
+import { arriveAtStage, cameFromShop, closeToCard, isOpening, onBack } from "@/lib/product-transition";
 import { Flags, FavButton } from "./ProductCard";
 
-type Props = { p: ProductPageDTO; locale: Locale; t: Dict["product"]; tCart: Dict["cart"]; social?: React.ReactNode; fromCategory?: string | null };
+const useIsoLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-export default function ProductStage({ p, locale, t, tCart, fromCategory }: Props) {
+type Props = { p: ProductPageDTO; locale: Locale; t: Dict["product"]; tCart: Dict["cart"]; backLabel: string; backHref: string; social?: React.ReactNode; fromCategory?: string | null };
+
+export default function ProductStage({ p, locale, t, tCart, backLabel, backHref, fromCategory }: Props) {
   const colorAvailable = (colorId: number) => {
     const vs = p.variants.filter((v) => v.colorId === colorId);
     return vs.length === 0 ? p.inStock : vs.some((v) => v.inStock);
@@ -71,6 +74,16 @@ export default function ProductStage({ p, locale, t, tCart, fromCategory }: Prop
     buyNow.set({ productId: p.id, variantId: variant?.id ?? null, colorId, qty: 1, src: fromCategory ?? null });
     router.push(`/${locale}/checkout?now=1`);
   };
+
+  // the card the visitor tapped grows into this panel, and shrinks back on "back" (src/lib/product-transition.ts)
+  const stageRef = useRef<HTMLDivElement>(null);
+  const photoRef = useRef<HTMLDivElement>(null);
+  const [flewIn] = useState(() => isOpening(p.slug));
+  useIsoLayout(() => {
+    if (stageRef.current && photoRef.current) arriveAtStage(p.slug, stageRef.current, photoRef.current);
+    return onBack((e) => { if (stageRef.current && photoRef.current) closeToCard(p.slug, stageRef.current, photoRef.current, [from, to], e); });
+  }, [p.slug, from, to]);
+  const goBack = () => { if (cameFromShop()) router.back(); else router.push(backHref); };
 
   const sizePicker = hasSizes && (
     <div>
@@ -130,13 +143,15 @@ export default function ProductStage({ p, locale, t, tCart, fromCategory }: Prop
 
   return (
     <section className="mx-auto max-w-[1400px] px-0 sm:px-4 md:px-6">
-      <div
+      <div ref={stageRef}
         data-ui="pstage" className={clsx("stage stage-noise relative overflow-hidden sm:rounded-[var(--radius-panel)] shadow-lift", light ? "text-white" : "text-ink")}
         style={{ ["--g-from" as string]: from, ["--g-to" as string]: to }}
       >
+        <button type="button" onClick={goBack} aria-label={backLabel} title={backLabel} data-testid="pstage-back" data-pt-fade
+          className="absolute left-4 top-4 z-10 grid size-11 place-items-center rounded-full bg-black/20 text-white backdrop-blur transition hover:bg-black/35 active:scale-95"><ChevronLeft className="size-5" /></button>
         <div className="relative grid gap-6 px-5 pb-6 pt-6 lg:min-h-[640px] lg:grid-cols-[1fr_1.2fr_0.9fr] lg:gap-4 lg:px-12 lg:pb-10 lg:pt-12">
           {/* LEFT — info */}
-          <div className="order-3 flex flex-col lg:order-1 lg:pt-6">
+          <div data-pt-fade className="order-3 flex flex-col lg:order-1 lg:pt-6">
             <div className="hidden lg:block">{titleBlock("p")}</div>
             {p.description && <p className="line-clamp-5 max-w-md text-[15px] leading-relaxed opacity-85 lg:mt-5">{p.description}</p>}
             <div className="mt-6 hidden lg:block">{buy}</div>
@@ -148,7 +163,7 @@ export default function ProductStage({ p, locale, t, tCart, fromCategory }: Prop
 
           {/* CENTER — big image */}
           <div className="relative order-1 lg:order-2">
-            <div className="relative mx-auto aspect-[4/3] w-full max-w-[560px] touch-pan-y select-none lg:aspect-square"
+            <div ref={photoRef} className="relative mx-auto aspect-[4/3] w-full max-w-[560px] touch-pan-y select-none lg:aspect-square"
               onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
               onTouchEnd={(e) => {
                 const s = touch.current; touch.current = null;
@@ -158,7 +173,7 @@ export default function ProductStage({ p, locale, t, tCart, fromCategory }: Prop
               }}>
               {main ? (
                 <Image key={`${colorId}-${main.id}`} src={main.url} alt={`${p.name}${color ? " — " + color.name : ""}`} fill priority
-                  sizes="(max-width:1024px) 100vw, 45vw" className="anim-swap object-contain drop-shadow-[0_40px_40px_rgb(0_0_0/0.35)]" />
+                  sizes="(max-width:1024px) 100vw, 45vw" className={clsx("object-contain", !(flewIn && imgIdx === 0 && colorId === (initialColor?.id ?? null)) && "anim-swap", "drop-shadow-[0_40px_40px_rgb(0_0_0/0.35)]")} />
               ) : (
                 <div className="grid size-full place-items-center"><Image src="/brand/mark-white.png" alt="" width={120} height={145} className="opacity-30" /></div>
               )}
@@ -176,7 +191,7 @@ export default function ProductStage({ p, locale, t, tCart, fromCategory }: Prop
               </div>
             )}
             {images.length > 1 && (
-              <div className="no-scrollbar mt-3 hidden justify-center gap-2 overflow-x-auto p-1 lg:flex">
+              <div data-pt-fade className="no-scrollbar mt-3 hidden justify-center gap-2 overflow-x-auto p-1 lg:flex">
                 {images.map((im, i) => (
                   <button key={im.id} onClick={() => setImgIdx(i)} aria-label={`${p.name} — ${i + 1} / ${images.length}`} aria-current={i === imgIdx} className={clsx("relative size-14 shrink-0 overflow-hidden rounded-2xl bg-white/15 backdrop-blur transition md:size-16", i === imgIdx ? "ring-2 ring-white" : "opacity-70 hover:opacity-100")}>
                     <Image src={im.url} alt="" fill sizes="64px" className="object-contain p-1.5" />
@@ -187,7 +202,7 @@ export default function ProductStage({ p, locale, t, tCart, fromCategory }: Prop
           </div>
 
           {/* RIGHT — price & variants */}
-          <div className="order-2 flex flex-col gap-6 lg:order-3 lg:items-end lg:pt-6 lg:text-right">
+          <div data-pt-fade className="order-2 flex flex-col gap-6 lg:order-3 lg:items-end lg:pt-6 lg:text-right">
             <div className="lg:hidden">{titleBlock("h1")}</div>
             <div>
               <p data-ui="p-price" className="font-display text-4xl font-extrabold md:text-5xl">{formatPrice(p.price, locale)}</p>
@@ -216,7 +231,7 @@ export default function ProductStage({ p, locale, t, tCart, fromCategory }: Prop
         </div>
       </div>
       {/* mobile sticky buy bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 p-3 backdrop-blur lg:hidden">
+      <div data-pt-fade className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 p-3 backdrop-blur lg:hidden">
         <div className="flex items-center gap-3">
           <div className="min-w-0">
             <p data-ui="p-price" className="font-display text-lg font-extrabold leading-none">{formatPrice(p.price, locale)}</p>

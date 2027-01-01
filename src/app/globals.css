@@ -50,6 +50,18 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
 .anim-float { animation: float 6s ease-in-out infinite; }
 .skeleton { background: linear-gradient(90deg, #ece8e3 25%, #f6f3ef 50%, #ece8e3 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
 
+/* product card ⇄ product page transition (src/lib/product-transition.ts) */
+html[data-pt] { scroll-behavior: auto; }
+html[data-pt="out"] main { opacity: 0; pointer-events: none; transition: opacity .16s ease-out; }
+html[data-pt="hold"] main { visibility: hidden; }
+html[data-pt="list"] main { opacity: 1; transition: opacity .24s ease-out; }
+html[data-pt="page"] [data-pt-fade] { animation: pt-in .32s var(--ease-out-expo) both; }
+@keyframes pt-in { from { opacity: 0 } to { opacity: 1 } }
+.pt-layer { position: fixed; inset: 0; z-index: 39; overflow: hidden; pointer-events: none; }
+.pt-plate, .pt-photo { position: absolute; transform-origin: 0 0; will-change: transform, opacity; }
+.pt-plate { overflow: hidden; }
+.pt-plate > .stage { position: absolute; inset: 0; border-radius: inherit; }
+
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 .text-balance { text-wrap: balance; }

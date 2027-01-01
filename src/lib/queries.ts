@@ -1,3 +1,4 @@
+import { resolveStage } from "@/lib/color";
 import "server-only";
 import { cache } from "react";
 import { and, asc, desc, eq, inArray, sql, SQL } from "drizzle-orm";
@@ -67,6 +68,8 @@ export type ProductCardDTO = {
   isBestseller: boolean; isNew: boolean; isPopular: boolean; isDiscount: boolean;
   image: string | null; image2: string | null; colors: string[]; rating: number | null; reviewsCount: number;
   description?: string | null;
+  /** colours of the product page panel: the card "grows" into it when opened */
+  stage: [string, string];
 };
 
 const cardFields = (locale: Locale) => ({
@@ -76,6 +79,8 @@ const cardFields = (locale: Locale) => ({
   name: sql<string>`coalesce(${s.productTranslations.name}, '')`,
   description: s.productTranslations.description,
   brand: s.brands.name,
+  bgPreset: s.products.bgPreset, bgAuto: s.products.bgAuto,
+  color0: sql<{ hex: string; from: string | null; to: string | null } | null>`(select json_build_object('hex', c0.hex, 'from', c0.bg_from, 'to', c0.bg_to) from product_colors c0 where c0.product_id = ${s.products.id} order by c0.sort_order, c0.id limit 1)`,
   images: sql<string[]>`coalesce((select array_agg(pi.url order by coalesce(pc.sort_order, -1), pi.sort_order, pi.id)
       from ${s.productImages} pi left join ${s.productColors} pc on pc.id = pi.color_id where pi.product_id = ${s.products.id}), '{}')`,
   colors: sql<string[]>`coalesce((select array_agg(c.hex order by c.sort_order, c.id) from ${s.productColors} c where c.product_id = ${s.products.id}), '{}')`,
@@ -90,6 +95,7 @@ function toCard(r: Awaited<ReturnType<typeof baseCardQuery>>[number]): ProductCa
     isBestseller: r.isBestseller, isNew: r.isNew, isPopular: r.isPopular, isDiscount: r.isDiscount,
     image: r.images?.[0] ?? null, image2: r.images?.[1] ?? null, colors: r.colors ?? [],
     rating: r.rating, reviewsCount: r.reviewsCount, description: r.description,
+    stage: resolveStage({ colorHex: (r.colors?.length ?? 0) > 1 || !r.bgAuto ? r.color0?.hex : null, colorFrom: r.color0?.from, colorTo: r.color0?.to, preset: r.bgPreset, auto: r.bgAuto }),
   };
 }
 

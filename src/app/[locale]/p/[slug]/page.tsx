@@ -54,12 +54,12 @@ export default async function ProductPage({ params, searchParams }: P & { search
   return (
     <div className="pb-24 pt-2 md:pt-4 lg:pb-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <nav className="mx-auto mb-3 max-w-[1400px] truncate px-4 text-sm text-muted md:px-6">
+      <nav data-pt-fade className="mx-auto mb-3 max-w-[1400px] truncate px-4 text-sm text-muted md:px-6">
         <Link href={`/${locale}`} className="hover:text-ink">{t.nav.home}</Link> / {crumb && <><Link href={`/${locale}/c/${crumb.slug}`} className="hover:text-ink">{crumb.name}</Link> / </>}<span className="text-ink">{p.name}</span>
       </nav>
-      <ProductStage p={p} locale={locale} t={t.product} tCart={t.cart} fromCategory={from?.slug ?? null} />
+      <ProductStage p={p} locale={locale} t={t.product} tCart={t.cart} fromCategory={from?.slug ?? null} backLabel={t.common.back} backHref={crumb ? `/${locale}/c/${crumb.slug}` : `/${locale}/catalog`} />
 
-      <div className="mx-auto mt-10 grid max-w-[1400px] gap-6 px-4 md:mt-14 md:px-6 lg:grid-cols-[1.3fr_1fr]">
+      <div data-pt-fade className="mx-auto mt-10 grid max-w-[1400px] gap-6 px-4 md:mt-14 md:px-6 lg:grid-cols-[1.3fr_1fr]">
         <section className="rounded-[28px] bg-white p-6 shadow-soft md:p-8">
           <h2 className="font-display text-2xl font-extrabold">{t.product.description}</h2>
           <div className="mt-4 whitespace-pre-line leading-relaxed text-ink/80">{p.description}</div>
@@ -83,13 +83,13 @@ export default async function ProductPage({ params, searchParams }: P & { search
       </div>
 
       {p.videos.length > 0 && (
-        <section className="mx-auto mt-6 max-w-[1400px] px-4 md:px-6">
+        <section data-pt-fade className="mx-auto mt-6 max-w-[1400px] px-4 md:px-6">
           <h2 className="mb-4 font-display text-2xl font-extrabold">{t.product.video}</h2>
           <div className="grid gap-4 md:grid-cols-2">{p.videos.map((v) => <VideoBlock key={v.id} url={v.url} />)}</div>
         </section>
       )}
 
-      <section id="reviews" className="mx-auto mt-14 grid max-w-[1400px] gap-6 px-4 md:px-6 lg:grid-cols-[1.3fr_1fr]">
+      <section id="reviews" data-pt-fade className="mx-auto mt-14 grid max-w-[1400px] gap-6 px-4 md:px-6 lg:grid-cols-[1.3fr_1fr]">
         <div>
           <div className="mb-4 flex items-center gap-4">
             <h2 className="font-display text-2xl font-extrabold md:text-3xl">{t.product.reviews}</h2>
@@ -112,7 +112,7 @@ export default async function ProductPage({ params, searchParams }: P & { search
       </section>
 
       {similar.length > 0 && (
-        <section className="mx-auto mt-16 max-w-[1400px] md:px-6">
+        <section data-pt-fade className="mx-auto mt-16 max-w-[1400px] md:px-6">
           <SectionHead title={t.product.similar} />
           <ProductRail items={similar} locale={locale} t={t.product} />
         </section>
