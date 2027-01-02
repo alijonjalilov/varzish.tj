@@ -9,6 +9,7 @@ const tg: Dict = {
     home: "Асосӣ", catalog: "Каталог", allProducts: "Ҳамаи молҳо", bestsellers: "Хитҳои фурӯш",
     newArrivals: "Навигариҳо", sale: "Тахфифҳо", delivery: "Расонидан", contacts: "Тамос", about: "Дар бораи мағоза",
     favorites: "Писандидаҳо", searchTab: "Ҷустуҷӯ", searchPlaceholder: "Ҷустуҷӯи молҳо ва категорияҳо", signIn: "Даромад", staffSignIn: "Даромад барои кормандон", cart: "Сабад", menu: "Меню", close: "Пӯшидан", language: "Забон",
+    orders: "Фармоишҳо", account: "Ҳисоб", myOrders: "Фармоишҳои ман", noOrders: "Ҳоло фармоиш нест", noOrdersText: "Фармоишҳое, ки дар ин дастгоҳ медиҳед, дар ин ҷо пайдо мешаванд.", accountSoon: "Ба зудӣ дар ин ҷо ворид шудан ва ҳисоби худро сохтан мумкин мешавад.",
     categories: "Категорияҳо",
   },
   search: {

@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
  */
 export type CartLine = { productId: number; variantId: number | null; colorId: number | null; qty: number; /** category slug the product was found through */ src?: string | null };
 
-const KEYS = { cart: "vz_cart_v1", fav: "vz_fav_v1" } as const;
+const KEYS = { cart: "vz_cart_v1", fav: "vz_fav_v1", orders: "vz_orders_v1" } as const;
 type Key = keyof typeof KEYS;
 const listeners = new Set<() => void>();
 const cache: Partial<Record<Key, unknown>> = {};
@@ -23,6 +23,7 @@ function read<T>(k: Key, fallback: T): T {
 }
 function sanitize(k: Key, v: unknown) {
   if (!Array.isArray(v)) return null;
+  if (k === "orders") return v.filter((x) => typeof x === "string" && /^[\w-]{20,48}$/.test(x)).slice(0, 30);
   if (k === "fav") return v.filter((x) => Number.isInteger(x) && x > 0).slice(0, 200);
   return v.filter((l) => l && Number.isInteger(l.productId) && Number.isInteger(l.qty) && l.qty > 0 && l.qty <= 99).slice(0, 100);
 }
@@ -46,6 +47,13 @@ export function useCart() {
 export function useFavorites() {
   return useSyncExternalStore(subscribe, () => read<number[]>("fav", EMPTY), () => EMPTY);
 }
+/** Links to the orders made on this phone/computer, newest first (there are no customer accounts yet). */
+export function useMyOrders() {
+  return useSyncExternalStore(subscribe, () => read<string[]>("orders", EMPTY), () => EMPTY);
+}
+export const myOrders = {
+  add(token: string) { const cur = read<string[]>("orders", []); if (!cur.includes(token)) write("orders", [token, ...cur].slice(0, 30)); },
+};
 
 export const cart = {
   add(line: Omit<CartLine, "qty">, qty = 1) {

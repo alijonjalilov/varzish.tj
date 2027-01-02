@@ -45,7 +45,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     <>
       <AutoRefresh seconds={5} quiet />
       <PageHead title={`Заказ ${o.number}`} subtitle={`${dt(o.createdAt)} · язык сайта: ${o.locale.toUpperCase()}`} actions={<>
-        <Link href={`/${o.locale}/order/${o.publicToken}`} target="_blank" aria-label="Страница покупателя" title="Страница покупателя" className="grid size-10 place-items-center rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50"><ExternalLink className="size-[18px]" /></Link>
+        <Link href={`/${o.locale}/order/${o.publicToken}?from=admin`} target="_blank" aria-label="Страница покупателя" title="Страница покупателя" className="grid size-10 place-items-center rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50"><ExternalLink className="size-[18px]" /></Link>
         <HistoryButton id={o.id}>
             <ol className="space-y-3">
               {o.events.map((e) => (

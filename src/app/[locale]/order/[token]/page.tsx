@@ -51,7 +51,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const card = "mt-3 rounded-[24px] bg-white p-4 shadow-soft sm:p-6 lg:mt-5 lg:rounded-[28px]";
   return (
     <div data-plain className="mx-auto max-w-3xl px-4 pb-10 pt-1 md:px-6 lg:pt-4">
-      <OrderBanner isNew={isNew} cancelled={cancelled} number={`${t.order.number} ${o.number}`} thanks={t.order.thanks} text={`${t.order.created} ${t.order.saveLink}`} />
+      <OrderBanner token={token} isNew={isNew} cancelled={cancelled} number={`${t.order.number} ${o.number}`} thanks={t.order.thanks} text={`${t.order.created} ${t.order.saveLink}`} />
 
       <section className={card}>
         <h2 className="flex items-center gap-2 font-display text-lg font-bold">

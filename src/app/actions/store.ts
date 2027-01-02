@@ -1,5 +1,5 @@
 "use server";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { randomBytes, randomInt } from "crypto";
 import { headers } from "next/headers";
 import { z } from "zod";
@@ -237,4 +237,17 @@ export async function existingProductIds(ids: number[]): Promise<number[]> {
   if (!clean.success || !clean.data.length) return [];
   const rows = await db.select({ id: s.products.id }).from(s.products).where(and(inArray(s.products.id, clean.data), eq(s.products.status, "PUBLISHED")));
   return rows.map((r) => r.id);
+}
+
+/** Short list for «My orders»: only for links this device already has; no names, phones or addresses. */
+export async function getMyOrders(tokens: string[]) {
+  const t = z.array(z.string().regex(/^[\w-]{20,48}$/)).max(30).safeParse(tokens);
+  if (!t.success || !t.data.length) return [];
+  if (hit(`myorders:${ipFrom(await headers())}`, 300, 60_000)) return null;
+  const rows = await db.query.orders.findMany({ where: inArray(s.orders.publicToken, t.data), orderBy: desc(s.orders.createdAt), with: { items: true } });
+  return rows.map((o) => ({
+    token: o.publicToken, number: o.number, status: o.status, pickup: o.deliveryMethod === "PICKUP", date: o.createdAt.toISOString(),
+    total: o.subtotal + (o.deliveryFeeStatus === "PENDING" ? 0 : o.deliveryFee ?? 0), pending: o.deliveryFeeStatus === "PENDING",
+    images: o.items.map((i) => i.imageUrl).filter((x): x is string => !!x).slice(0, 4), name: o.items[0]?.name ?? "", more: Math.max(0, o.items.length - 1),
+  }));
 }

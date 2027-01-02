@@ -1,24 +1,23 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, LayoutGrid, Search, Heart, ShoppingCart } from "lucide-react";
+import { Home, LayoutGrid, ClipboardList, Heart, UserRound } from "lucide-react";
 import clsx from "clsx";
-import { useCart, useFavorites } from "@/lib/client-store";
+import { useFavorites } from "@/lib/client-store";
 import type { Dict } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/config";
 
 /** App-style bottom tabs on phones (design «Корт»). Hidden where a page has its own bottom action bar. */
 export function MobileTabBar({ locale, t }: { locale: Locale; t: Dict["nav"] }) {
   const path = usePathname();
-  const cart = useCart(); const favs = useFavorites();
-  const count = cart.reduce((n, l) => n + l.qty, 0);
+  const favs = useFavorites();
   if (/\/(p\/|checkout|order\/)/.test(path)) return null;
   const tabs = [
     { href: `/${locale}`, I: Home, label: t.home, on: path === `/${locale}` },
     { href: `/${locale}/catalog`, I: LayoutGrid, label: t.catalog, on: path.startsWith(`/${locale}/catalog`) || path.startsWith(`/${locale}/c/`) },
-    { href: `#search`, I: Search, label: t.searchTab, on: false, search: true },
+    { href: `/${locale}/orders`, I: ClipboardList, label: t.orders, on: path.startsWith(`/${locale}/orders`) },
     { href: `/${locale}/favorites`, I: Heart, label: t.favorites, on: path.startsWith(`/${locale}/favorites`), badge: favs.length },
-    { href: `/${locale}/cart`, I: ShoppingCart, label: t.cart, on: path.startsWith(`/${locale}/cart`), badge: count },
+    { href: `/${locale}/account`, I: UserRound, label: t.account, on: path.startsWith(`/${locale}/account`) },
   ];
   return (
     <nav aria-label="Навигация" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
@@ -36,9 +35,7 @@ export function MobileTabBar({ locale, t }: { locale: Locale; t: Dict["nav"] }) 
           const cls = clsx("flex flex-col items-center gap-1 py-2", x.on ? "text-brand" : "text-zinc-500");
           return (
             <li key={x.label}>
-              {x.search
-                ? <button type="button" className={clsx(cls, "w-full")} onClick={() => window.dispatchEvent(new Event("vz:open-search"))}>{inner}</button>
-                : <Link href={x.href} className={cls} aria-current={x.on ? "page" : undefined}>{inner}</Link>}
+              <Link href={x.href} className={cls} aria-current={x.on ? "page" : undefined}>{inner}</Link>
             </li>
           );
         })}

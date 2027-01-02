@@ -9,6 +9,7 @@ const en: Dict = {
     home: "Home", catalog: "Catalog", allProducts: "All products", bestsellers: "Bestsellers",
     newArrivals: "New arrivals", sale: "Sale", delivery: "Delivery", contacts: "Contacts", about: "About us",
     favorites: "Favorites", searchTab: "Search", searchPlaceholder: "Search products and categories", signIn: "Sign in", staffSignIn: "Staff sign-in", cart: "Cart", menu: "Menu", close: "Close", language: "Language",
+    orders: "Orders", account: "Account", myOrders: "My orders", noOrders: "No orders yet", noOrdersText: "Orders you place on this device will appear here.", accountSoon: "Soon you will be able to sign in and create your account here.",
     categories: "Categories",
   },
   search: {

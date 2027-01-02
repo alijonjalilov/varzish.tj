@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Star, XCircle } from "lucide-react";
 import clsx from "clsx";
+import { myOrders } from "@/lib/client-store";
 import { answerReceived } from "@/app/actions/store";
 import type { Dict } from "@/lib/i18n";
 
@@ -34,8 +35,10 @@ export function OrderLive({ token, version, label }: { token: string; version: s
 }
 
 /** «Thank you» for a couple of seconds, then it folds into a line with the order number and the page moves up. */
-export function OrderBanner({ isNew, cancelled, number, thanks, text }: { isNew: boolean; cancelled: boolean; number: string; thanks: string; text: string }) {
+export function OrderBanner({ token, isNew, cancelled, number, thanks, text }: { token: string; isNew: boolean; cancelled: boolean; number: string; thanks: string; text: string }) {
   const [big, setBig] = useState(isNew);
+  // remember it for «My orders» — but not when staff look at the page from the admin panel
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("from") !== "admin") myOrders.add(token); }, [token]);
   useEffect(() => {
     if (!big) return;
     const id = setTimeout(() => { setBig(false); window.history.replaceState(null, "", window.location.pathname); }, 3500);

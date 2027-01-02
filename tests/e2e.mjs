@@ -195,6 +195,11 @@ await p.click('button:has-text("Подтвердить заказ")'); await p.w
 const regionOrderUrl = p.url();
 ok("regional order page shows pending fee", (await p.content()).includes("Уточняется"));
 
+// «My orders»: what was ordered on this device, without an account
+await p.goto(BASE + "/ru/orders", { waitUntil: "networkidle" }); await p.waitForSelector('[data-testid="my-orders"] li');
+ok("my orders lists both orders of this device", (await p.locator('[data-testid="my-orders"] li').count()) === 2 && !(await p.content()).includes("Тест Покупатель"));
+await p.goto(BASE + "/ru/account", { waitUntil: "networkidle" });
+ok("account page opens", (await p.innerText("h1")) === "Аккаунт");
 // review submit (pending)
 await p.goto(BASE + "/ru/p/demo-tennis-racket-ace", { waitUntil: "networkidle" });
 ok("phone: description, specs and reviews are folded", (await p.locator("text=Артикул").count()) === 0 || !(await p.locator("dl").first().isVisible()));

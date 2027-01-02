@@ -7,6 +7,7 @@ const ru = {
     home: "Главная", catalog: "Каталог", allProducts: "Все товары", bestsellers: "Хиты продаж",
     newArrivals: "Новинки", sale: "Скидки", delivery: "Доставка", contacts: "Контакты", about: "О магазине",
     favorites: "Избранное", searchTab: "Поиск", searchPlaceholder: "Поиск товаров и категорий", signIn: "Вход", staffSignIn: "Вход для сотрудников", cart: "Корзина", menu: "Меню", close: "Закрыть", language: "Язык",
+    orders: "Заказы", account: "Аккаунт", myOrders: "Мои заказы", noOrders: "Заказов пока нет", noOrdersText: "Здесь появятся заказы, которые вы оформите на этом устройстве.", accountSoon: "Скоро здесь можно будет войти и создать свой аккаунт.",
     categories: "Категории",
   },
   search: {
