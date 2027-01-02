@@ -49,7 +49,7 @@ export default async function Check() {
     { ok: !noPhoto.length, good: "У всех товаров есть фото", bad: `Без фото: ${many(noPhoto.length, "товар", "товаров")}`, href: first(noPhoto), act: "Открыть" },
     { ok: !noText.length, good: "У всех товаров есть описание", bad: `Без описания: ${many(noText.length, "товар", "товаров")}`, href: first(noText), act: "Открыть" },
     { ok: !sizes.length, good: "Товары переведены", bad: "Часть описаний ещё не переведена, сайт допереведёт сам" },
-    { ok: !st.closed, good: "Сайт открыт для покупателей", bad: "Сайт закрыт для покупателей", href: "/admin", act: "Открыть" },
+    { ok: !st.closed, good: "Сайт открыт для покупателей", bad: "Сайт закрыт для покупателей", href: "/admin?lock=1", act: "Открыть" },
     { ok: home.ok && home.ms < 1500, good: "Главная страница открывается быстро", bad: home.ok ? `Главная отвечает медленно: ${(home.ms / 1000).toFixed(1)} с` : "Главная страница не открывается" },
     { ok: !broken.length, good: `Все страницы открываются, проверено ${paths.length}`, bad: `Не открываются: ${broken.slice(0, 3).join(", ")}${broken.length > 3 ? ` и ещё ${broken.length - 3}` : ""}` },
   ];

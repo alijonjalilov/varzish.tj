@@ -24,3 +24,9 @@ export function searchTerms(q: string) {
     });
 }
 
+
+/** For hints while typing: what each typed word may start with, from the very first letter («м», «m» → «м»). */
+export function startTerms(q: string) {
+  return q.toLowerCase().replace(/ё/g, "е").split(/[\s,.;:/\\|]+/).filter(Boolean).slice(0, 6)
+    .map((w) => [...new Set([w, ...(/[a-z]/.test(w) ? [toCyr(w), toCyr(w, false)] : [toLatin(w)])])]);
+}

@@ -1,24 +1,83 @@
 "use client";
-import { Loader2, Lock, LockOpen } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Check, Eye, Loader2, Lock, LockOpen, PencilLine, X } from "lucide-react";
+import clsx from "clsx";
 import { setClosed } from "@/app/admin/actions/manage";
-import { Btn } from "./ui";
+import { ClosedView } from "@/app/closed/ClosedView";
+import { CLOSED_TEXTS, closedText, type ClosedMsg } from "@/lib/closed-texts";
+import { Btn, Field, inputCls } from "./ui";
 import { useAct } from "./editors";
 
-/** Owner: close the shop for customers for a while, or open it again. */
-export function SiteSwitch({ closed, strip }: { closed: boolean; strip?: boolean }) {
-  const a = useAct();
-  const spin = a.pending && <Loader2 className="size-4 animate-spin" />;
-  const open = <Btn type="button" disabled={a.pending} onClick={() => a.run(() => setClosed(false))} className="bg-emerald-600 hover:bg-emerald-700">{spin || <LockOpen className="size-4" />}Открыть сайт</Btn>;
-  if (strip) return (
-    <div role="status" data-testid="closed-strip" className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-red-600 px-4 py-3 text-sm text-white">
-      <Lock className="size-5 shrink-0" /><p className="min-w-0 flex-1 font-medium">Сайт закрыт для покупателей. Вы и ваши сотрудники видите его как обычно.</p>{open}
-    </div>
-  );
+export type SiteState = { closed: boolean; msg: ClosedMsg | null; insta: string | null };
+
+/** A small lock in the corner: green and open, or red and closed. Tap — what customers read, how it looks, and the button itself. */
+export function SiteLock({ closed, msg, insta }: SiteState) {
+  const [open, setOpen] = useState(false);
+  const sp = useSearchParams(), path = usePathname(), router = useRouter();
+  // the same lock in the shop's header leads here
+  const asked = sp.get("lock") === "1";
+  useEffect(() => { if (asked) { setOpen(true); router.replace(path, { scroll: false }); } }, [asked, path, router]);
+  const label = closed ? "Сайт закрыт для покупателей" : "Сайт открыт";
   return (
-    <section data-testid="site-switch" className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-white px-5 py-4">
-      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700"><LockOpen className="size-5" /></span>
-      <div className="min-w-52 flex-1"><p className="font-semibold">Сайт открыт</p><p className="text-sm text-zinc-500">Можно закрыть на время: покупатели увидят «Технический перерыв», а вы увидите сайт как обычно.</p>{a.err && <p className="mt-1 text-sm text-red-600">{a.err}</p>}</div>
-      <Btn type="button" variant="ghost" disabled={a.pending} onClick={() => { if (confirm("Закрыть сайт для покупателей? Они не смогут смотреть товары и заказывать, пока вы не откроете его снова.")) a.run(() => setClosed(true)); }}>{spin || <Lock className="size-4" />}Закрыть на время</Btn>
-    </section>
+    <>
+      <button type="button" data-testid="site-lock" data-closed={closed || undefined} onClick={() => setOpen(true)} aria-label={label} title={label} className={clsx("grid size-9 place-items-center rounded-full text-white transition active:scale-95", closed ? "bg-red-600 hover:bg-red-700" : "bg-emerald-600 hover:bg-emerald-700")}>{closed ? <Lock className="size-4" /> : <LockOpen className="size-4" />}</button>
+      {open && createPortal(<Sheet closed={closed} msg={msg} insta={insta} close={() => setOpen(false)} />, document.body)}
+    </>
+  );
+}
+
+function Sheet({ closed, msg, insta, close }: SiteState & { close: () => void }) {
+  const a = useAct();
+  const own = !!msg && "title" in msg, now = closedText(msg);
+  const [key, setKey] = useState(own ? "own" : msg && "key" in msg ? msg.key : CLOSED_TEXTS[0].key);
+  const [title, setTitle] = useState(now.title.ru), [text, setText] = useState(now.text.ru);
+  const x = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    x.current?.focus(); document.body.style.overflow = "hidden";
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", esc); return () => { document.removeEventListener("keydown", esc); document.body.style.overflow = ""; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const pick = (k: string) => { setKey(k); const t = CLOSED_TEXTS.find((c) => c.key === k); if (t) { setTitle(t.title.ru); setText(t.text.ru); } else { setTitle(""); setText(""); } };
+  const edit = (f: () => void) => { f(); setKey("own"); }; // a changed ready-made text becomes his own
+  const send = () => a.run(() => setClosed(true, key === "own" ? { title, text } : { key }), closed ? undefined : close);
+  const changed = closed && (title !== now.title.ru || text !== now.text.ru);
+  return (
+    <div className="anim-fade-in fixed inset-0 z-[70] flex items-end justify-center bg-black/45 sm:items-center sm:p-6" onClick={close}>
+      <div role="dialog" aria-modal="true" aria-label="Открыть или закрыть сайт" data-testid="site-sheet" onClick={(e) => e.stopPropagation()} className="anim-fade-up flex max-h-[92dvh] w-full max-w-4xl flex-col rounded-t-[30px] bg-white sm:rounded-[30px]">
+        <div className="flex items-center gap-3 px-6 pb-3 pt-5">
+          <span className={clsx("grid size-10 shrink-0 place-items-center rounded-full text-white", closed ? "bg-red-600" : "bg-emerald-600")}>{closed ? <Lock className="size-5" /> : <LockOpen className="size-5" />}</span>
+          <h2 className="flex-1 font-display text-2xl font-extrabold">{closed ? "Сайт закрыт" : "Сайт открыт"}</h2>
+          <button ref={x} type="button" onClick={close} aria-label="Закрыть окно" className="grid size-11 place-items-center rounded-full bg-zinc-100"><X className="size-5" /></button>
+        </div>
+        <div className="grid gap-x-8 gap-y-6 overflow-y-auto px-6 pb-6 pt-1 md:grid-cols-[1fr_250px]">
+          <div className="space-y-5">
+            <div>
+              <p className="mb-2.5 font-semibold">{closed ? "Что сейчас читают покупатели" : "Что увидят покупатели, если закрыть"}</p>
+              <div className="flex flex-wrap gap-2">
+                {CLOSED_TEXTS.map((c) => <button key={c.key} type="button" aria-pressed={key === c.key} onClick={() => pick(c.key)} className={clsx("flex h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition", key === c.key ? "bg-zinc-900 text-white" : "bg-zinc-100 hover:bg-zinc-200")}>{key === c.key && <Check className="size-4" />}{c.title.ru}</button>)}
+                <button type="button" aria-pressed={key === "own"} onClick={() => pick("own")} className={clsx("flex h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition", key === "own" ? "bg-zinc-900 text-white" : "border border-dashed border-zinc-300 hover:border-zinc-500")}><PencilLine className="size-4" />Свой текст</button>
+              </div>
+            </div>
+            <Field label="Заголовок"><input name="closed-title" value={title} maxLength={60} onChange={(e) => edit(() => setTitle(e.target.value))} placeholder="Например: скоро откроемся" className={inputCls} /></Field>
+            <Field label="Текст под ним" hint="На таджикский и английский переведём сами"><textarea name="closed-text" rows={3} value={text} maxLength={240} onChange={(e) => edit(() => setText(e.target.value))} className={clsx(inputCls, "h-auto py-2.5")} /></Field>
+            {a.err && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{a.err}</p>}
+            <div className="flex flex-wrap gap-2.5">
+              {closed && <Btn type="button" disabled={a.pending} onClick={() => a.run(() => setClosed(false), close)} className="h-12 bg-emerald-600 px-6 hover:bg-emerald-700">{a.pending ? <Loader2 className="size-4 animate-spin" /> : <LockOpen className="size-4" />}Открыть сайт</Btn>}
+              {(!closed || changed) && <Btn type="button" variant={closed ? "dark" : undefined} disabled={a.pending || title.trim().length < 2} onClick={send} className={clsx("h-12 px-6", !closed && "bg-red-600 hover:bg-red-700")}>{a.pending ? <Loader2 className="size-4 animate-spin" /> : closed ? <Check className="size-4" /> : <Lock className="size-4" />}{closed ? "Поменять текст" : "Закрыть сайт"}</Btn>}
+              <a href="/admin/guest" target="_blank" rel="noopener" className="flex h-12 items-center gap-2 rounded-xl border border-zinc-200 px-5 text-sm font-semibold hover:bg-zinc-50"><Eye className="size-4" />Посмотреть как покупатель</a>
+            </div>
+            <p className="text-sm text-zinc-500">{closed ? "Вы и сотрудники видите сайт как обычно. Страница уже сделанного заказа у покупателя открывается." : "Покупатели не смогут смотреть товары и заказывать, пока вы не откроете сайт снова."}</p>
+          </div>
+          {/* the real page, drawn at the size of a phone and made smaller */}
+          <figure className="mx-auto">
+            <div data-testid="closed-preview" className="h-[500px] w-[250px] overflow-hidden rounded-[34px] border-[7px] border-zinc-900 bg-sand"><div className="h-[747px] w-[362px] origin-top-left scale-[.652]"><ClosedView mini title={title || "Заголовок"} text={text} insta={insta} instaLabel="Мы в Instagram" /></div></div>
+            <figcaption className="mt-2 text-center text-sm text-zinc-500">Так выглядит у покупателя</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
   );
 }

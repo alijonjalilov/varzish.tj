@@ -12,6 +12,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/playfair-display";
 import "@fontsource-variable/oswald";
 import "../globals.css";
+import { GuestBar } from "@/components/GuestBar";
 import Header from "@/components/store/Header";
 import { Footer } from "@/components/store/Sections";
 import { getAdmin } from "@/lib/auth";
@@ -47,16 +48,19 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const t = getDict(locale);
   const [categories, settings] = await Promise.all([getCategories(locale), getSettings()]);
   const cats = categories.map(({ slug, name, icon, color }) => ({ slug, name, icon, color }));
-  const staff = (await cookies()).has("vz_admin"); // staff are not counted and see no cookie bar
+  const jar = await cookies();
+  const staff = jar.has("vz_admin"); // staff are not counted and see no cookie bar
+  const guest = staff && jar.has("vz_guest"); // a member of staff looking at the shop as a customer
+  const lock = staff && !guest && (await getAdmin())?.isOwner ? (settings.closed ? "closed" as const : "open" as const) : undefined;
   return (
     <html lang={locale === "tg" ? "tg" : locale} data-theme={["court", "sport", "shop"].includes(settings.theme) ? settings.theme : "energy"}>
       <body>
         <Suspense fallback={<div className="h-16 md:h-20" />}>
-          <Header locale={locale} t={{ nav: t.nav, search: t.search }} categories={cats} visual={visualSearchEnabled()} />
+          <Header locale={locale} t={{ nav: t.nav, search: t.search }} categories={cats} visual={visualSearchEnabled()} lock={lock} />
         </Suspense>
         <AccountSync />
         <Suspense><NavProgress /></Suspense>
-        {settings.closed && (await getAdmin()) && <p data-testid="closed-note" className="bg-red-600 px-4 py-2 text-center text-sm font-medium text-white">Сайт закрыт для покупателей, его видите только вы. <a href="/admin" className="font-bold underline">Открыть</a></p>}
+        {guest && <GuestBar closed={settings.closed} />}
         <main className="min-h-[60vh]">{children}</main>
         <Footer s={settings} locale={locale} t={t} categories={categories} />
         {(settings.theme === "court" || settings.theme === "shop") && <MobileTabBar locale={locale} t={t.nav} />}

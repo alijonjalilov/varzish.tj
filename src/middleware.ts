@@ -83,7 +83,9 @@ export async function middleware(req: NextRequest) {
   if (pathname.startsWith("/api") || pathname.startsWith("/media")) return NextResponse.next();
   if (pathname.startsWith("/admin") || pathname === "/phone") return next(req);
   // closed shop: staff (they have the admin cookie) see everything, a customer still sees the page of an order already made
-  if (!req.cookies.has("vz_admin") && !/^\/(tg|ru|en)\/order\//.test(pathname) && await isClosed()) return next(req, LOCALES.includes(first) ? first : detect(req));
+  // (unless they asked to look at it as a customer: cookie vz_guest)
+  const staff = req.cookies.has("vz_admin") && !req.cookies.has("vz_guest");
+  if (!staff && !/^\/(tg|ru|en)\/order\//.test(pathname) && await isClosed()) return next(req, LOCALES.includes(first) ? first : detect(req));
   if (LOCALES.includes(first)) {
     const res = next(req);
     if (req.cookies.get(COOKIE)?.value !== first) {

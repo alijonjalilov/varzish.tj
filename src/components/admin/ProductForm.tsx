@@ -9,7 +9,7 @@ import { suggestForName, TEMPLATES, ATTRS } from "@/lib/templates";
 import { sortSizes } from "@/lib/sizes";
 import { COLOR_PRESETS, nearestColor } from "@/data/colors";
 import { categoryForName } from "@/lib/glossary";
-import { stageColors, autoStage, BG_PRESETS } from "@/lib/color";
+import { BG_PRESETS, stagePhoto, WHITE } from "@/lib/color";
 import { Btn, Field, inputCls } from "./ui";
 import { saveCls, useLeaveTo, useUnsaved } from "./unsaved";
 import PhotoEditor from "./PhotoEditor";
@@ -29,32 +29,6 @@ const SIZE_PRESETS = { "Обувь 36–46": ["36", "37", "38", "39", "40", "41"
 const uid = () => Math.random().toString(36).slice(2, 9);
 const toDiram = (s: string) => { const n = Number(s.replace(",", ".").replace(/\s/g, "")); return s.trim() === "" ? null : Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : NaN; };
 
-/** Same idea as the server's dominantColor(): average of opaque, colourful pixels. */
-async function photoColor(url: string): Promise<string | null> {
-  return new Promise((resolve) => {
-    const img = new window.Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      try {
-        const c = document.createElement("canvas"); c.width = 64; c.height = 64;
-        const ctx = c.getContext("2d")!; ctx.drawImage(img, 0, 0, 64, 64);
-        const d = ctx.getImageData(0, 0, 64, 64).data;
-        let r = 0, g = 0, b = 0, w = 0;
-        for (let i = 0; i < d.length; i += 4) {
-          const a = d[i + 3] / 255; if (a < 0.6) continue;
-          const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
-          if (mx > 245 && mn > 235) continue;
-          const k = a * (0.25 + (mx ? (mx - mn) / mx : 0)); r += d[i] * k; g += d[i + 1] * k; b += d[i + 2] * k; w += k;
-        }
-        if (!w) return resolve(null);
-        const h = (v: number) => Math.round(v / w).toString(16).padStart(2, "0");
-        resolve(`#${h(r)}${h(g)}${h(b)}`);
-      } catch { resolve(null); }
-    };
-    img.onerror = () => resolve(null);
-    img.src = url;
-  });
-}
 
 /** Photo shrunk in the browser for the "what is this?" check. */
 function smallCopy(url: string): Promise<Blob> {
@@ -96,9 +70,7 @@ export default function ProductForm({ initial, categories, brands, canDelete, ca
   const typeChanged = sug?.template && sug.template.key !== f.productType;
 
   // automatic background preview from the main photo
-  const [autoHex, setAutoHex] = useState<string | null>(initial.bgAuto ?? null);
   const mainImg = f.images[0]?.url;
-  useEffect(() => { if (mainImg) photoColor(mainImg).then((c) => c && setAutoHex(c)); else setAutoHex(null); }, [mainImg]);
   // "what is this?" — the site looks at the main photo and offers names
   const [guess, setGuess] = useState<{ url: string; names: string[] | null } | null>(null);
   useEffect(() => {
@@ -113,7 +85,6 @@ export default function ProductForm({ initial, categories, brands, canDelete, ca
     return () => stop.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mainImg]);
-  const autoPair = autoHex ? autoStage(autoHex) : f.colors.length === 1 ? stageColors(f.colors[0].hex) : [BG_PRESETS.brand.from, BG_PRESETS.brand.to];
 
   const price = toDiram(f.price); const old = toDiram(f.oldPrice); const cost = toDiram(f.costPrice);
   const pct = price != null && old != null && !isNaN(price) && !isNaN(old) && old > price ? Math.round((1 - price / old) * 100) : 0;
@@ -241,8 +212,8 @@ export default function ProductForm({ initial, categories, brands, canDelete, ca
           </div>
         </Step>
 
-        <Step n={7} title="Фон на странице товара" hint="Подбирается автоматически по фото. Если не нравится — выберите другой.">
-          <BgPicker image={mainImg} value={f.bgPreset ?? null} auto={autoPair as [string, string]} onChange={(v) => set("bgPreset", v)} multiColor={f.colors.length > 1} />
+        <Step n={7} title="Фон на странице товара" hint="Сам ставится белый. Если хочется цветной, выберите его здесь.">
+          <BgPicker image={mainImg} value={f.bgPreset ?? null} onChange={(v) => set("bgPreset", v)} />
         </Step>
 
         <Step n={8} title="Метки">
@@ -309,21 +280,21 @@ function Step({ n, title, hint, children }: { n: number; title: string; hint?: s
   );
 }
 
-function BgPicker({ image, value, auto, onChange, multiColor }: { image?: string; value: string | null; auto: [string, string]; onChange: (v: string | null) => void; multiColor: boolean }) {
-  const opts: { key: string | null; label: string; from: string; to: string }[] = [{ key: null, label: "Авто", from: auto[0], to: auto[1] }, ...Object.entries(BG_PRESETS).map(([key, p]) => ({ key, ...p }))];
+function BgPicker({ image, value, onChange }: { image?: string; value: string | null; onChange: (v: string | null) => void }) {
+  const opts: { key: string | null; label: string; from: string; to: string }[] = [{ key: null, label: "Белый (сам)", from: WHITE, to: WHITE }, ...Object.entries(BG_PRESETS).map(([key, p]) => ({ key, ...p }))];
   return (
     <div>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {opts.map((o) => (
-          <button type="button" key={o.key ?? "auto"} onClick={() => onChange(o.key)} className={clsx("group overflow-hidden rounded-2xl border-2 text-left transition", value === o.key ? "border-brand shadow-lg" : "border-transparent hover:border-zinc-300")}>
-            <span className="relative block aspect-square" style={{ background: `radial-gradient(120% 90% at 50% 45%, ${o.from} 0%, ${o.from} 30%, ${o.to} 100%)` }}>
-              {image && <Image src={image} alt="" fill sizes="160px" className="object-contain p-3 drop-shadow-xl" />}
+          <button type="button" key={o.key ?? "auto"} onClick={() => onChange(o.key)} className={clsx("group flex flex-col overflow-hidden rounded-2xl border-2 text-left transition", value === o.key ? "border-brand shadow-lg" : "border-zinc-200 hover:border-zinc-400")}>
+            <span className="relative block aspect-square w-full" style={{ background: `radial-gradient(120% 90% at 50% 45%, ${o.from} 0%, ${o.from} 30%, ${o.to} 100%)` }}>
+              {image && <Image src={stagePhoto(image, o.from)} alt="" fill sizes="160px" className={clsx("object-contain p-3", o.from !== WHITE && "drop-shadow-xl")} />}
             </span>
-            <span className="flex items-center gap-1 px-2 py-1.5 text-xs font-semibold">{value === o.key && <Check className="size-3.5 text-brand" />}{o.label}{o.key === null && <Sparkles className="size-3 text-brand" />}</span>
+            <span className="flex items-center gap-1 px-2 py-1.5 text-xs font-semibold">{value === o.key && <Check className="size-3.5 text-brand" />}{o.label}</span>
           </button>
         ))}
       </div>
-      {multiColor && value === null && <p className="mt-2 text-xs text-zinc-500">У товара несколько цветов: в режиме «Авто» фон меняется вместе с выбранным цветом.</p>}
+      {value && <p className="mt-2 text-xs text-zinc-500">Белый фон с фотографии убирается сам, сама фотография не меняется.</p>}
     </div>
   );
 }

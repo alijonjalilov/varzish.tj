@@ -2,6 +2,7 @@
 import { normalizePhone } from "@/lib/format";
 import { forCourier, tellCourier, whenText } from "@/lib/couriers";
 import { fixTown, isDushanbe } from "@/lib/town";
+import { CLOSED_TEXTS, type ClosedMsg } from "@/lib/closed-texts";
 import { autoTranslate, type Tri } from "@/lib/translate";
 import { revalidatePath } from "next/cache";
 import { and, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
@@ -587,11 +588,21 @@ export async function setTheme(theme: "energy" | "court" | "sport" | "shop"): Pr
   } catch (e) { return fail(e); }
 }
 
-/** Owner closes the shop for customers for a while (or opens it again). Staff keep seeing it: src/middleware.ts. */
-export async function setClosed(closed: boolean): Promise<R> {
+/**
+ * Owner closes the shop for customers for a while (or opens it again). Staff keep seeing it: src/middleware.ts.
+ * `msg`: what customers read meanwhile — the key of a ready-made text or his own words in Russian (translated here).
+ */
+export async function setClosed(closed: boolean, msg?: { key: string } | { title: string; text: string }): Promise<R> {
   try {
     const u = await requireAction("owner");
     const v = z.boolean().parse(closed);
+    if (v && msg) {
+      const m = z.union([z.object({ key: z.string().refine((k) => CLOSED_TEXTS.some((x) => x.key === k)) }).strict(), z.object({ title: z.string().trim().min(2, "Напишите заголовок").max(60), text: z.string().trim().max(240) }).strict()]).parse(msg);
+      let value: ClosedMsg;
+      if ("key" in m) value = m;
+      else { const tr = await autoTranslate([{ next: { ru: m.title, tg: "", en: "" } }, { next: { ru: m.text, tg: "", en: "" } }]); value = { title: tr.values[0], text: tr.values[1] }; }
+      await db.insert(s.storeSettings).values({ key: "closedMsg", value }).onConflictDoUpdate({ target: s.storeSettings.key, set: { value } });
+    }
     await db.insert(s.storeSettings).values({ key: "closed", value: v }).onConflictDoUpdate({ target: s.storeSettings.key, set: { value: v } });
     await audit(u.id, v ? "site.close" : "site.open", "settings", "closed");
     revalidatePath("/", "layout"); return { ok: true };

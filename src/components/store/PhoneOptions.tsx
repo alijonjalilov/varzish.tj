@@ -2,7 +2,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import { resolveStage } from "@/lib/color";
+import { resolveStage, stagePhoto, WHITE } from "@/lib/color";
 import { Reel } from "./Reel";
 import type { Dict } from "@/lib/i18n";
 import type { ProductPageDTO } from "@/lib/queries";
@@ -41,10 +41,10 @@ export function PhoneOptions({ p, t, dark, missing, price, sizes, size, sizeOk, 
   /** a colour as a little photo of the product on that colour's background */
   const chip = (c: (typeof colors)[number], on: boolean) => {
     const im = p.images.find((x) => x.colorId === c.id);
-    const [from, to] = resolveStage({ colorHex: c.hex, colorFrom: c.bgFrom, colorTo: c.bgTo, preset: p.bgPreset, auto: p.bgAuto });
+    const [from, to] = resolveStage({ colorFrom: c.bgFrom, colorTo: c.bgTo, preset: p.bgPreset });
     return (
-      <span className={clsx("relative block size-10 overflow-hidden rounded-full border-2 transition-colors", on ? "border-white" : "border-white/35")} style={{ background: im ? `linear-gradient(160deg, ${from}, ${to})` : c.hex }}>
-        {im && <Image src={im.url} alt="" fill sizes="48px" className="object-contain p-0.5" />}
+      <span className={clsx("relative block size-10 overflow-hidden rounded-full border-2 transition-colors", from === WHITE ? (on ? "border-ink" : "border-line") : on ? "border-white" : "border-white/35")} style={{ background: im ? `linear-gradient(160deg, ${from}, ${to})` : c.hex }}>
+        {im && <Image src={stagePhoto(im.url, from)} alt="" fill sizes="48px" className="object-contain p-0.5" />}
       </span>
     );
   };

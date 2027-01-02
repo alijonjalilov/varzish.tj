@@ -9,11 +9,12 @@ import {
 } from "lucide-react";
 import { logoutAction } from "@/app/admin/actions/auth";
 import Logo from "@/components/Logo";
+import { SiteLock, type SiteState } from "./SiteSwitch";
 
 const ICONS = { LayoutDashboard, Package, PlusCircle, FolderTree, Tags, ClipboardList, Users, MessageSquare, Flame, Sparkles, TrendingUp, Percent, Home, ImageIcon, Truck, Settings, ShieldCheck, ScrollText, KeyRound, Layers, Wallet, Palette, Smartphone, Activity, ListChecks };
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; group: string; badge?: number };
 
-export default function Sidebar({ items, user }: { items: NavItem[]; user: { name: string; email: string; isOwner: boolean; isCourier?: boolean } }) {
+export default function Sidebar({ items, user, site }: { /** for the owner: the lock in the corner */ site?: SiteState; items: NavItem[]; user: { name: string; email: string; isOwner: boolean; isCourier?: boolean } }) {
   const [open, setOpen] = useState(false); // collapsed by default, remembered per browser
   const [ready, setReady] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
@@ -50,6 +51,7 @@ export default function Sidebar({ items, user }: { items: NavItem[]; user: { nam
         <span className="ml-auto flex items-center gap-1">
           {!user.isCourier && <Link href="/admin/products/new" className="hidden h-9 items-center gap-1.5 rounded-xl bg-brand px-3 text-sm font-semibold text-white hover:bg-brand-600 sm:flex"><PlusCircle className="size-4" />Товар</Link>}
           <Link href="/ru" target="_blank" className="grid size-9 place-items-center rounded-xl text-zinc-500 hover:bg-zinc-100" title="Открыть сайт"><ExternalLink className="size-4" /></Link>
+          {site && <SiteLock {...site} />}
         </span>
       </header>
 

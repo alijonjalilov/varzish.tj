@@ -1,4 +1,4 @@
-import { SiteSwitch } from "@/components/admin/SiteSwitch";
+import { instagramLink } from "@/lib/links";
 import { getSettings } from "@/lib/queries";
 import { UnsavedGuard } from "@/components/admin/unsaved";
 import { Suspense } from "react";
@@ -48,11 +48,12 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     { href: "/admin/audit", label: "Журнал действий", icon: "ScrollText", group: "Сотрудники", perm: "owner" },
   ];
   const items = all.filter((i) => !i.perm || can(u, i.perm)).map(({ perm: _p, ...i }) => i);
+  const st = u.isOwner ? await getSettings() : null;
   return (
     <div className="min-h-screen">
       <UnsavedGuard />
-      <Suspense><Sidebar items={items} user={{ name: u.name, email: u.login, isOwner: u.isOwner }} /></Suspense>
-      <main className="px-4 py-6 transition-[margin] lg:px-8 lg:py-8" style={{ marginLeft: "var(--admin-nav, 0px)" }}><div className="mx-auto max-w-[1280px]">{u.isOwner && (await getSettings()).closed && <SiteSwitch closed strip />}{children}</div></main>
+      <Suspense><Sidebar items={items} user={{ name: u.name, email: u.login, isOwner: u.isOwner }} site={st ? { closed: st.closed, msg: st.closedMsg, insta: instagramLink(st.socials) } : undefined} /></Suspense>
+      <main className="px-4 py-6 transition-[margin] lg:px-8 lg:py-8" style={{ marginLeft: "var(--admin-nav, 0px)" }}><div className="mx-auto max-w-[1280px]">{children}</div></main>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Search, Heart, ShoppingCart, Menu, X, ChevronDown, Globe, ArrowRight, Loader2, LayoutGrid, Camera, KeyRound, UserRound, Flame, Percent } from "lucide-react";
+import { Search, Heart, ShoppingCart, Menu, X, ChevronDown, Globe, ArrowRight, Loader2, LayoutGrid, Camera, KeyRound, Lock, LockOpen, UserRound, Flame, Percent } from "lucide-react";
 import clsx from "clsx";
 import { useCart, useFavorites, favorites, cart } from "@/lib/client-store";
 import { existingProductIds } from "@/app/actions/store";
@@ -18,9 +18,9 @@ import { shortName } from "@/lib/short-name";
 import { formatPrice } from "@/lib/format";
 
 type Cat = { slug: string; name: string; icon: string; color: string };
-type Props = { locale: Locale; t: Pick<Dict, "nav" | "search">; categories: Cat[]; visual?: boolean };
+type Props = { locale: Locale; t: Pick<Dict, "nav" | "search">; categories: Cat[]; visual?: boolean; /** for the owner only: is the shop open to customers */ lock?: "open" | "closed" };
 
-export default function Header({ locale, t, categories, visual }: Props) {
+export default function Header({ locale, t, categories, visual, lock }: Props) {
   const [scrolled, setScrolled] = useState(false);
   const [away, setAway] = useState(false);
   const [mega, setMega] = useState(false);
@@ -111,6 +111,7 @@ export default function Header({ locale, t, categories, visual }: Props) {
               {cartCount > 0 && <Badge n={cartCount} />}
             </Link>
             <Link href={`/${locale}/account`} data-ui="hdr-account" data-tip={t.nav.account} className="hidden size-10 place-items-center rounded-full hover:bg-black/5 lg:grid" aria-label={t.nav.account}><UserRound className="size-5" /></Link>
+            {lock && <a href="/admin?lock=1" data-testid="shop-lock" title={lock === "open" ? "Сайт открыт" : "Сайт закрыт для покупателей"} aria-label={lock === "open" ? "Сайт открыт" : "Сайт закрыт для покупателей"} className={clsx("mx-1 grid size-8 shrink-0 place-items-center rounded-full text-white", lock === "open" ? "bg-emerald-600" : "bg-red-600")}>{lock === "open" ? <LockOpen className="size-4" /> : <Lock className="size-4" />}</a>}
             <LangSwitch locale={locale} label={t.nav.language} className="hidden sm:block" />
             {/* staff sign-in: last, apart from the rest, faded — it isn't for customers */}
             <a href="/admin" data-tip={t.nav.staffSignIn} aria-label={t.nav.staffSignIn} className="ml-2 hidden size-9 place-items-center rounded-full text-ink/25 transition hover:text-ink/60 sm:grid">
@@ -227,7 +228,7 @@ function useSuggest(q: string, locale: Locale) {
   const [data, setData] = useState<Sugg | null>(null);
   const [loading, setLoading] = useState(false);
   useEffect(() => {
-    if (q.trim().length < 2) { setData(null); return; }
+    if (!q.trim()) { setData(null); setLoading(false); return; }
     setLoading(true);
     const ctrl = new AbortController();
     const id = setTimeout(async () => {
@@ -235,7 +236,7 @@ function useSuggest(q: string, locale: Locale) {
         const r = await fetch(`/api/suggest?l=${locale}&q=${encodeURIComponent(q.trim())}`, { signal: ctrl.signal });
         setData(await r.json());
       } catch { /* aborted */ } finally { setLoading(false); }
-    }, 220);
+    }, 120);
     return () => { clearTimeout(id); ctrl.abort(); };
   }, [q, locale]);
   return { data, loading };
@@ -280,7 +281,7 @@ function InlineSearch({ locale, t, visual }: { locale: Locale; t: Dict["search"]
       <form onSubmit={go} className={clsx("flex h-10 items-center gap-2 rounded-full border bg-white pl-3.5 pr-1.5 transition-all duration-300", focus ? "w-[230px] border-ink/40 lg:w-[150px] xl:w-[340px]" : "w-[170px] border-line hover:border-ink/30 lg:w-[128px] xl:w-[210px]")}>
         <Search className="size-4 shrink-0 text-muted" />
         <span className="relative flex h-full min-w-0 flex-1 items-center overflow-hidden text-sm">
-          {!q && <SearchWords text={t.live} />}
+          {!q && !focus && <SearchWords text={t.live} />}
           <input value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setFocus(true)} aria-label={t.placeholder} className="relative w-full bg-transparent outline-none" />
         </span>
         {loading && <Loader2 className="size-4 shrink-0 animate-spin text-muted" />}
@@ -346,7 +347,7 @@ function SearchOverlay({ open, onClose, locale, t, visual }: { open: boolean; on
     window.addEventListener("keydown", on); return () => window.removeEventListener("keydown", on);
   }, [onClose]);
   useEffect(() => {
-    if (q.trim().length < 2) { setData(null); return; }
+    if (!q.trim()) { setData(null); setLoading(false); return; }
     setLoading(true);
     const ctrl = new AbortController();
     const id = setTimeout(async () => {
@@ -354,7 +355,7 @@ function SearchOverlay({ open, onClose, locale, t, visual }: { open: boolean; on
         const r = await fetch(`/api/suggest?l=${locale}&q=${encodeURIComponent(q.trim())}`, { signal: ctrl.signal });
         setData(await r.json());
       } catch { /* aborted */ } finally { setLoading(false); }
-    }, 220);
+    }, 120);
     return () => { clearTimeout(id); ctrl.abort(); };
   }, [q, locale]);
 
@@ -372,7 +373,7 @@ function SearchOverlay({ open, onClose, locale, t, visual }: { open: boolean; on
         <div className="overflow-hidden bg-white shadow-lift sm:rounded-[28px]">
           <form onSubmit={submit} className="flex items-center gap-3 border-b border-line px-5">
             <Search className="size-5 text-muted" />
-            <span className="relative min-w-0 flex-1 overflow-hidden text-lg">{!q && <SearchWords text={t.live} />}<input ref={input} value={q} onChange={(e) => setQ(e.target.value)} className="relative h-16 w-full bg-transparent outline-none" aria-label={t.placeholder} /></span>
+            <span className="relative min-w-0 flex-1 overflow-hidden text-lg"><input ref={input} value={q} onChange={(e) => setQ(e.target.value)} className="relative h-16 w-full bg-transparent outline-none" aria-label={t.placeholder} /></span>
             {loading && <Loader2 className="size-5 animate-spin text-muted" />}
             {visual && (
               <label className="grid size-10 cursor-pointer place-items-center rounded-full bg-sand hover:bg-brand-50" title={t.photoButton} aria-label={t.photoButton}>

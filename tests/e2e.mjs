@@ -46,6 +46,15 @@ ok("language remembered between visits", p.url().endsWith("/en"), p.url());
   const w = await q.locator('[data-testid="logo-word"]').boundingBox(), i = await q.locator('header button:visible, header a[href$="/favorites"]:visible').first().boundingBox();
   ok("logo word appears and doesn't touch the icons", w.width > 110 && w.x + w.width <= i.x + 2, `${Math.round(w.x + w.width)} / ${Math.round(i.x)}`);
   await q.waitForSelector('[data-testid="logo-word"]', { state: "detached", timeout: 8000 }); ok("logo word goes back", true); await q.close(); }
+// search: the hint text goes away on tap, names come from the first letter and narrow down
+{ const q = await newPage(p.context()); await q.setViewportSize({ width: 1300, height: 800 }); await q.goto(BASE + "/ru/catalog", { waitUntil: "networkidle" });
+  const inp = q.locator('[data-ui="inline-search"] input').first(); ok("search: example words before the tap", (await q.locator('[data-ui="inline-search"] [data-testid="search-words"]').count()) === 1);
+  await inp.click(); ok("search: the field is empty after the tap", (await q.locator('[data-ui="inline-search"] [data-testid="search-words"]').count()) === 0);
+  const names = async (t) => { const w = q.waitForResponse((r) => r.url().includes("/api/suggest") && decodeURIComponent(r.url()).endsWith("q=" + t)); await inp.pressSequentially(t.slice(-1)); const j = await (await w).json(); await q.waitForTimeout(200); return j.products.map((x) => x.name); };
+  const one = await names("г"), two = await names("га"); const begins = (l, x) => l.length > 0 && l.every((n) => n.toLowerCase().split(/[^а-яёa-z0-9]+/).some((w) => w.startsWith(x)));
+  ok("search: one letter gives what starts with it", begins(one, "г") && (await q.locator('[data-ui="inline-search"] a[href*="/p/"]').count()) === two.length, one.join());
+  ok("search: the next letter leaves only what fits", begins(two, "га") && two.length <= one.length, two.join()); await q.screenshot({ path: `${OUT}/search.png` }); await q.close(); }
+ok("cut photo: only real product photos", (await fetch(BASE + "/cut/products/none.webp")).status === 404 && (await fetch(BASE + "/cut/..%2F..%2Fpackage.json")).status === 404);
 // catalog filters
 await p.goto(BASE + "/ru/c/football", { waitUntil: "networkidle" });
 const before = await p.locator("main a[href*='/p/']").count();
@@ -106,7 +115,7 @@ await p.click('[data-testid="options"] button[aria-label="Белый"]'); await 
 const img2 = await p.locator("section .anim-swap").first().getAttribute("src");
 ok("color switch changes main photo", img1 !== img2, `${(img1 || "").slice(-30)} → ${(img2 || "").slice(-30)}`);
 const bg = await p.locator(".stage").first().evaluate((e) => getComputedStyle(e).getPropertyValue("--g-from"));
-ok("color switch changes background", /c9c7c4|201, 199, 196/i.test(bg), bg);
+ok("product page is white unless the owner picked a colour", /#fff|255, 255, 255/i.test(bg), bg);
 ok("all sizes selectable (everything in stock)", await p.locator('button[title="Нет этого размера"]').count() === 0);
 await p.locator('section button[aria-label="В корзину"]:visible').first().click(); await p.waitForTimeout(300);
 ok("add-to-cart requires size", (await p.innerText('[data-testid="choose"]')) === "Выберите размер");
@@ -376,7 +385,7 @@ ok("section follows the typed name", (await a.locator('[data-testid="cats"] butt
 await a.locator('button:has-text("Крупногабаритный")').first().click();
 ok("only Russian name field (no TJ/EN tabs in step 2)", (await a.locator('button:has-text("TJ")').count()) === 0);
 await a.locator('input[inputmode="decimal"]').first().fill("5999");
-ok("automatic background option selected by default", (await a.locator('button:has-text("Авто")').count()) === 1);
+ok("white background selected by default", (await a.locator('button.border-brand:has-text("Белый")').count()) === 1);
 await a.locator('button:has-text("Опубликовать")').first().click();
 await a.waitForURL(/\/admin\/products\?done=published/, { timeout: 30000 });
 ok("published: back to the product list with a note", (await a.locator('[data-testid="done"]').innerText()).includes("Опубликовано на сайте: Беговая дорожка Home Pro"));
@@ -613,15 +622,23 @@ ok("green tick explains the verified buyer", (await seen.locator("text=Этот 
 await seen.screenshot({ path: `${OUT}/verified.png` }); await seen.close();
 // the owner closes the shop for a while: customers see a break, the owner sees the shop
 {
-  await a.goto(BASE + "/admin", { waitUntil: "networkidle" }); a.once("dialog", (d) => d.accept());
-  await a.click('button:has-text("Закрыть на время")'); await a.waitForSelector('[data-testid="closed-strip"]'); await a.waitForTimeout(4500);
+  await a.goto(BASE + "/admin", { waitUntil: "networkidle" }); ok("lock: green while the shop is open", (await a.locator('[data-testid="site-lock"]:not([data-closed])').count()) === 1);
+  await a.click('[data-testid="site-lock"]'); await a.click('[data-testid="site-sheet"] button:has-text("Сайт дорабатывается")');
+  ok("lock: the customer's page is shown beside", (await a.innerText('[data-testid="closed-preview"]')).includes("Сайт дорабатывается")); await a.waitForTimeout(400); await a.screenshot({ path: `${OUT}/a_lock.png` });
+  await a.click('[data-testid="site-sheet"] button:has-text("Закрыть сайт")'); await a.waitForSelector('[data-testid="site-lock"][data-closed]'); await a.waitForTimeout(4500);
   const gx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "ru-RU" }), g = await newPage(gx);
-  const r1 = await g.goto(BASE + "/ru/catalog"); ok("closed shop: customers see the break page (503)", r1.status() === 503 && (await g.innerText("main")).includes("Технический перерыв"));
-  await g.screenshot({ path: `${OUT}/m_closed.png` });
+  const r1 = await g.goto(BASE + "/ru/catalog"); ok("closed shop: customers see the chosen text (503)", r1.status() === 503 && (await g.innerText("main")).includes("Сайт дорабатывается"));
+  await g.screenshot({ path: `${OUT}/m_closed.png` }); ok("closed shop: in Tajik too", (await g.goto(BASE + "/tg")).status() === 503 && (await g.innerText("main")).includes("такмил"));
   ok("closed shop: an order page still opens", (await g.goto(regionOrderUrl)).status() === 200);
   ok("closed shop: admin sign-in still opens", (await g.goto(BASE + "/admin/login")).status() === 200);
-  const own = await newPage(actx); ok("closed shop: the owner sees it with a note", (await own.goto(BASE + "/ru/catalog")).status() === 200 && (await own.locator('[data-testid="closed-note"]').count()) === 1); await own.close();
-  await a.click('button:has-text("Открыть сайт")'); await a.waitForSelector('[data-testid="site-switch"]'); await a.waitForTimeout(4500);
+  ok("looking as a customer is for staff only", await (async () => { await g.goto(BASE + "/admin/guest"); return g.url().includes("/admin/login") && !(await gx.cookies()).some((c) => c.name === "vz_guest"); })());
+  const own = await newPage(actx); ok("closed shop: the owner sees it, with a red lock", (await own.goto(BASE + "/ru/catalog")).status() === 200 && (await own.locator('[data-testid="shop-lock"].bg-red-600').count()) === 1);
+  await own.goto(BASE + "/admin/guest"); ok("owner looks as a customer: the closed page and the way back", (await own.locator('[data-testid="closed"]').count()) === 1 && (await own.innerText('[data-testid="guest-bar"]')).includes("Вернуться")); await own.screenshot({ path: `${OUT}/a_guest.png` });
+  await own.click('[data-testid="guest-bar"] a'); await own.waitForURL(/\/admin$/); ok("back: the owner sees the shop again", (await own.goto(BASE + "/ru/catalog")).status() === 200); await own.close();
+  // his own words
+  await a.click('[data-testid="site-lock"]'); await a.click('[data-testid="site-sheet"] button:has-text("Свой текст")'); await a.fill('input[name="closed-title"]', "Скоро <b>вернёмся</b>"); await a.fill('textarea[name="closed-text"]', "Проверка текста"); await a.click('button:has-text("Поменять текст")'); await a.waitForTimeout(6000);
+  await g.goto(BASE + "/ru"); ok("closed shop: the owner's own words, as plain text", (await g.innerText("main")).includes("Скоро <b>вернёмся</b>") && (await g.innerText("main")).includes("Проверка текста"));
+  await a.reload({ waitUntil: "networkidle" }); await a.click('[data-testid="site-lock"]'); await a.click('button:has-text("Открыть сайт")'); await a.waitForSelector('[data-testid="site-lock"]:not([data-closed])'); await a.waitForTimeout(4500);
   ok("open again", (await g.goto(BASE + "/ru/catalog")).status() === 200); await gx.close();
 }
 // cookie bar, own visitor counter, 404, link picture, contacts, site check

@@ -5,7 +5,8 @@ import { and, asc, desc, eq, inArray, sql, SQL } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import type { Locale, L10n } from "./i18n/config";
 import { sortSizes } from "./sizes";
-import { searchTerms } from "./search-terms";
+import type { ClosedMsg } from "@/lib/closed-texts";
+import { searchTerms, startTerms } from "./search-terms";
 export { searchTerms };
 
 /* ------------------------------------------------------------------ */
@@ -22,6 +23,8 @@ export type StoreSettings = {
   showPhones: boolean;
   /** the owner closed the shop for a while */
   closed: boolean;
+  /** what customers read meanwhile (src/lib/closed-texts.ts); null — the first ready-made text */
+  closedMsg: ClosedMsg | null;
   /** "lat,lon" of the shop, empty — no map on the contacts page */
   mapPoint: string;
   socials: Record<string, string>; seoTitle: L10n; seoDescription: L10n;
@@ -29,7 +32,7 @@ export type StoreSettings = {
 export const getSettings = cache(async (): Promise<StoreSettings> => {
   const rows = await db.select().from(s.storeSettings);
   const blank = { tg: "", ru: "", en: "" };
-  const o: Record<string, unknown> = { returns: blank, seller: blank, theme: "energy", showPhones: false, closed: false, mapPoint: "" };
+  const o: Record<string, unknown> = { returns: blank, seller: blank, theme: "energy", showPhones: false, closed: false, closedMsg: null, mapPoint: "" };
   for (const r of rows) o[r.key] = r.value;
   return o as StoreSettings;
 });
@@ -99,7 +102,7 @@ function toCard(r: Awaited<ReturnType<typeof baseCardQuery>>[number]): ProductCa
     isBestseller: r.isBestseller, isNew: r.isNew, isPopular: r.isPopular, isDiscount: r.isDiscount,
     image: r.images?.[0] ?? null, image2: r.images?.[1] ?? null, colors: r.colors ?? [],
     rating: r.rating, reviewsCount: r.reviewsCount, description: r.description,
-    stage: resolveStage({ colorHex: (r.colors?.length ?? 0) > 1 || !r.bgAuto ? r.color0?.hex : null, colorFrom: r.color0?.from, colorTo: r.color0?.to, preset: r.bgPreset, auto: r.bgAuto }),
+    stage: resolveStage({ colorFrom: r.color0?.from, colorTo: r.color0?.to, preset: r.bgPreset }),
   };
 }
 
@@ -251,16 +254,21 @@ export async function searchCatalog(p: CatalogParams, locale: Locale) {
   };
 }
 
-/** Autocomplete: products, categories, brands. */
+/** Hints while typing: names with a word that starts with what is typed, from the first letter on; only if there are none — anything that mentions it. */
 export async function suggest(q: string, locale: Locale) {
+  const words = startTerms(q);
+  if (!words.length) return { products: [], categories: [], brands: [] };
+  const rx = (v: string[], from = "(^|[^[:alnum:]])") => `${from}(${v.map((x) => x.replace(/[^\p{L}\p{N}]/gu, "\\$&")).join("|")})`;
+  const name = sql`replace(lower((select t.name from ${s.productTranslations} t where t.product_id = ${s.products.id} and t.locale = ${locale})), 'ё', 'е')`;
+  const brand = sql`(select lower(b.name) from ${s.brands} b where b.id = ${s.products.brandId})`;
+  const starts = and(published, ...words.map((v) => sql`(${name} ~ ${rx(v)} or coalesce(${brand}, '') ~ ${rx(v)})`));
+  const first = sql`case when ${name} ~ ${rx(words[0], "^")} then 0 when ${name} ~ ${rx(words[0])} then 1 else 2 end`;
+  let rows = await baseCardQuery(locale).where(starts).orderBy(first, desc(s.products.inStock), desc(s.products.isBestseller), desc(s.products.id)).limit(8);
   const terms = searchTerms(q);
-  if (!terms.length) return { products: [], categories: [], brands: [] };
-  const rows = await baseCardQuery(locale).where(and(published, ...terms.map(matchWord))).orderBy(desc(s.products.inStock), desc(s.products.isPopular)).limit(6);
-  const flat = terms.flat();
-  const cats = (await getCategories(locale)).filter((c) => flat.some((t) => c.name.toLowerCase().includes(t) || c.slug.includes(t))).slice(0, 4);
-  const brands = flat.length
-    ? await db.select({ id: s.brands.id, name: s.brands.name }).from(s.brands).where(sql`${sql.join(flat.map((t) => sql`${s.brands.name} ilike ${"%" + t + "%"}`), sql` or `)}`).limit(4)
-    : [];
+  if (!rows.length && terms.length) rows = await baseCardQuery(locale).where(and(published, ...terms.map(matchWord))).orderBy(desc(s.products.inStock), desc(s.products.isPopular)).limit(8);
+  const begins = (text: string) => { const w = text.toLowerCase().replace(/ё/g, "е").split(/[^\p{L}\p{N}]+/u); return words.every((v) => v.some((x) => w.some((y) => y.startsWith(x)))); };
+  const cats = (await getCategories(locale)).filter((c) => begins(c.name)).slice(0, 4);
+  const brands = (await db.select({ id: s.brands.id, name: s.brands.name }).from(s.brands)).filter((b) => begins(b.name)).slice(0, 4);
   return { products: rows.map(toCard).map((p) => ({ id: p.id, slug: p.slug, name: p.name, brand: p.brand, price: p.price, image: p.image })), categories: cats.map((c) => ({ slug: c.slug, name: c.name })), brands };
 }
 
