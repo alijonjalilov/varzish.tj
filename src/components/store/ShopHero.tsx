@@ -7,7 +7,7 @@ import type { Locale } from "@/lib/i18n/config";
 import type { Banner } from "./HeroSlider";
 
 /** «Витрина» hero: a compact photo card (not full-screen) — headline, one main button, dots. */
-export default function ShopHero({ banners, locale, cta, allLabel }: { banners: Banner[]; locale: Locale; cta: string; allLabel: string }) {
+export default function ShopHero({ banners, locale, cta }: { banners: Banner[]; locale: Locale; cta: string }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const touch = useRef<number | null>(null);
@@ -59,7 +59,6 @@ export default function ShopHero({ banners, locale, cta, allLabel }: { banners: 
           </div>
           <div className={clsx("flex flex-wrap gap-3", photo && "lg:absolute lg:bottom-[120px] lg:left-14")}>
             <Link data-ui="hero-cta" href={link} className="inline-flex h-12 items-center rounded-full bg-brand px-6 font-display text-sm font-bold text-white transition hover:bg-brand-600">{b.buttonText || cta} →</Link>
-            <Link href={`/${locale}/catalog`} className="hidden h-12 items-center rounded-full border-[1.5px] border-white/55 px-6 font-display text-sm font-semibold text-white transition hover:bg-white/10 sm:inline-flex">{allLabel}</Link>
           </div>
         </div>
         {n > 1 && (

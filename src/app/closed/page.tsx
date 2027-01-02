@@ -1,6 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { getSettings } from "@/lib/queries";
 import { closedText } from "@/lib/closed-texts";
+import { sceneKey } from "@/lib/closed-scenes";
 import { instagramLink } from "@/lib/links";
 import { GuestBar } from "@/components/GuestBar";
 import { ClosedView } from "./ClosedView";
@@ -14,7 +15,7 @@ export default async function Closed() {
   const s = await getSettings(), t = closedText(s.closedMsg);
   return (
     <main data-testid="closed">
-      <ClosedView title={t.title[l]} text={t.text[l]} insta={instagramLink(s.socials)} instaLabel={INSTA[l]} />
+      <ClosedView title={t.title[l]} text={t.text[l]} insta={instagramLink(s.socials)} instaLabel={INSTA[l]} scene={sceneKey(s.closedScene)} locale={l} />
       {jar.has("vz_admin") && jar.has("vz_guest") && <GuestBar closed />}
       <Reopen />
     </main>

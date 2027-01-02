@@ -10,10 +10,10 @@ export function Card({ className, children, title, actions }: { className?: stri
     </section>
   );
 }
-export function PageHead({ title, subtitle, actions }: { title: string; subtitle?: React.ReactNode; actions?: React.ReactNode }) {
+export function PageHead({ title, subtitle, actions, back }: { title: string; subtitle?: React.ReactNode; actions?: React.ReactNode; /** the back arrow in front of the title */ back?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="font-display text-2xl font-extrabold tracking-tight md:text-3xl">{title}</h1>{subtitle && <p className="mt-1 text-sm text-zinc-500">{subtitle}</p>}</div>
+      <div className="flex min-w-0 items-center gap-3.5">{back}<div className="min-w-0"><h1 className="break-words font-display text-2xl font-extrabold tracking-tight md:text-3xl">{title}</h1>{subtitle && <p className="mt-1 text-sm text-zinc-500">{subtitle}</p>}</div></div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );

@@ -8,7 +8,7 @@ const tg: Dict = {
   nav: {
     home: "Асосӣ", catalog: "Каталог", allProducts: "Ҳамаи молҳо", bestsellers: "Хитҳои фурӯш",
     newArrivals: "Навигариҳо", sale: "Тахфифҳо", delivery: "Расонидан", contacts: "Тамос", about: "Дар бораи мағоза",
-    favorites: "Писандидаҳо", searchTab: "Ҷустуҷӯ", searchPlaceholder: "Ҷустуҷӯи молҳо ва категорияҳо", signIn: "Даромад", staffSignIn: "Даромад барои кормандон", cart: "Сабад", menu: "Меню", close: "Пӯшидан", language: "Забон",
+    favorites: "Писандидаҳо", searchTab: "Ҷустуҷӯ", searchPlaceholder: "Ҷустуҷӯи молҳо ва категорияҳо", signIn: "Даромад", staffSignIn: "Даромад барои расонандагон", cart: "Сабад", menu: "Меню", close: "Пӯшидан", language: "Забон",
     orders: "Фармоишҳо", account: "Ҳисоб", myOrders: "Фармоишҳои ман", noOrders: "Ҳоло фармоиш нест", noOrdersText: "Фармоишҳое, ки дар ин дастгоҳ медиҳед, дар ин ҷо пайдо мешаванд.",
     categories: "Категорияҳо",
   },
@@ -26,7 +26,7 @@ const tg: Dict = {
     description: "Тавсиф", specs: "Хусусиятҳо", reviews: "Шарҳҳо", video: "Видео", similar: "Молҳои монанд",
     oldPrice: "Нархи пешина", sizeUnavailable: "Ин андоза нест", quantity: "Миқдор",
     bestseller: "Хити фурӯш", new: "Нав", popular: "Маъмул", discount: "Тахфиф",
-    noReviews: "Ҳоло шарҳ нест.", buyersOnly: "Шарҳро танҳо онҳое мегузоранд, ки ин молро харидаанд.", reviewGot: "Ташаккур! Шарҳи шумо аллакай назди мост.", verifiedText: "Ин шахс молро аз мағозаи мо харидааст ва шарҳро баъди расонидан навиштааст.", writeReview: "Шарҳ гузоштан", yourName: "Номи шумо",
+    noReviews: "Ҳоло шарҳ нест.", save: "Шумо {sum} сарфа мекунед", buyersOnly: "Шарҳро танҳо онҳое мегузоранд, ки ин молро харидаанд.", reviewGot: "Ташаккур! Шарҳи шумо аллакай назди мост.", verifiedText: "Ин шахс молро аз мағозаи мо харидааст ва шарҳро баъди расонидан навиштааст.", writeReview: "Шарҳ гузоштан", yourName: "Номи шумо",
     rating: "Баҳо", reviewText: "Матни шарҳ", send: "Фиристодан",
     reviewSent: "Ташаккур! Шарҳ пас аз санҷиши модератор нашр мешавад.", storeReply: "Ҷавоби мағоза",
     oversizedNote: "Моли калонҳаҷм — нархи расонидан бо созиш муайян мешавад.",
@@ -45,7 +45,7 @@ const tg: Dict = {
   },
   home: {
     phoneSale: "Тахфиф то −{p}%",
-    saleTitle: "Тахфифҳои ҳафта", saleText: "Молҳо бо тахфиф — то даме ки дар анбор ҳастанд.", saleBtn: "Дидани тахфифҳо", newText: "Молҳои нав ҳар ҳафта.", newBtn: "Дидани навҳо", allCatalog: "Ҳамаи каталог", bestsellersSub: "Он чи бештар мехаранд",
+    saleTitle: "Тахфифҳои ҳафта", saleText: "Молҳо бо тахфиф — то даме ки дар анбор ҳастанд.", saleBtn: "Дидани тахфифҳо", newText: "Молҳои нав ҳар ҳафта.", newBtn: "Дидани навҳо", bestsellersSub: "Он чи бештар мехаранд",
     heroCta: "Ба каталог гузаштан", categoriesTitle: "Намудҳои варзиш", categoriesSubtitle: "Ҳама чиз барои машқ, бозӣ ва истироҳат — дар як мағоза",
     bestsellersTitle: "Хитҳои фурӯш", newTitle: "Навигариҳо", viewAll: "Ҳамаро дидан", reviewsTitle: "Шарҳҳои харидорон",
     advantagesTitle: "Чаро VARZISH.TJ?", contactsTitle: "Бо мо тамос гиред", allFor: "Ҳама чиз барои",

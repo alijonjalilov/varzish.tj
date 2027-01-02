@@ -36,7 +36,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const hasCats = sections.some((x) => x.type === "CATEGORIES");
   const firstRail = sections.find((x) => ["FEATURED", "BESTSELLERS", "NEW_ARRIVALS", "COLLECTION"].includes(x.type))?.id;
   const promos = shop ? await (async () => {
-    const [sale, fresh] = await Promise.all([getFlagged("isDiscount", locale, 1), getFlagged("isNew", locale, 1)]);
+    const [sale, fresh] = await Promise.all([getFlagged("sale", locale, 1), getFlagged("isNew", locale, 1)]);
     return <ShopPromos locale={locale} t={t.home} saleImg={sale[0]?.image} newImg={fresh[0]?.image} />;
   })() : null;
   /** «Витрина»: product rows of five under an uppercase heading, promo pair after the first row */
@@ -53,7 +53,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       case "HERO":
         return banners.length ? (
           <div key={sec.id}>
-            <ShopHero banners={banners} locale={locale} cta={t.home.heroCta} allLabel={t.home.allCatalog} />
+            <ShopHero banners={banners} locale={locale} cta={t.home.heroCta} />
             {hasCats && <ShopCategoryStrip categories={categories} locale={locale} saleLabel={t.nav.sale} />}
           </div>
         ) : null;

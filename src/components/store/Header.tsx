@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Search, Heart, ShoppingCart, Menu, X, ChevronDown, Globe, ArrowRight, Loader2, LayoutGrid, Camera, KeyRound, Lock, LockOpen, UserRound, Flame, Percent } from "lucide-react";
+import { Search, Heart, ShoppingCart, Menu, X, ChevronDown, Globe, ArrowRight, Loader2, LayoutGrid, Camera, Truck, Lock, LockOpen, UserRound, Flame, Percent } from "lucide-react";
 import clsx from "clsx";
 import { useCart, useFavorites, favorites, cart } from "@/lib/client-store";
 import { existingProductIds } from "@/app/actions/store";
@@ -113,10 +113,6 @@ export default function Header({ locale, t, categories, visual, lock }: Props) {
             <Link href={`/${locale}/account`} data-ui="hdr-account" data-tip={t.nav.account} className="hidden size-10 place-items-center rounded-full hover:bg-black/5 lg:grid" aria-label={t.nav.account}><UserRound className="size-5" /></Link>
             {lock && <a href="/admin?lock=1" data-testid="shop-lock" title={lock === "open" ? "Сайт открыт" : "Сайт закрыт для покупателей"} aria-label={lock === "open" ? "Сайт открыт" : "Сайт закрыт для покупателей"} className={clsx("mx-1 grid size-8 shrink-0 place-items-center rounded-full text-white", lock === "open" ? "bg-emerald-600" : "bg-red-600")}>{lock === "open" ? <LockOpen className="size-4" /> : <Lock className="size-4" />}</a>}
             <LangSwitch locale={locale} label={t.nav.language} className="hidden sm:block" />
-            {/* staff sign-in: last, apart from the rest, faded — it isn't for customers */}
-            <a href="/admin" data-tip={t.nav.staffSignIn} aria-label={t.nav.staffSignIn} className="ml-2 hidden size-9 place-items-center rounded-full text-ink/25 transition hover:text-ink/60 sm:grid">
-              <KeyRound className="size-[18px]" />
-            </a>
           </div>
         </div>
 
@@ -172,7 +168,7 @@ export default function Header({ locale, t, categories, visual, lock }: Props) {
             </div>
           </div>
           <div className="border-t border-white/10 p-4">
-            <a href="/admin" aria-label={t.nav.staffSignIn} className="grid size-11 place-items-center rounded-full bg-white/10"><KeyRound className="size-5" /></a>
+            <a href="/delivery" aria-label={t.nav.staffSignIn} className="grid size-11 place-items-center rounded-full bg-white/10"><Truck className="size-5" /></a>
           </div>
         </aside>
       </div>

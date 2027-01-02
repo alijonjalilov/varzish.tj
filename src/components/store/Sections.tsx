@@ -148,7 +148,7 @@ export function Footer({ s, locale, t, categories }: { s: StoreSettings; locale:
             <li><Link href={`/${locale}/info/terms`} className="hover:text-brand">{t.footer.terms}</Link></li>
             {s.returns?.[locale] && <li><Link href={`/${locale}/info/returns`} className="hover:text-brand">{t.footer.returns}</Link></li>}
             <li><Link href={`/${locale}/favorites`} className="hover:text-brand">{t.nav.favorites}</Link></li>
-            <li className="max-lg:hidden"><a href="/admin" className="hover:text-brand">{t.nav.staffSignIn}</a></li>
+            <li className="max-lg:hidden"><a href="/delivery" className="hover:text-brand">{t.nav.staffSignIn}</a></li>
           </ul>
         </div>
         <div>

@@ -1,3 +1,4 @@
+import { Solved } from "@/components/admin/Solved";
 import Link from "next/link";
 import Image from "next/image";
 import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
@@ -15,7 +16,7 @@ const O = s.orders, TZ = "Asia/Dushanbe";
 const active = sql`${O.status} not in ('DELIVERED', 'CANCELLED')`;
 /** What the store has to settle itself; the same reasons are written on the card (see `why`). */
 const problem = sql`((${active} and (${O.deliveryDeadline} < now() or ${O.deliveryFeeStatus} = 'PENDING' or (${O.status} = 'NEW' and ${O.createdAt} < now() - interval '1 hour')))
-  or (${O.customerReceived} = false and ${O.status} = 'DELIVERED' and ${O.customerReceivedAt} > now() - interval '7 days'))`;
+  or (${O.customerReceived} = false and ${O.complaintSolvedAt} is null and ${O.status} = 'DELIVERED' and ${O.customerReceivedAt} > now() - interval '7 days'))`;
 const TABS: { k: string; label: string; where: SQL }[] = [
   { k: "new", label: "Новые", where: sql`${O.status} = 'NEW'` },
   { k: "solve", label: "Нужно решить", where: problem },
@@ -28,7 +29,7 @@ const TABS: { k: string; label: string; where: SQL }[] = [
 ];
 type Row = typeof O.$inferSelect;
 function why(o: Row, now: number): string | null {
-  if (o.status === "DELIVERED") return o.customerReceived === false && o.customerReceivedAt && now - o.customerReceivedAt.getTime() < 7 * 864e5 ? "Покупатель пишет: не получил" : null;
+  if (o.status === "DELIVERED") return o.customerReceived === false && !o.complaintSolvedAt && o.customerReceivedAt && now - o.customerReceivedAt.getTime() < 7 * 864e5 ? "Покупатель пишет: не получил" : null;
   if (o.status === "CANCELLED") return null;
   if (o.deliveryDeadline && o.deliveryDeadline.getTime() < now) return "Срок доставки прошёл";
   if (o.deliveryFeeStatus === "PENDING") return "Назначьте цену доставки";
@@ -105,6 +106,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
                     </div>
                     <div className="mt-4 flex min-h-8 flex-wrap items-center gap-2 pr-12 text-sm font-semibold">
                       {reason && <span data-testid="reason" className="flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1.5 text-red-700"><AlertCircle className="size-4" />{reason}</span>}
+                      {reason && o.status === "DELIVERED" && <Solved id={o.id} />}
                       {courier && <span className="flex items-center gap-1.5 rounded-full bg-amber-300/80 px-3 py-1.5 text-zinc-900"><Bike className="size-4" />{courier}</span>}
                       {waiting && <span className="rounded-full bg-zinc-100 px-3 py-1.5">Нужен доставщик</span>}
                       {o.status === "DELIVERED" ? <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-700"><PackageCheck className="size-4" />{pickup ? "Выдан" : "Доставлен"}</span>

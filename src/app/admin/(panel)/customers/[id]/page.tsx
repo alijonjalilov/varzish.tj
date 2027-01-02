@@ -1,8 +1,9 @@
+import { Back } from "@/components/admin/Back";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
-import { ArrowLeft, ClipboardList, MapPin, Phone, UserRound, Wallet } from "lucide-react";
+import { ClipboardList, MapPin, Phone, UserRound, Wallet } from "lucide-react";
 import { db, schema as s } from "@/db";
 import { requirePage, can } from "@/lib/auth";
 import { Badge, METHOD, ORDER_STATUS, somoni, dt } from "@/components/admin/ui";
@@ -32,7 +33,7 @@ export default async function Customer({ params }: { params: Promise<{ id: strin
   const head = (o: (typeof orders)[number]) => (open ? <Link href={`/admin/orders/${o.id}`} className="font-bold hover:text-brand">№ {o.number}</Link> : <b>№ {o.number}</b>);
   return (
     <div className="mx-auto max-w-3xl">
-      <Link href="/admin/customers" data-testid="back-to-list" className="-ml-1 mb-3 inline-flex h-9 items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-zinc-500 hover:text-zinc-900"><ArrowLeft className="size-4" />Все покупатели</Link>
+      <div className="mb-3"><Back home="/admin/customers" /></div>
       <section className="rounded-[28px] bg-white p-6">
         <div className="flex flex-wrap items-center gap-4">
           <span className="grid size-16 shrink-0 place-items-center rounded-full bg-zinc-900 font-display text-2xl font-extrabold text-white">{c.name.slice(0, 1).toUpperCase()}</span>

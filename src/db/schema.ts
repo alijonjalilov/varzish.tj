@@ -308,6 +308,8 @@ export const orders = pgTable("orders", {
   /** customer's own answer to "Did you receive the order?" — informational only */
   customerReceived: boolean("customer_received"),
   customerReceivedAt: timestamp("customer_received_at", { withTimezone: true }),
+  /** «не получил» was settled by the store */
+  complaintSolvedAt: timestamp("complaint_solved_at", { withTimezone: true }),
   /** when the customer ticked "I agree to the processing of personal data" */
   consentAt: timestamp("consent_at", { withTimezone: true }),
   /** COD = cash/transfer on delivery, ONLINE = transfer in the customer's bank app (ALIF / DC — the same, in older orders) */

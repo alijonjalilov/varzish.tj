@@ -1,11 +1,12 @@
 "use server";
+import { SCENES } from "@/lib/closed-scenes";
 import { normalizePhone } from "@/lib/format";
 import { forCourier, tellCourier, whenText } from "@/lib/couriers";
 import { fixTown, isDushanbe } from "@/lib/town";
 import { CLOSED_TEXTS, type ClosedMsg } from "@/lib/closed-texts";
 import { autoTranslate, type Tri } from "@/lib/translate";
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
+import { isNull, and, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema as s } from "@/db";
 import { requireAction, audit, hashPassword, normLogin, LOGIN_RE, MIN_PASSWORD } from "@/lib/auth";
@@ -120,6 +121,18 @@ export async function setOrderStatus(id: number, status: (typeof STATUSES)[numbe
     });
     await audit(u.id, "order.status", "order", id, { from: o.status, to: st });
     revalidatePath(`/admin/orders/${id}`); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+/** The store called the customer who had answered «не получил» and settled it. */
+export async function solveComplaint(id: number): Promise<R> {
+  try {
+    const u = await requireAction("orders.manage"), oid = z.number().int().positive().parse(id);
+    await db.transaction(async (tx) => {
+      const [o] = await tx.update(s.orders).set({ complaintSolvedAt: new Date() }).where(and(eq(s.orders.id, oid), eq(s.orders.customerReceived, false), isNull(s.orders.complaintSolvedAt))).returning({ id: s.orders.id });
+      if (o) await tx.insert(s.orderEvents).values({ orderId: oid, userId: u.id, type: "SOLVED" });
+    });
+    await audit(u.id, "order.solved", "order", oid);
+    revalidatePath("/admin/orders"); return { ok: true };
   } catch (e) { return fail(e); }
 }
 export async function setDeliveryFee(id: number, fee: number): Promise<R> {
@@ -592,10 +605,14 @@ export async function setTheme(theme: "energy" | "court" | "sport" | "shop"): Pr
  * Owner closes the shop for customers for a while (or opens it again). Staff keep seeing it: src/middleware.ts.
  * `msg`: what customers read meanwhile — the key of a ready-made text or his own words in Russian (translated here).
  */
-export async function setClosed(closed: boolean, msg?: { key: string } | { title: string; text: string }): Promise<R> {
+export async function setClosed(closed: boolean, msg?: { key: string } | { title: string; text: string }, scene?: string): Promise<R> {
   try {
     const u = await requireAction("owner");
     const v = z.boolean().parse(closed);
+    if (scene !== undefined) {
+      const value = z.string().refine((k) => SCENES.some((x) => x.key === k)).parse(scene);
+      await db.insert(s.storeSettings).values({ key: "closedScene", value }).onConflictDoUpdate({ target: s.storeSettings.key, set: { value } });
+    }
     if (v && msg) {
       const m = z.union([z.object({ key: z.string().refine((k) => CLOSED_TEXTS.some((x) => x.key === k)) }).strict(), z.object({ title: z.string().trim().min(2, "Напишите заголовок").max(60), text: z.string().trim().max(240) }).strict()]).parse(msg);
       let value: ClosedMsg;

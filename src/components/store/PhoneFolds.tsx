@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import clsx from "clsx";
 
-type Item = { key: string; label: React.ReactNode; node: React.ReactNode };
+type Item = { /** place in the grid on computers */ className?: string; key: string; label: React.ReactNode; node: React.ReactNode };
 
 /** Phones: a row of buttons, each opens its own block (one at a time). On computers the blocks are simply shown. */
 export function PhoneFolds({ items, className, initial = null }: { items: Item[]; className?: string; initial?: string | null }) {
@@ -21,7 +21,7 @@ export function PhoneFolds({ items, className, initial = null }: { items: Item[]
           </button>
         ))}
       </div>
-      {items.map((i) => <div key={i.key} className={clsx("min-w-0", open === i.key ? "anim-fold-in lg:animate-none" : "max-lg:hidden")}>{i.node}</div>)}
+      {items.map((i) => <div key={i.key} className={clsx("min-w-0", i.className, open === i.key ? "anim-fold-in lg:animate-none" : "max-lg:hidden")}>{i.node}</div>)}
     </div>
   );
 }

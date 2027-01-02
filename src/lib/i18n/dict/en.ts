@@ -8,7 +8,7 @@ const en: Dict = {
   nav: {
     home: "Home", catalog: "Catalog", allProducts: "All products", bestsellers: "Bestsellers",
     newArrivals: "New arrivals", sale: "Sale", delivery: "Delivery", contacts: "Contacts", about: "About us",
-    favorites: "Favorites", searchTab: "Search", searchPlaceholder: "Search products and categories", signIn: "Sign in", staffSignIn: "Staff sign-in", cart: "Cart", menu: "Menu", close: "Close", language: "Language",
+    favorites: "Favorites", searchTab: "Search", searchPlaceholder: "Search products and categories", signIn: "Sign in", staffSignIn: "Courier sign-in", cart: "Cart", menu: "Menu", close: "Close", language: "Language",
     orders: "Orders", account: "Account", myOrders: "My orders", noOrders: "No orders yet", noOrdersText: "Orders you place on this device will appear here.",
     categories: "Categories",
   },
@@ -26,7 +26,7 @@ const en: Dict = {
     description: "Description", specs: "Specifications", reviews: "Reviews", video: "Video", similar: "Similar products",
     oldPrice: "Old price", sizeUnavailable: "Size unavailable", quantity: "Quantity",
     bestseller: "Bestseller", new: "New", popular: "Popular", discount: "Sale",
-    noReviews: "No reviews yet.", buyersOnly: "Only people who bought this product can leave a review.", reviewGot: "Thank you! We already have your review.", verifiedText: "This person bought the product in our store and wrote the review after delivery.", writeReview: "Write a review", yourName: "Your name",
+    noReviews: "No reviews yet.", save: "You save {sum}", buyersOnly: "Only people who bought this product can leave a review.", reviewGot: "Thank you! We already have your review.", verifiedText: "This person bought the product in our store and wrote the review after delivery.", writeReview: "Write a review", yourName: "Your name",
     rating: "Rating", reviewText: "Your review", send: "Submit",
     reviewSent: "Thank you! Your review will appear after moderation.", storeReply: "Store reply",
     oversizedNote: "Oversized item — delivery price is agreed individually.",
@@ -45,7 +45,7 @@ const en: Dict = {
   },
   home: {
     phoneSale: "Up to {p}% off",
-    saleTitle: "Deals of the week", saleText: "Discounted items — while stock lasts.", saleBtn: "See deals", newText: "Fresh arrivals every week.", newBtn: "See new arrivals", allCatalog: "Full catalog", bestsellersSub: "What people buy most",
+    saleTitle: "Deals of the week", saleText: "Discounted items — while stock lasts.", saleBtn: "See deals", newText: "Fresh arrivals every week.", newBtn: "See new arrivals", bestsellersSub: "What people buy most",
     heroCta: "Shop the catalog", categoriesTitle: "Sports", categoriesSubtitle: "Everything for training, games and outdoors — in one store",
     bestsellersTitle: "Bestsellers", newTitle: "New arrivals", viewAll: "View all", reviewsTitle: "Customer reviews",
     advantagesTitle: "Why VARZISH.TJ?", contactsTitle: "Get in touch", allFor: "Everything for",

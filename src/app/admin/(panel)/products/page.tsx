@@ -14,7 +14,7 @@ const FLAGS: Record<string, { title: string; where: SQL; hint?: string }> = {
   bestseller: { title: "Хиты продаж", where: eq(s.products.isBestseller, true) },
   new: { title: "Новинки", where: eq(s.products.isNew, true) },
   popular: { title: "Хиты продаж", where: eq(s.products.isBestseller, true) },
-  discount: { title: "Скидки", where: sql`(${s.products.isDiscount} or ${s.products.oldPrice} > ${s.products.price})` },
+  discount: { title: "Скидки", where: sql`${s.products.oldPrice} > ${s.products.price}` },
   home: { title: "На главной", where: eq(s.products.showOnHome, true) },
   variants: { title: "Варианты товаров", where: sql`exists (select 1 from ${s.productVariants} v where v.product_id = ${s.products.id})`, hint: "Товары с цветами и размерами. Откройте товар, чтобы изменить варианты и их наличие." },
   nophoto: { title: "Фото и видео", where: sql`true`, hint: "Сортировка: сначала товары без фотографий. Фото и видео загружаются в карточке товара." },
@@ -77,7 +77,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
       <div className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
         <table className="w-full min-w-[980px] text-sm">
           <thead className="bg-zinc-50 text-left text-xs uppercase tracking-wide text-zinc-500">
-            <tr><th className="px-4 py-3">Товар</th><th>Категории</th><th>Цена</th><th>Статус</th><th className="text-center">Хит</th><th className="text-center">Новинка</th><th className="text-center">Скидка</th><th className="text-center">Главная</th><th className="pr-4" /></tr>
+            <tr><th className="px-4 py-3">Товар</th><th>Категории</th><th>Цена</th><th>Статус</th><th className="text-center">Хит</th><th className="text-center">Новинка</th><th className="text-center">Главная</th><th className="pr-4" /></tr>
           </thead>
           <tbody>
             {rows.map(({ p, name, brand, image, cats, imgCount, variants }) => (
@@ -91,11 +91,11 @@ export default async function Products({ searchParams }: { searchParams: Promise
                 <td className="max-w-[180px] truncate text-xs text-zinc-500">{cats}</td>
                 <td><ProductRowActions mode="price" id={p.id} price={p.price} oldPrice={p.oldPrice} disabled={!canEdit} /></td>
                 <td><ProductRowActions mode="status" id={p.id} status={p.status} disabled={!canEdit} /><span className="sr-only">{PRODUCT_STATUS[p.status].label}</span></td>
-                {(["isBestseller", "isNew", "isDiscount", "showOnHome"] as const).map((k) => <td key={k} className="text-center"><ProductRowActions mode="flag" id={p.id} flag={k} value={p[k]} disabled={!canEdit} /></td>)}
+                {(["isBestseller", "isNew", "showOnHome"] as const).map((k) => <td key={k} className="text-center"><ProductRowActions mode="flag" id={p.id} flag={k} value={p[k]} disabled={!canEdit} /></td>)}
                 <td className="pr-4 text-right"><Link href={`/admin/products/${p.id}`} className="text-sm font-semibold text-brand">Открыть</Link></td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={9} className="py-16 text-center text-zinc-400">Товары не найдены</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={8} className="py-16 text-center text-zinc-400">Товары не найдены</td></tr>}
           </tbody>
         </table>
       </div>

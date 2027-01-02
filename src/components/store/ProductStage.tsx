@@ -3,11 +3,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ShoppingCart, Check, ChevronLeft, ChevronRight, Truck, Play, Zap } from "lucide-react";
+import { ShoppingCart, Check, ChevronLeft, ChevronRight, Truck, Play } from "lucide-react";
 import clsx from "clsx";
 import { flyToCart } from "@/lib/fly-to-cart";
 import { cart, buyNow } from "@/lib/client-store";
-import { formatPrice, discountPercent } from "@/lib/format";
+import { formatPrice, discountLabel } from "@/lib/format";
 import { luminance, resolveStage, stagePhoto, textOn, WHITE } from "@/lib/color";
 import { sortSizes } from "@/lib/sizes";
 import type { Locale } from "@/lib/i18n/config";
@@ -31,8 +31,7 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
   const [imgIdx, setImgIdx] = useState(0);
   const [size, setSize] = useState<string | null>(() => { const all = [...new Set(p.variants.map((v) => v.size).filter(Boolean))]; return all.length === 1 ? all[0]! : null; }); // the only size needs no choosing
   const [added, setAdded] = useState(false);
-  const [hint, setHint] = useState(false);
-  const [colorPicked, setColorPicked] = useState(false); // phones: the colour must be chosen, not just shown first
+  const [colorPicked, setColorPicked] = useState(false); // the colour must be chosen, not just shown first
   const [asked, setAsked] = useState(false);
   const touch = useRef<{ x: number; y: number } | null>(null);
 
@@ -60,7 +59,7 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
   const tone = textOn(from);
   const light = tone === "light";
   const paleOnPhone = luminance(from) > 0.32; // white text would be unreadable on a pale panel
-  const pct = discountPercent(p.price, p.oldPrice);
+  const off = discountLabel(p.price, p.oldPrice, locale), saving = off?.endsWith("%") ? off : t.save.replace("{sum}", formatPrice((p.oldPrice ?? 0) - p.price, locale));
 
   const nextColor = p.colors.length > 1 ? p.colors[(p.colors.findIndex((c) => c.id === colorId) + 1) % p.colors.length] : null;
   const nextColorImg = nextColor ? p.images.find((i) => i.colorId === nextColor.id) ?? null : null;
@@ -84,18 +83,15 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
     o.observe(el); return () => o.disconnect();
   }, []);
 
-  // phones: say in red what isn't chosen yet
+  // say in red what isn't chosen yet
   const noSize = hasSizes && !size, noColor = p.colors.length > 1 && !colorPicked;
   const missing = !asked ? null : noSize && noColor ? t.pickBoth : noSize ? t.pickSize : noColor ? t.pickColor : null;
   const askTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(askTimer.current), []);
   const incomplete = () => {
-    const phone = window.matchMedia("(max-width: 1023px)").matches;
-    if (!noSize && !(phone && noColor)) return false;
-    if (phone) {
-      setAsked(true); clearTimeout(askTimer.current); askTimer.current = setTimeout(() => setAsked(false), 4500);
-      if (barOn) window.scrollTo({ top: 0, behavior: "smooth" });
-    } else { setHint(true); setTimeout(() => setHint(false), 2200); }
+    if (!noSize && !noColor) return false;
+    setAsked(true); clearTimeout(askTimer.current); askTimer.current = setTimeout(() => setAsked(false), 4500);
+    if (barOn && window.matchMedia("(max-width: 1023px)").matches) window.scrollTo({ top: 0, behavior: "smooth" });
     return true;
   };
   const addToCart = async (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -125,40 +121,9 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
   }, [p.slug, from, to]);
   const goBack = () => { if (cameFromShop()) router.back(); else router.push(backHref); };
 
-  const sizePicker = hasSizes && (
-    <div>
-      <p className={clsx("mb-2 text-sm font-semibold", hint && "animate-pulse")}>{hint ? t.selectVariantFirst : t.chooseSize}</p>
-      <div className="flex flex-wrap gap-2 lg:justify-end">
-        {sizes.map((s) => {
-          const ok = sizeAvailable(s);
-          return (
-            <button key={s} disabled={!ok} onClick={() => setSize(s)} title={ok ? s : t.sizeUnavailable}
-              className={clsx("grid h-12 min-w-12 place-items-center rounded-full px-3 text-sm font-bold transition",
-                size === s ? (plain ? "bg-ink text-white scale-105" : "bg-white text-ink shadow-lg scale-105") : ok ? (plain ? "bg-sand hover:bg-line" : light ? "bg-black/25 text-white hover:bg-black/40" : "bg-black/10 hover:bg-black/20") : "cursor-not-allowed opacity-35 line-through",
-              )}>{s}</button>
-          );
-        })}
-      </div>
-    </div>
-  );
-
-  const colorPicker = p.colors.length > 1 && (
-    <div>
-      <p className="mb-2 text-sm font-semibold">{t.color}: <span className="font-normal opacity-80">{color?.name}</span></p>
-      <div className="flex flex-wrap gap-2 lg:justify-end">
-        {p.colors.map((c) => (
-          <button key={c.id} onClick={() => pickColor(c.id)} aria-label={c.name} title={c.name}
-            className={clsx("relative size-10 rounded-full p-1 transition", c.id === colorId ? (plain ? "ring-2 ring-ink scale-110" : "ring-2 ring-white scale-110") : plain ? "ring-1 ring-ink/15 hover:scale-105" : "ring-1 ring-white/30 hover:scale-105", !colorAvailable(c.id) && "opacity-40")}>
-            <span className="block size-full rounded-full shadow-inner" style={{ background: c.hex }} />
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-
   const titleBlock = (H: "h2" | "p") => (
     <>
-      <Flags p={{ ...p.flags, price: p.price, oldPrice: p.oldPrice }} t={t} />
+      <Flags p={{ ...p.flags, price: p.price, oldPrice: null }} t={t} locale={locale} />
       {p.brand && <p className="mt-4 text-xs font-bold uppercase tracking-[.25em] opacity-70">{p.brand}</p>}
       <H data-ui="p-title" className="mt-2 font-display text-3xl font-extrabold leading-[1.05] text-balance break-words md:text-5xl lg:text-[clamp(1.75rem,2.9vw,2.75rem)]">{p.name}</H>
     </>
@@ -169,7 +134,7 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
       {available && (
         <button onClick={buyItNow} data-ui="buy-now"
           className={clsx("flex h-14 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-[15px] font-extrabold transition hover:scale-[1.02] active:scale-[.98] sm:px-7 lg:flex-none lg:px-5", plain ? "bg-brand text-white shadow-lg shadow-brand/30" : "bg-white text-brand shadow-xl ring-4 ring-white/30 hover:shadow-2xl")}>
-          <Zap className="size-5 fill-current max-lg:hidden" /> {t.buyNow}
+          {t.buyNow}
         </button>
       )}
       <button onClick={addToCart} disabled={!available}
@@ -193,7 +158,7 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
           {/* PHONE — name on top; price, sizes, colours at the lower corner of the photo; buttons right under it */}
           <div data-pt-fade className="order-first lg:hidden">
             {/* switched on in the product's settings; the discount is shown next to the price */}
-            <Flags p={{ ...p.flags, isDiscount: false, price: p.price, oldPrice: null }} t={t} className="float-right ml-3 justify-end [&>span]:px-2 [&>span]:py-0.5 [&>span]:text-[10px]" />
+            <Flags p={{ ...p.flags, price: p.price, oldPrice: null }} t={t} locale={locale} className="float-right ml-3 justify-end [&>span]:px-2 [&>span]:py-0.5 [&>span]:text-[10px]" />
             {p.brand && <p className="text-[11px] font-bold uppercase tracking-[.2em] opacity-75">{p.brand}</p>}
             <h1 data-ui="p-title" className="mt-1 font-display text-lg font-extrabold leading-tight text-balance">{p.name}</h1>
           </div>
@@ -201,7 +166,7 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
             <PhoneOptions p={p} t={t} dark={light && !paleOnPhone} missing={missing} colorPicked={colorPicked} sizes={sizes} size={size} sizeOk={sizeAvailable} onSize={setSize} colorId={colorId} colorOk={colorAvailable} onColor={pickColor}
               price={<>
                 <p data-ui="p-price" className="font-display text-xl font-bold leading-none">{formatPrice(p.price, locale)}</p>
-                {p.oldPrice && p.oldPrice > p.price && <p className="mt-1.5 text-sm font-medium opacity-70"><span className="line-through">{formatPrice(p.oldPrice, locale)}</span> −{pct}%</p>}
+                {p.oldPrice && p.oldPrice > p.price && <p className="mt-1.5 text-sm font-medium opacity-70"><span className="line-through">{formatPrice(p.oldPrice, locale)}</span> {off}</p>}
               </>} />
             <div ref={buyRef} className="mt-3">{buy}</div>
             {p.isOversized && <p className="mt-3 flex items-start gap-2 text-sm opacity-85"><Truck className="mt-0.5 size-4 shrink-0" />{t.oversizedNote}</p>}
@@ -210,11 +175,10 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
           {/* LEFT — info */}
           <div data-pt-fade className="order-3 hidden flex-col lg:order-1 lg:flex lg:pt-6">
             <div className="hidden lg:block">{titleBlock("p")}</div>
-            {p.description && <p className="line-clamp-5 max-w-md max-lg:hidden text-[15px] leading-relaxed opacity-85 lg:mt-5">{p.description}</p>}
-            <div className="mt-6 hidden lg:block">{buy}</div>
-            <div className="mt-auto hidden items-center gap-2 pt-8 text-sm lg:flex">
-              {!available && <><span className="size-2.5 rounded-full bg-zinc-400" />{t.outOfStock}</>}
-              {p.sku && <span className={clsx("opacity-60", !available && "ml-3")}>{t.sku}: {p.sku}</span>}
+            {/* the buttons stand at the bottom, at the same place for every product, with or without sizes and colours */}
+            <div data-testid="buy-block" className="mt-auto pt-8">
+              <PhoneOptions desk p={p} t={t} dark={light} missing={missing} colorPicked={colorPicked} sizes={sizes} size={size} sizeOk={sizeAvailable} onSize={setSize} colorId={colorId} colorOk={colorAvailable} onColor={pickColor} price={null} />
+              <div className="mt-4">{buy}</div>
             </div>
           </div>
 
@@ -268,14 +232,12 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
             <div>
               <p data-ui="p-price" className="whitespace-nowrap font-display text-4xl font-extrabold md:text-5xl lg:text-[clamp(1.75rem,2.9vw,2.75rem)]">{formatPrice(p.price, locale)}</p>
               {p.oldPrice && p.oldPrice > p.price && (
-                <p className="mt-1 flex items-center gap-2 font-display text-2xl font-bold opacity-70 lg:justify-end">
+                <p className="mt-1 flex flex-wrap items-center gap-2 font-display text-2xl font-bold opacity-70 lg:justify-end">
                   <span className="line-through decoration-2">{formatPrice(p.oldPrice, locale)}</span>
-                  <span className={clsx("rounded-full px-2 py-0.5 text-sm", plain ? "bg-brand-50 text-brand" : "bg-white text-brand")}>−{pct}%</span>
+                  <span className={clsx("rounded-full px-2 py-0.5 text-sm", plain ? "bg-brand-50 text-brand" : "bg-white text-brand")}>{saving}</span>
                 </p>
               )}
             </div>
-            {sizePicker}
-            {colorPicker}
             {p.isOversized && <p className="flex max-w-xs items-start gap-2 text-sm opacity-85"><Truck className="mt-0.5 size-4 shrink-0" />{t.oversizedNote}</p>}
 
             {/* next color preview — like the reference */}

@@ -1,3 +1,4 @@
+import { sceneKey } from "@/lib/closed-scenes";
 import { instagramLink } from "@/lib/links";
 import { getSettings } from "@/lib/queries";
 import { UnsavedGuard } from "@/components/admin/unsaved";
@@ -37,7 +38,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     { href: "/admin/products?flag=new", label: "Новинки", icon: "Sparkles", group: "Подборки", perm: "products.view" },
     { href: "/admin/products?flag=discount", label: "Скидки", icon: "Percent", group: "Подборки", perm: "products.view" },
     { href: "/admin/design", label: "Дизайн сайта", icon: "Palette", group: "Сайт", perm: "owner" },
-    { href: "/phone", label: "Сайт на телефоне", icon: "Smartphone", group: "Сайт", perm: "owner" },
+    { href: "/phone", label: "Телефон и компьютер", icon: "Smartphone", group: "Сайт", perm: "owner" },
     { href: "/admin/homepage", label: "Главная страница", icon: "Home", group: "Сайт", perm: "homepage.manage" },
     { href: "/admin/banners", label: "Рекламные баннеры", icon: "ImageIcon", group: "Сайт", perm: "homepage.manage" },
     { href: "/admin/delivery", label: "Доставка и оплата", icon: "Truck", group: "Сайт", perm: "delivery.manage" },
@@ -52,7 +53,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-screen">
       <UnsavedGuard />
-      <Suspense><Sidebar items={items} user={{ name: u.name, email: u.login, isOwner: u.isOwner }} site={st ? { closed: st.closed, msg: st.closedMsg, insta: instagramLink(st.socials) } : undefined} /></Suspense>
+      <Suspense><Sidebar items={items} user={{ name: u.name, email: u.login, isOwner: u.isOwner }} site={st ? { closed: st.closed, msg: st.closedMsg, scene: sceneKey(st.closedScene), insta: instagramLink(st.socials) } : undefined} /></Suspense>
       <main className="px-4 py-6 transition-[margin] lg:px-8 lg:py-8" style={{ marginLeft: "var(--admin-nav, 0px)" }}><div className="mx-auto max-w-[1280px]">{children}</div></main>
     </div>
   );

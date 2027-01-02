@@ -1,21 +1,22 @@
-import Image from "next/image";
 import { Camera } from "lucide-react";
 import clsx from "clsx";
+import Logo from "@/components/Logo";
+import type { Locale } from "@/lib/i18n/config";
+import type { SceneKey } from "@/lib/closed-scenes";
+import { Scene } from "./Scene";
 
-/** The page customers see while the shop is closed. `mini`: the same page drawn inside the admin as a phone screen. */
-export function ClosedView({ title, text, insta, instaLabel, mini }: { title: string; text: string; insta: string | null; instaLabel: string; mini?: boolean }) {
+/** The page customers see while the shop is closed. `mini`: the same page drawn inside the admin as a phone or a computer screen. */
+export function ClosedView({ title, text, insta, instaLabel, scene, locale, mini }: { title: string; text: string; insta: string | null; instaLabel: string; scene: SceneKey; locale: Locale; mini?: "phone" | "desktop" }) {
+  const button = "mt-8 flex h-14 items-center gap-2.5 rounded-full bg-ink px-7 font-semibold text-white";
   return (
-    <div className={clsx("grid place-items-center bg-sand px-6 py-12 text-center", mini ? "h-full" : "min-h-dvh")}>
-      <div className="flex max-w-md flex-col items-center">
-        <div aria-hidden className="relative h-44 w-40">
-          <svg viewBox="0 0 100 100" className="anim-bounce-ball absolute left-1/2 top-0 size-24 -translate-x-1/2"><circle cx="50" cy="50" r="47" fill="#F26B21" stroke="#1D1D1F" strokeWidth="3" /><path d="M50 3v94M3 50h94M17 17c17 18 17 48 0 66M83 17c-17 18-17 48 0 66" fill="none" stroke="#1D1D1F" strokeWidth="3" /></svg>
-          <span className="anim-bounce-shadow absolute bottom-2 left-1/2 h-3 w-20 -translate-x-1/2 rounded-full bg-ink/25 blur-[3px]" />
-        </div>
-        <p role={mini ? undefined : "heading"} aria-level={mini ? undefined : 1} className={clsx("mt-4 max-w-full break-words text-balance font-display text-[32px] font-extrabold leading-tight", !mini && "sm:text-5xl")}>{title}</p>
-        {text && <p className="mt-3 max-w-full break-words text-balance text-[17px] leading-relaxed text-muted">{text}</p>}
-        {insta && (mini ? <span className="mt-8 flex h-14 items-center gap-2.5 rounded-full bg-ink px-7 font-semibold text-white"><Camera className="size-5" />{instaLabel}</span>
-          : <a href={insta} target="_blank" rel="noopener noreferrer" className="mt-8 flex h-14 items-center gap-2.5 rounded-full bg-ink px-7 font-semibold text-white"><Camera className="size-5" />{instaLabel}</a>)}
-        <Image src="/brand/mark.png" alt="VARZISH.TJ" width={36} height={44} className="mt-12 opacity-80" />
+    <div className={clsx("grid place-items-center bg-sand px-6 py-10 text-center", mini ? "h-full" : "min-h-dvh")}>
+      <div className={clsx("flex flex-col items-center", mini === "desktop" ? "max-w-2xl" : mini ? "max-w-md" : "max-w-md sm:max-w-2xl")}>
+        <Scene k={scene} className={clsx("h-auto max-w-full", mini === "desktop" ? "w-[380px]" : mini ? "w-[290px]" : "w-[290px] sm:w-[380px]")} />
+        <p role={mini ? undefined : "heading"} aria-level={mini ? undefined : 1} className={clsx("mt-6 max-w-full break-words text-balance font-display font-extrabold leading-tight", mini === "desktop" ? "text-5xl" : mini ? "text-[32px]" : "text-[32px] sm:text-5xl")}>{title}</p>
+        {text && <p className="mt-3 max-w-md break-words text-balance text-[17px] leading-relaxed text-muted">{text}</p>}
+        {insta && (mini ? <span className={button}><Camera className="size-5" />{instaLabel}</span>
+          : <a href={insta} target="_blank" rel="noopener noreferrer" className={button}><Camera className="size-5" />{instaLabel}</a>)}
+        <Logo locale={locale} size={40} className="mt-10" />
       </div>
     </div>
   );

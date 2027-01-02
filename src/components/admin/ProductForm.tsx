@@ -216,9 +216,9 @@ export default function ProductForm({ initial, categories, brands, canDelete, ca
           <BgPicker image={mainImg} value={f.bgPreset ?? null} onChange={(v) => set("bgPreset", v)} />
         </Step>
 
-        <Step n={8} title="Метки">
+        <Step n={8} title="Метки" hint="Скидка появится сама, если указать старую цену.">
           <div className="flex flex-wrap gap-2">
-            {([["isBestseller", "Хит продаж"], ["isNew", "Новинка"], ["isDiscount", "Скидка"], ["showOnHome", "На главной"], ["isOversized", "Крупногабаритный"]] as const).map(([k, l]) => (
+            {([["isBestseller", "Хит продаж"], ["isNew", "Новинка"], ["showOnHome", "На главной"], ["isOversized", "Крупногабаритный"]] as const).map(([k, l]) => (
               <button type="button" key={k} onClick={() => set(k, !f[k])} className={clsx("rounded-full border px-3 py-1.5 text-sm font-semibold", f[k] ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-200 bg-white")}>{f[k] && "✓ "}{l}</button>
             ))}
           </div>

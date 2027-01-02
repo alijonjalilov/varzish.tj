@@ -1,3 +1,5 @@
+import { Back } from "@/components/admin/Back";
+import { Solved } from "@/components/admin/Solved";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -12,7 +14,7 @@ import { HistoryButton, OrderSteps } from "@/components/admin/OrderFlow";
 
 export const metadata = { title: "Заказ" };
 const TONE = { zinc: "bg-zinc-100 text-zinc-800", green: "bg-emerald-100 text-emerald-800", amber: "bg-amber-100 text-amber-900", red: "bg-red-100 text-red-800", blue: "bg-sky-100 text-sky-800", brand: "bg-brand text-white" };
-const EV: Record<string, string> = { CREATED: "Заказ создан", CODE_FAIL: "Доставщик ввёл неверный номер заказа", STATUS: "Статус", FEE: "Стоимость доставки", NOTE: "Комментарий", COURIER: "Доставщик", EDIT: "Изменили", RECEIVED: "Ответ покупателя «Получили заказ?»" };
+const EV: Record<string, string> = { CREATED: "Заказ создан", CODE_FAIL: "Доставщик ввёл неверный номер заказа", STATUS: "Статус", FEE: "Стоимость доставки", NOTE: "Комментарий", COURIER: "Доставщик", EDIT: "Изменили", SOLVED: "Вопрос «не получил» решён", RECEIVED: "Ответ покупателя «Получили заказ?»" };
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requirePage("orders.manage");
@@ -60,7 +62,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   return (
     <>
       <AutoRefresh seconds={5} quiet />
-      <PageHead title={`Заказ ${o.number}`} subtitle={`${dt(o.createdAt)} · язык сайта: ${o.locale.toUpperCase()}`} actions={<>
+      <PageHead back={<Back home="/admin/orders" />} title={`Заказ ${o.number}`} subtitle={`${dt(o.createdAt)} · язык сайта: ${o.locale.toUpperCase()}`} actions={<>
         <Link href={`/${o.locale}/order/${o.publicToken}?from=admin`} target="_blank" aria-label="Страница покупателя" title="Страница покупателя" className="grid size-10 place-items-center rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50"><ExternalLink className="size-[18px]" /></Link>
         <HistoryButton id={o.id}>
             <ol className="space-y-3">
@@ -101,7 +103,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             {["DELIVERED", "CANCELLED"].includes(o.status) ? customerBlock : (
               <OrderDetails id={o.id} pickup={pickup} hasCourier={!!o.courierId} initial={{ recipientName: o.recipientName ?? "", name: o.name, phone: o.phone, phone2: o.phone2 ?? "", city: o.city, address: o.address ?? "", comment: o.comment ?? "" }}>{customerBlock}</OrderDetails>
             )}
-            {o.customerReceived != null && <p className={`mt-3 rounded-lg p-2.5 text-sm font-medium ${o.customerReceived ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>Покупатель ответил, что {o.customerReceived ? "получил заказ" : "НЕ получил заказ"} · {dt(o.customerReceivedAt!)}</p>}
+            {o.customerReceived != null && <div className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg p-2.5 text-sm font-medium ${o.customerReceived || o.complaintSolvedAt ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}><span>Покупатель ответил, что {o.customerReceived ? "получил заказ" : "НЕ получил заказ"} · {dt(o.customerReceivedAt!)}{o.complaintSolvedAt && <> · решено {dt(o.complaintSolvedAt)}</>}</span>{o.customerReceived === false && !o.complaintSolvedAt && o.status === "DELIVERED" && <Solved id={o.id} />}</div>}
             <p className="mt-3 text-xs text-zinc-500">Заказов с этого номера: {prev}{o.consentAt && <> · согласие на обработку данных: {dt(o.consentAt)}</>}</p>
           </Card>
         </div>

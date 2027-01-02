@@ -81,7 +81,7 @@ export async function middleware(req: NextRequest) {
     }
   }
   if (pathname.startsWith("/api") || pathname.startsWith("/media")) return NextResponse.next();
-  if (pathname.startsWith("/admin") || pathname === "/phone") return next(req);
+  if (pathname.startsWith("/admin") || pathname === "/phone" || pathname === "/delivery") return next(req);
   // closed shop: staff (they have the admin cookie) see everything, a customer still sees the page of an order already made
   // (unless they asked to look at it as a customer: cookie vz_guest)
   const staff = req.cookies.has("vz_admin") && !req.cookies.has("vz_guest");

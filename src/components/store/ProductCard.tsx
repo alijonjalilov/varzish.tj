@@ -4,7 +4,7 @@ import Image from "next/image";
 import { Heart } from "lucide-react";
 import clsx from "clsx";
 import { favorites, useFavorites } from "@/lib/client-store";
-import { formatPrice, discountPercent } from "@/lib/format";
+import { formatPrice, discountLabel } from "@/lib/format";
 import { openFromCard } from "@/lib/product-transition";
 import type { Locale } from "@/lib/i18n/config";
 import type { ProductCardDTO } from "@/lib/queries";
@@ -12,17 +12,17 @@ import type { Dict } from "@/lib/i18n";
 
 export type CardT = Pick<Dict["product"], "inStock" | "outOfStock" | "bestseller" | "new" | "popular" | "discount" | "addToFavorites" | "inFavorites">;
 
-export function Flags({ p, t, className }: { p: Pick<ProductCardDTO, "isBestseller" | "isNew" | "isPopular" | "isDiscount" | "price" | "oldPrice">; t: CardT; className?: string }) {
-  const pct = discountPercent(p.price, p.oldPrice);
+export function Flags({ p, t, locale, className }: { locale: Locale; p: Pick<ProductCardDTO, "isBestseller" | "isNew" | "isPopular" | "price" | "oldPrice">; t: CardT; className?: string }) {
+  const off = discountLabel(p.price, p.oldPrice, locale); // only when there is an old and a new price
   const items = [
     p.isBestseller && { l: t.bestseller, c: "bg-ink text-white" },
     p.isNew && { l: t.new, c: "bg-white text-ink" },
-    (p.isDiscount || pct > 0) && { l: pct > 0 ? `−${pct}%` : t.discount, c: "bg-brand text-white" },
+    off && { l: off, c: "bg-brand text-white" },
   ].filter(Boolean) as { l: string; c: string }[];
   if (!items.length) return null;
   return (
     <div className={clsx("flex flex-wrap gap-1", className)}>
-      {items.map((i) => <span key={i.l} data-ui="flag" className={clsx("rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide shadow-sm", i.c)}>{i.l}</span>)}
+      {items.map((i) => <span key={i.l} data-ui="flag" className={clsx("whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide shadow-sm", i.c)}>{i.l}</span>)}
     </div>
   );
 }
@@ -52,7 +52,7 @@ export default function ProductCard({ p, locale, t, view = "grid", priority, fro
           <FavButton id={p.id} t={t} className="absolute right-2 top-2 size-9" />
         </div>
         <div className="flex min-w-0 flex-1 flex-col py-1">
-          <Flags p={p} t={t} />
+          <Flags p={p} t={t} locale={locale} />
           {p.brand && <p className="mt-2 text-xs font-semibold uppercase tracking-widest text-muted">{p.brand}</p>}
           <h3 data-ui="p-name" className="mt-1 line-clamp-2 font-display text-base font-bold sm:text-lg">{p.name}</h3>
           {p.description && <p className="mt-2 line-clamp-2 hidden text-sm text-muted sm:block">{p.description}</p>}
@@ -74,7 +74,7 @@ export default function ProductCard({ p, locale, t, view = "grid", priority, fro
             {p.image2 && <Image src={p.image2} alt="" fill sizes="25vw" className="object-contain p-4 opacity-0 transition duration-700 group-hover:scale-[1.06] group-hover:opacity-100" />}
           </>
         ) : <div className="absolute inset-0 grid place-items-center"><Image src="/brand/mark.png" alt="" width={60} height={72} className="opacity-15" /></div>}
-        <Flags p={p} t={t} className="absolute left-2.5 top-2.5 max-w-[75%] max-lg:left-2 max-lg:top-2 max-lg:max-w-[calc(100%-3.5rem)] max-lg:[&>span]:px-2 max-lg:[&>span]:py-0.5 max-lg:[&>span]:text-[9.5px] max-lg:[&>span]:tracking-normal" />
+        <Flags p={p} t={t} locale={locale} className="absolute left-2.5 top-2.5 max-w-[75%] max-lg:left-2 max-lg:top-2 max-lg:max-w-[calc(100%-3.5rem)] max-lg:[&>span]:px-2 max-lg:[&>span]:py-0.5 max-lg:[&>span]:text-[9.5px] max-lg:[&>span]:tracking-normal" />
         <FavButton id={p.id} t={t} className="absolute right-2.5 top-2.5" />
         {!p.inStock && <span className="absolute inset-x-2.5 bottom-2.5 rounded-full bg-white/90 py-1.5 text-center text-xs font-semibold text-muted backdrop-blur">{t.outOfStock}</span>}
       </div>

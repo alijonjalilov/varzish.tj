@@ -25,6 +25,8 @@ export type StoreSettings = {
   closed: boolean;
   /** what customers read meanwhile (src/lib/closed-texts.ts); null — the first ready-made text */
   closedMsg: ClosedMsg | null;
+  /** the moving picture of the closed page, see src/lib/closed-scenes.ts */
+  closedScene: string;
   /** "lat,lon" of the shop, empty — no map on the contacts page */
   mapPoint: string;
   socials: Record<string, string>; seoTitle: L10n; seoDescription: L10n;
@@ -32,7 +34,7 @@ export type StoreSettings = {
 export const getSettings = cache(async (): Promise<StoreSettings> => {
   const rows = await db.select().from(s.storeSettings);
   const blank = { tg: "", ru: "", en: "" };
-  const o: Record<string, unknown> = { returns: blank, seller: blank, theme: "energy", showPhones: false, closed: false, closedMsg: null, mapPoint: "" };
+  const o: Record<string, unknown> = { returns: blank, seller: blank, theme: "energy", showPhones: false, closed: false, closedMsg: null, closedScene: "basketball", mapPoint: "" };
   for (const r of rows) o[r.key] = r.value;
   return o as StoreSettings;
 });
@@ -123,8 +125,10 @@ export async function getCardsByIds(ids: number[], locale: Locale) {
   return ids.map((id) => map.get(id)).filter(Boolean) as ProductCardDTO[];
 }
 
-export async function getFlagged(flag: "isBestseller" | "isNew" | "isPopular" | "isDiscount" | "showOnHome", locale: Locale, limit = 12) {
-  const rows = await baseCardQuery(locale).where(and(published, eq(s.products[flag], true)))
+/** a discount is an old price and a lower new one, nothing else */
+const onSale = sql`${s.products.oldPrice} > ${s.products.price}`;
+export async function getFlagged(flag: "isBestseller" | "isNew" | "sale" | "showOnHome", locale: Locale, limit = 12) {
+  const rows = await baseCardQuery(locale).where(and(published, flag === "sale" ? onSale : eq(s.products[flag], true)))
     .orderBy(desc(s.products.inStock), desc(s.products.updatedAt)).limit(limit);
   return rows.map(toCard);
 }
@@ -133,7 +137,7 @@ export async function getFlagged(flag: "isBestseller" | "isNew" | "isPopular" | 
 export async function getPhoneRows(locale: Locale, categories: { id: number; slug: string; name: string }[]) {
   const pct = sql`case when ${s.products.oldPrice} > ${s.products.price} then 1 - ${s.products.price}::float / ${s.products.oldPrice} else 0 end`;
   const [sale, fresh, hits, used] = await Promise.all([
-    baseCardQuery(locale).where(and(published, sql`(${s.products.isDiscount} = true or ${s.products.oldPrice} > ${s.products.price})`)).orderBy(desc(pct), desc(s.products.updatedAt)).limit(6).then((r) => r.map(toCard)),
+    baseCardQuery(locale).where(and(published, onSale)).orderBy(desc(pct), desc(s.products.updatedAt)).limit(6).then((r) => r.map(toCard)),
     getFlagged("isNew", locale, 12), getFlagged("isBestseller", locale, 16),
     db.selectDistinct({ id: s.productCategories.categoryId }).from(s.productCategories).innerJoin(s.products, eq(s.products.id, s.productCategories.productId)).where(published),
   ]);
@@ -202,7 +206,7 @@ export async function searchCatalog(p: CatalogParams, locale: Locale) {
   if (p.flag === "bestseller") where.push(eq(s.products.isBestseller, true));
   if (p.flag === "new") where.push(eq(s.products.isNew, true));
   if (p.flag === "popular") where.push(eq(s.products.isBestseller, true));
-  if (p.flag === "sale") where.push(sql`(${s.products.isDiscount} = true or ${s.products.oldPrice} > ${s.products.price})`);
+  if (p.flag === "sale") where.push(onSale);
   if (p.sizes?.length) where.push(sql`exists (select 1 from ${s.productVariants} v where v.product_id = ${s.products.id} and v.in_stock and v.size in ${p.sizes})`);
   if (p.colors?.length) where.push(sql`exists (select 1 from ${s.productColors} c where c.product_id = ${s.products.id} and lower(c.name_en) in ${p.colors.map((c) => c.toLowerCase())})`);
   const valueCol = locale === "tg" ? sql`a.value_tg` : locale === "en" ? sql`a.value_en` : sql`a.value_ru`;

@@ -16,6 +16,14 @@ export function discountPercent(price: number, oldPrice?: number | null) {
   return Math.round((1 - price / oldPrice) * 100);
 }
 
+/** From this saving on a sum sounds better than a percent: «−1 500 смн» for 5 000 → 3 500, but «−20%» for 100 → 80. */
+export const SUM_FROM = 200_00;
+/** What to write on the discount label; null — there is no discount (no old price). */
+export function discountLabel(price: number, oldPrice: number | null | undefined, locale: Locale): string | null {
+  if (!oldPrice || oldPrice <= price) return null;
+  return oldPrice - price >= SUM_FROM ? `−${formatPrice(oldPrice - price, locale)}` : `−${Math.max(1, discountPercent(price, oldPrice))}%`;
+}
+
 /** "149.50" | "149,50" → 14950 diram */
 export function parsePrice(v: FormDataEntryValue | null | undefined): number | null {
   if (v == null) return null;

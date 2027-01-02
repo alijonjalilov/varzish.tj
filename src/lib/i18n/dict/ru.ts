@@ -6,7 +6,7 @@ const ru = {
   nav: {
     home: "Главная", catalog: "Каталог", allProducts: "Все товары", bestsellers: "Хиты продаж",
     newArrivals: "Новинки", sale: "Скидки", delivery: "Доставка", contacts: "Контакты", about: "О магазине",
-    favorites: "Избранное", searchTab: "Поиск", searchPlaceholder: "Поиск товаров и категорий", signIn: "Вход", staffSignIn: "Вход для сотрудников", cart: "Корзина", menu: "Меню", close: "Закрыть", language: "Язык",
+    favorites: "Избранное", searchTab: "Поиск", searchPlaceholder: "Поиск товаров и категорий", signIn: "Вход", staffSignIn: "Вход для доставщиков", cart: "Корзина", menu: "Меню", close: "Закрыть", language: "Язык",
     orders: "Заказы", account: "Аккаунт", myOrders: "Мои заказы", noOrders: "Заказов пока нет", noOrdersText: "Здесь появятся заказы, которые вы оформите на этом устройстве.",
     categories: "Категории",
   },
@@ -24,7 +24,7 @@ const ru = {
     description: "Описание", specs: "Характеристики", reviews: "Отзывы", video: "Видео", similar: "Похожие товары",
     oldPrice: "Старая цена", sizeUnavailable: "Нет этого размера", quantity: "Количество",
     bestseller: "Хит продаж", new: "Новинка", popular: "Популярное", discount: "Скидка",
-    noReviews: "Отзывов пока нет.", buyersOnly: "Отзывы оставляют только те, кто купил этот товар.", reviewGot: "Спасибо! Ваш отзыв уже у нас.", verifiedText: "Этот человек купил товар в нашем магазине и написал отзыв после доставки.", writeReview: "Оставить отзыв", yourName: "Ваше имя",
+    noReviews: "Отзывов пока нет.", save: "Вы экономите {sum}", buyersOnly: "Отзывы оставляют только те, кто купил этот товар.", reviewGot: "Спасибо! Ваш отзыв уже у нас.", verifiedText: "Этот человек купил товар в нашем магазине и написал отзыв после доставки.", writeReview: "Оставить отзыв", yourName: "Ваше имя",
     rating: "Оценка", reviewText: "Текст отзыва", send: "Отправить",
     reviewSent: "Спасибо! Отзыв появится после проверки модератором.", storeReply: "Ответ магазина",
     oversizedNote: "Крупногабаритный товар — стоимость доставки договорная.",
@@ -43,7 +43,7 @@ const ru = {
   },
   home: {
     phoneSale: "Скидки до −{p}%",
-    saleTitle: "Скидки недели", saleText: "Товары со скидкой — пока есть на складе.", saleBtn: "Смотреть скидки", newText: "Свежие поступления каждую неделю.", newBtn: "Смотреть новинки", allCatalog: "Весь каталог", bestsellersSub: "То, что берут чаще всего",
+    saleTitle: "Скидки недели", saleText: "Товары со скидкой — пока есть на складе.", saleBtn: "Смотреть скидки", newText: "Свежие поступления каждую неделю.", newBtn: "Смотреть новинки", bestsellersSub: "То, что берут чаще всего",
     heroCta: "Перейти в каталог", categoriesTitle: "Виды спорта", categoriesSubtitle: "Всё для тренировок, игр и отдыха — в одном магазине",
     bestsellersTitle: "Хиты продаж", newTitle: "Новинки", viewAll: "Смотреть все", reviewsTitle: "Отзывы покупателей",
     advantagesTitle: "Почему VARZISH.TJ?", contactsTitle: "Свяжитесь с нами", allFor: "Всё для",

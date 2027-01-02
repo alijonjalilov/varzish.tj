@@ -50,7 +50,12 @@ const tok = await p.evaluate(async () => {
 await p.goto(BASE + "/ru/p/demo-sport-bottle-750", { waitUntil: "networkidle" });
 const buy = p.locator('button:has-text("Купить сейчас"):visible').first();
 if (await buy.count()) {
-  await buy.click(); await p.waitForURL(/checkout/); await p.waitForTimeout(800);
+  await buy.click(); await p.waitForTimeout(700);
+  if (!/checkout/.test(p.url())) { // the colour has to be chosen first
+    await p.locator('[data-testid="open-colors"]:visible').first().click(); await p.waitForTimeout(700);
+    await p.locator('[data-testid="options"]:visible button[aria-pressed="false"]').last().click(); await p.waitForTimeout(700); await buy.click();
+  }
+  await p.waitForURL(/checkout/); await p.waitForTimeout(800);
   await p.fill('input[name="name"]', xss); await p.fill('input[name="phone"]', "+992 90 111 22 33"); await p.fill('input[name="password"]', "Sinov-Xss-1"); await p.check('input[name="consent"]');
   await p.click('button:has-text("Создать аккаунт")'); await p.waitForSelector('[data-testid="who"]');
   ok("computer checkout: order in view, button only on the last step", await p.locator("aside.h-fit").isVisible() && !(await p.locator('button:has-text("Подтвердить заказ")').isVisible()));

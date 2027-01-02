@@ -12,17 +12,20 @@ import type { Dict } from "@/lib/i18n";
 /* Pieces of the «Витрина» home page: category strip under the hero, product rows of five,
    two promo banners and a slim "why us" strip. */
 
+/** two lines at most, so the white strip is as low as its text */
+const stripName = (n: string) => (n.length > 24 ? shortName(n) : n);
+
 export function ShopCategoryStrip({ categories, locale, saleLabel }: { categories: CategoryDTO[]; locale: Locale; saleLabel: string }) {
   return (
     <div className="relative z-10 mx-auto -mt-10 max-w-[1400px] px-6 md:-mt-14 md:px-12">
-      <ScrollHint aria-label="Виды спорта" data-ui="shop-cats" className="no-scrollbar flex overflow-x-auto rounded-[22px] bg-white p-1.5 lg:p-2 shadow-[0_18px_40px_-22px_rgb(20_17_16/0.45)]">
+      <ScrollHint aria-label="Виды спорта" data-ui="shop-cats" className="no-scrollbar flex overflow-x-auto rounded-[22px] bg-white p-1.5 shadow-[0_18px_40px_-22px_rgb(20_17_16/0.45)]">
         {categories.map((c) => (
-          <Link key={c.slug} href={`/${locale}/c/${c.slug}`} aria-label={c.name} className="group flex min-w-[76px] flex-1 flex-col items-center gap-1.5 rounded-2xl px-2 py-2 text-center text-[12.5px] font-semibold leading-tight transition hover:bg-sand lg:min-w-[96px] lg:gap-2 lg:px-1 lg:py-3">
+          <Link key={c.slug} href={`/${locale}/c/${c.slug}`} aria-label={c.name} className="group flex min-w-[76px] flex-1 flex-col items-center gap-1.5 rounded-2xl px-2 py-2 text-center text-[12.5px] font-semibold leading-tight transition hover:bg-sand lg:min-w-[104px] lg:gap-1.5 lg:px-1 lg:py-2">
             <span className="grid size-12 place-items-center rounded-full bg-sand transition group-hover:bg-white group-hover:shadow-soft md:size-[52px]"><SportIcon name={c.icon} className="size-6" /></span>
-            <span className="whitespace-nowrap lg:hidden">{shortName(c.name)}</span><span className="hidden lg:inline">{c.name}</span>
+            <span className="whitespace-nowrap lg:hidden">{shortName(c.name)}</span><span className="line-clamp-2 hidden text-balance lg:block">{stripName(c.name)}</span>
           </Link>
         ))}
-        <Link href={`/${locale}/catalog?flag=sale`} className="group flex min-w-[76px] flex-1 flex-col items-center gap-1.5 rounded-2xl px-2 py-2 text-center text-[12.5px] font-semibold leading-tight text-brand transition hover:bg-brand-50 lg:min-w-[96px] lg:gap-2 lg:px-1 lg:py-3">
+        <Link href={`/${locale}/catalog?flag=sale`} className="group flex min-w-[76px] flex-1 flex-col items-center gap-1.5 rounded-2xl px-2 py-2 text-center text-[12.5px] font-semibold leading-tight text-brand transition hover:bg-brand-50 lg:min-w-[104px] lg:gap-1.5 lg:px-1 lg:py-2">
           <span className="grid size-12 place-items-center rounded-full bg-brand-50 md:size-[52px]"><Percent className="size-6" /></span>
           {saleLabel}
         </Link>

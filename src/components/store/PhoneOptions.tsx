@@ -10,14 +10,14 @@ import type { ProductPageDTO } from "@/lib/queries";
 type Props = {
   p: ProductPageDTO; t: Dict["product"]; dark: boolean; /** what the visitor forgot to choose */ missing: string | null; price: React.ReactNode;
   sizes: string[]; size: string | null; sizeOk: (s: string) => boolean; onSize: (s: string) => void;
-  colorId: number | null; colorOk: (id: number) => boolean; onColor: (id: number) => void; colorPicked: boolean;
+  colorId: number | null; colorOk: (id: number) => boolean; onColor: (id: number) => void; colorPicked: boolean; /** on a computer: the capsule starts at the left, the price is elsewhere */ desk?: boolean;
 };
 
 /**
  * Phones: price on the left, one small capsule on the right. Until something is chosen, the sizes and the colours slide by
  * in little windows; a tap rolls them all out, and after a choice only the chosen one stays.
  */
-export function PhoneOptions({ p, t, dark, missing, price, sizes, size, sizeOk, onSize, colorId, colorOk, onColor, colorPicked }: Props) {
+export function PhoneOptions({ p, t, dark, missing, price, sizes, size, sizeOk, onSize, colorId, colorOk, onColor, colorPicked, desk }: Props) {
   const [open, setOpen] = useState<"s" | "c" | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -50,10 +50,10 @@ export function PhoneOptions({ p, t, dark, missing, price, sizes, size, sizeOk, 
   };
 
   return (
-    <div className="relative flex h-14 items-center justify-end">
+    <div className={clsx("relative flex h-14 items-center", desk ? "justify-start" : "justify-end")}>
       <div className={clsx("absolute left-0 transition-all duration-300", wide && "-translate-x-4 opacity-0")} aria-hidden={wide || undefined}>{price}</div>
-      {note && <p className="absolute -top-4 right-2 text-xs font-semibold">{note}</p>}
-      {missing && !open && <p role="alert" data-testid="choose" className="anim-fold-in absolute -top-7 right-0 z-10 rounded-full bg-white px-3 py-1 text-[13px] font-bold text-red-600 shadow-lg">{missing}</p>}
+      {note && <p className={clsx("absolute text-xs font-semibold", desk ? "-top-5 left-3" : "-top-4 right-2")}>{note}</p>}
+      {missing && !open && <p role="alert" data-testid="choose" className={clsx("anim-fold-in absolute z-10 rounded-full bg-white px-3 py-1 text-[13px] font-bold text-red-600 shadow-lg", desk ? "-top-8 left-0" : "-top-7 right-0")}>{missing}</p>}
       {(sizes.length > 0 || colors.length > 0) && (
         <div ref={box} data-testid="options" data-open={open ?? undefined} className={clsx("flex max-w-full items-center rounded-full p-1.5 transition-shadow", missing && !open && "ring-2 ring-red-500", dark ? "bg-black/20" : "bg-black/10")}>
           {sizes.length > 0 && (

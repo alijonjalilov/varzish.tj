@@ -114,7 +114,7 @@ export async function saveProduct(payload: ProductPayload): Promise<SaveResult> 
   const id = await db.transaction(async (tx) => {
     const base = {
       slug, sku: p.sku || null, brandId: p.brandId, productType: p.productType, price: p.price, oldPrice: p.oldPrice, costPrice: p.costPrice ?? null, status: p.status,
-      inStock: true, isBestseller: p.isBestseller || p.isPopular, isNew: p.isNew, isPopular: false, isDiscount: p.isDiscount || (p.oldPrice != null),
+      inStock: true, isBestseller: p.isBestseller || p.isPopular, isNew: p.isNew, isPopular: false, isDiscount: p.oldPrice != null && p.oldPrice > p.price,
       showOnHome: p.showOnHome, isOversized: p.isOversized, bgPreset: p.bgPreset ?? null, bgAuto, updatedAt: new Date(),
     };
     let productId = p.id;

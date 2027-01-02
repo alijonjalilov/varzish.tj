@@ -1,0 +1,1 @@
+ALTER TABLE "orders" ADD COLUMN "complaint_solved_at" timestamp with time zone;

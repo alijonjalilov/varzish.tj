@@ -30,7 +30,7 @@ await p.screenshot({ path: `${OUT}/m_home_tg.png`, fullPage: false });
 // phones: menu has icons only for sports and no languages; the globe is at the bottom of the page
 await p.click('button[aria-label="Меню"]'); await p.waitForTimeout(600);
 const dr = p.locator('[data-ui="drawer"]');
-ok("phone menu: icons, no language, staff sign-in without text", (await dr.locator('[data-testid="drawer-cats"] a').count()) > 10 && (await dr.locator("a[hreflang]").count()) === 0 && !(await dr.innerText()).includes("кормандон"));
+ok("phone menu: icons, no language, staff sign-in without text", (await dr.locator('[data-testid="drawer-cats"] a').count()) > 10 && (await dr.locator("a[hreflang]").count()) === 0 && !(await dr.innerText()).includes("расонандагон"));
 await dr.locator("button").first().click(); await p.waitForTimeout(600);
 const home = await p.locator("main").innerText();
 ok("phone home: product rows, no contacts panel", (await p.locator('[data-ui="phone-feed"] [data-pt-card]').count()) >= 4 && !(await p.locator('[data-ui="contact"]').first().isVisible().catch(() => false)), home.slice(0, 80));
@@ -71,17 +71,14 @@ await p.goto(BASE + "/ru/c/fitness?stock=1&flag=new", { waitUntil: "networkidle"
 await p.screenshot({ path: `${OUT}/m_catalog.png` });
 
 // product: colors + sizes + cart
-// /phone: the shop inside a phone, with a pointer that marks what to change
+// /phone: the shop on a phone and on a computer, side by side
 {
   const q = await newPage(p.context()); await q.setViewportSize({ width: 1200, height: 860 });
   await q.goto(BASE + "/phone", { waitUntil: "networkidle" });
-  const f = q.frameLocator('[data-testid="phone-frame"]');
-  await q.click('button:has-text("Каталог")'); await f.locator('[data-testid="filters"]').first().waitFor({ timeout: 15000 });
-  ok("phone view shows the mobile site", await f.locator('[data-testid="filters"]').first().isVisible());
-  await q.click('button:has-text("Отметить, что изменить")'); await f.locator('[data-testid="filters"]').first().click();
-  await q.fill('[data-testid="phone-notes"] textarea', "поднять выше");
-  const note = await q.locator('[data-testid="phone-notes"]').innerText();
-  ok("phone view: pointing at a place makes a note instead of pressing it", note.includes("кнопка «Фильтры") && !(await f.locator("text=Показать").first().isVisible().catch(() => false)));
+  const f = q.frameLocator('[data-testid="phone-frame"]'), d = q.frameLocator('[data-testid="desk-frame"]');
+  await f.locator("main [data-pt-card]").first().waitFor({ state: "attached", timeout: 15000 }); await d.locator("footer").first().waitFor({ state: "attached", timeout: 15000 });
+  ok("phone and computer side by side, one button, no scrolling", await q.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.querySelectorAll("button").length === 0 && document.querySelectorAll("a").length === 1 && [...document.querySelectorAll("iframe")].every((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; })));
+  ok("the phone is a phone and the computer is a computer", !(await f.locator("header nav").first().isVisible().catch(() => false)) && (await d.locator("body").evaluate(() => innerWidth)) === 1440 && (await f.locator("body").evaluate(() => innerWidth)) === 390);
   await q.screenshot({ path: `${OUT}/phone_view.png` });
   await f.locator("main [data-pt-card]").first().click({ position: { x: 40, y: 80 } }); await f.locator('[data-ui="p-title"]:visible').first().waitFor({ timeout: 15000 });
   ok("phone view: products open inside the phone", true);
@@ -104,24 +101,24 @@ ok("phone: the top bar hides going down and returns going up", hid <= 0 && (awai
 await p.goto(BASE + "/ru/p/demo-football-boots-strike-fg", { waitUntil: "networkidle" });
 await p.screenshot({ path: `${OUT}/m_product.png` });
 const img1 = await p.locator("section img[priority], section .anim-swap").first().getAttribute("src");
-const reel = () => p.locator('[data-testid="reel"] > span').evaluateAll((e) => e.map((x) => x.style.transform).join());
+const reel = () => p.locator('[data-testid="reel"]:visible > span').evaluateAll((e) => e.map((x) => x.style.transform).join());
 const r0 = await reel(); await p.waitForTimeout(3100);
-ok("sizes and colours slide by until one is chosen", (await p.locator('[data-testid="reel"]').count()) === 2 && (await reel()) !== r0);
+ok("sizes and colours slide by until one is chosen", (await p.locator('[data-testid="reel"]:visible').count()) === 2 && (await reel()) !== r0);
 await p.locator('section button:has-text("Купить сейчас"):visible').first().click(); await p.waitForTimeout(300);
-ok("buy without a choice: red «Выберите цвет и размер»", (await p.innerText('[data-testid="choose"]')) === "Выберите цвет и размер" && p.url().includes("/p/"));
+ok("buy without a choice: red «Выберите цвет и размер»", (await p.innerText('[data-testid="choose"]:visible')) === "Выберите цвет и размер" && p.url().includes("/p/"));
 await p.screenshot({ path: `${OUT}/m_choose.png` });
 await p.click('[data-testid="open-colors"]'); await p.waitForTimeout(600);
-await p.click('[data-testid="options"] button[aria-label="Белый"]'); await p.waitForTimeout(800);
+await p.click('[data-testid="options"]:visible button[aria-label="Белый"]'); await p.waitForTimeout(800);
 const img2 = await p.locator("section .anim-swap").first().getAttribute("src");
 ok("color switch changes main photo", img1 !== img2, `${(img1 || "").slice(-30)} → ${(img2 || "").slice(-30)}`);
 const bg = await p.locator(".stage").first().evaluate((e) => getComputedStyle(e).getPropertyValue("--g-from"));
 ok("product page is white unless the owner picked a colour", /#fff|255, 255, 255/i.test(bg), bg);
 ok("all sizes selectable (everything in stock)", await p.locator('button[title="Нет этого размера"]').count() === 0);
 await p.locator('section button[aria-label="В корзину"]:visible').first().click(); await p.waitForTimeout(300);
-ok("add-to-cart requires size", (await p.innerText('[data-testid="choose"]')) === "Выберите размер");
-await p.click('[data-testid="open-sizes"]'); await p.waitForTimeout(600);
-await p.click('[data-testid="options"] button[aria-label="Размер 42"]'); await p.waitForTimeout(900);
-ok("after a choice the capsule rolls back to the chosen size", (await p.getAttribute('[data-testid="options"]', "data-open")) === null && (await p.locator('[data-testid="options"] button[aria-pressed="true"]:visible').first().innerText()) === "42");
+ok("add-to-cart requires size", (await p.innerText('[data-testid="choose"]:visible')) === "Выберите размер");
+await p.click('[data-testid="open-sizes"]:visible'); await p.waitForTimeout(600);
+await p.click('[data-testid="options"]:visible button[aria-label="Размер 42"]'); await p.waitForTimeout(900);
+ok("after a choice the capsule rolls back to the chosen size", (await p.getAttribute('[data-testid="options"]:visible', "data-open")) === null && (await p.locator('[data-testid="options"]:visible button[aria-pressed="true"]:visible').first().innerText()) === "42");
 await p.locator('section button[aria-label="В корзину"]:visible').first().click(); await p.waitForTimeout(200);
 ok("photo flies to the cart in the header", (await p.locator('[data-testid="fly"]').count()) === 1);
 await p.waitForTimeout(1000);
@@ -131,9 +128,9 @@ await p.evaluate(() => window.scrollTo({ top: 900, behavior: "instant" })); awai
 const bar = p.locator('[data-testid="buy-bar"]');
 ok("buy bar appears after scrolling, with «Размер 42»", (await bar.innerText()).includes("Размер 42") && (await bar.evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight + 1)));
 await p.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" })); await p.waitForTimeout(400);
-const c0 = await p.locator('[data-testid="options"] button[aria-pressed="true"]:visible').last().getAttribute("aria-label");
+const c0 = await p.locator('[data-testid="options"]:visible button[aria-pressed="true"]:visible').last().getAttribute("aria-label");
 for (let i = 0; i < 2; i++) { await p.click('button[aria-label="→"]'); await p.waitForTimeout(300); }
-ok("phone arrows lead to the next colour", (await p.locator('[data-testid="options"] button[aria-pressed="true"]:visible').last().getAttribute("aria-label")) !== c0);
+ok("phone arrows lead to the next colour", (await p.locator('[data-testid="options"]:visible button[aria-pressed="true"]:visible').last().getAttribute("aria-label")) !== c0);
 // single-color product: no swatches
 await p.goto(BASE + "/ru/p/demo-dumbbells-2x10", { waitUntil: "networkidle" });
 ok("no color switcher for single-color product", (await p.locator("text=Цвет:").count()) === 0);
@@ -477,6 +474,17 @@ ok("customer sees final total after fee set", (await cust.innerText("main")).inc
 
 // couriers: create, assign with deadline, deliver → customer page updates live, finance splits delivery
 const orderAdminUrl = a.url();
+// «не получил» is settled by one button; the arrow returns to the tab he came from
+{
+  const sql = (q) => execFileSync("psql", [process.env.DATABASE_URL, "-qAtc", q]).toString().trim();
+  const id = sql("select id from orders where name='Регион Тест' order by id desc limit 1"), was = sql(`select status from orders where id=${id}`);
+  sql(`update orders set status='DELIVERED', customer_received=false, customer_received_at=now() where id=${id}`);
+  await a.goto(BASE + "/admin/orders?tab=solve", { waitUntil: "networkidle" }); const card = a.locator(`[data-testid="order-card"]:has(a[href="/admin/orders/${id}"])`);
+  ok("«не получил» asks for a decision", (await card.locator('[data-testid="reason"]').innerText()).includes("не получил"));
+  await card.click({ position: { x: 200, y: 60 } }); await a.waitForURL(/\/admin\/orders\/\d+/); await a.waitForLoadState("networkidle"); await a.click('[data-testid="back-to-list"]'); await a.waitForURL(/orders\?tab=solve/); ok("the arrow goes back to «Нужно решить»", true);
+  await card.locator('[data-testid="solved"]').click(); await card.waitFor({ state: "detached", timeout: 15000 }); ok("«Решено»: the order leaves «Нужно решить»", sql(`select complaint_solved_at is not null and customer_received = false from orders where id=${id}`) === "t");
+  sql(`update orders set status='${was}', customer_received=null, customer_received_at=null, complaint_solved_at=null where id=${id}`);
+}
 await a.goto(BASE + "/admin/orders?tab=all", { waitUntil: "networkidle" });
 ok("«Новый» mark disappears after opening the order", (await a.locator('[data-testid="order-card"]:has-text("Регион Тест")').count()) === 1 && (await a.locator('[data-testid="order-card"]:has-text("Регион Тест") [data-testid="unseen"]').count()) === 0);
 await a.goto(BASE + "/admin/couriers", { waitUntil: "networkidle" });
@@ -631,6 +639,8 @@ await seen.screenshot({ path: `${OUT}/verified.png` }); await seen.close();
   await a.goto(BASE + "/admin", { waitUntil: "networkidle" }); ok("lock: green while the shop is open", (await a.locator('[data-testid="site-lock"]:not([data-closed])').count()) === 1);
   await a.click('[data-testid="site-lock"]'); await a.click('[data-testid="site-sheet"] button:has-text("Сайт дорабатывается")');
   ok("lock: the customer's page is shown beside", (await a.innerText('[data-testid="closed-preview"]')).includes("Сайт дорабатывается")); await a.waitForTimeout(400); await a.screenshot({ path: `${OUT}/a_lock.png` });
+  await a.click('[data-testid="site-sheet"] [role="tab"]:has-text("Анимация")'); await a.click('[data-testid="scenes"] button:has-text("Настольный теннис")');
+  ok("lock: both previews show the chosen picture", (await a.locator('[data-testid="closed-preview"] [data-scene="pingpong"], [data-testid="closed-preview-desktop"] [data-scene="pingpong"]').count()) === 2); await a.screenshot({ path: `${OUT}/a_lock_anim.png` });
   await a.click('[data-testid="site-sheet"] button:has-text("Закрыть сайт")'); await a.waitForSelector('[data-testid="site-lock"][data-closed]'); await a.waitForTimeout(4500);
   const gx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "ru-RU" }), g = await newPage(gx);
   const r1 = await g.goto(BASE + "/ru/catalog"); ok("closed shop: customers see the chosen text (503)", r1.status() === 503 && (await g.innerText("main")).includes("Сайт дорабатывается"));
@@ -642,7 +652,7 @@ await seen.screenshot({ path: `${OUT}/verified.png` }); await seen.close();
   await own.goto(BASE + "/admin/guest"); ok("owner looks as a customer: the closed page and the way back", (await own.locator('[data-testid="closed"]').count()) === 1 && (await own.innerText('[data-testid="guest-bar"]')).includes("Вернуться")); await own.screenshot({ path: `${OUT}/a_guest.png` });
   await own.click('[data-testid="guest-bar"] a'); await own.waitForURL(/\/admin$/); ok("back: the owner sees the shop again", (await own.goto(BASE + "/ru/catalog")).status() === 200); await own.close();
   // his own words
-  await a.click('[data-testid="site-lock"]'); await a.click('[data-testid="site-sheet"] button:has-text("Свой текст")'); await a.fill('input[name="closed-title"]', "Скоро <b>вернёмся</b>"); await a.fill('textarea[name="closed-text"]', "Проверка текста"); await a.click('button:has-text("Поменять текст")'); await a.waitForTimeout(6000);
+  await a.click('[data-testid="site-lock"]'); await a.click('[data-testid="site-sheet"] button:has-text("Свой текст")'); await a.fill('input[name="closed-title"]', "Скоро <b>вернёмся</b>"); await a.fill('textarea[name="closed-text"]', "Проверка текста"); await a.click('button:has-text("Сохранить")'); await a.waitForTimeout(6000);
   await g.goto(BASE + "/ru"); ok("closed shop: the owner's own words, as plain text", (await g.innerText("main")).includes("Скоро <b>вернёмся</b>") && (await g.innerText("main")).includes("Проверка текста"));
   await a.reload({ waitUntil: "networkidle" }); await a.click('[data-testid="site-lock"]'); await a.click('button:has-text("Открыть сайт")'); await a.waitForSelector('[data-testid="site-lock"]:not([data-closed])'); await a.waitForTimeout(4500);
   ok("open again", (await g.goto(BASE + "/ru/catalog")).status() === 200); await gx.close();

@@ -67,8 +67,10 @@ export default async function ProductPage({ params, searchParams }: P & { search
       </nav>
       <ProductStage p={p} locale={locale} t={t.product} tCart={t.cart} fromCategory={from?.slug ?? null} backLabel={t.common.back} backHref={crumb ? `/${locale}/c/${crumb.slug}` : `/${locale}/catalog`} />
 
-      <PhoneFolds className="mx-auto mt-3 grid max-w-[1400px] gap-2 px-4 md:px-6 lg:mt-14 lg:grid-cols-[1.3fr_1fr] lg:gap-6" items={[
-        ...(p.description || p.categories.length > 0 ? [{ key: "description", label: t.product.description, node: (
+      {/* computers: description, reviews and the note on the left, specifications on the right */}
+      <div className="lg:mx-auto lg:mt-10 lg:grid lg:max-w-[1400px] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:px-6">
+      <PhoneFolds className="mx-auto mt-3 grid gap-2 px-4 md:px-6 lg:contents" items={[
+        ...(p.description || p.categories.length > 0 ? [{ key: "description", className: "lg:col-start-1", label: t.product.description, node: (
         <section className="rounded-[28px] bg-white p-5 shadow-soft md:p-8">
           <h2 className="max-lg:hidden font-display text-2xl font-extrabold">{t.product.description}</h2>
           <div className="whitespace-pre-line leading-relaxed text-ink/80 lg:mt-4">{p.description}</div>
@@ -78,31 +80,23 @@ export default async function ProductPage({ params, searchParams }: P & { search
             </div>
           )}
         </section>) }] : []),
-        ...((p.attributes.length > 0 || p.brand || p.sku) ? [{ key: "specs", label: t.product.specs, node: (
+        ...((p.attributes.length > 0 || p.brand) ? [{ key: "specs", className: "lg:col-start-2 lg:row-start-1 lg:row-span-2", label: t.product.specs, node: (
           <section className="rounded-[28px] bg-white p-5 shadow-soft md:p-8">
             <h2 className="max-lg:hidden font-display text-2xl font-extrabold">{t.product.specs}</h2>
             <dl className="divide-y divide-line lg:mt-4">
               {p.brand && <Row k={t.product.brand} v={p.brand} />}
               {p.attributes.map((a) => <Row key={a.key} k={a.label} v={a.value} />)}
               {p.colors.length > 0 && <Row k={t.product.color} v={p.colors.map((c) => c.name).join(", ")} />}
-              {p.sku && <Row k={t.product.sku} v={p.sku} />}
             </dl>
           </section>) }] : []),
       ]} />
 
-      {p.videos.length > 0 && (
-        <section data-pt-fade className="mx-auto mt-6 max-w-[1400px] px-4 md:px-6">
-          <h2 className="mb-4 font-display text-2xl font-extrabold">{t.product.video}</h2>
-          <div className="grid gap-4 md:grid-cols-2">{p.videos.map((v) => <VideoBlock key={v.id} url={v.url} />)}</div>
-        </section>
-      )}
-
-      <div id="reviews" className="scroll-mt-20">
-        <PhoneFolds initial={reviewToken ? "reviews" : null} className="mx-auto mt-2 grid max-w-[1400px] gap-2 px-4 md:px-6 lg:mt-14" items={[{ key: "reviews",
+      <div id="reviews" className="scroll-mt-20 lg:col-start-1">
+        <PhoneFolds initial={reviewToken ? "reviews" : null} className="mx-auto mt-2 grid gap-2 px-4 md:px-6 lg:mt-0 lg:px-0" items={[{ key: "reviews",
           label: <>{t.product.reviews}{p.rating && <span className="flex items-center gap-1 text-sm font-medium opacity-70"><Stars value={p.rating} /> {p.rating} ({p.reviews.length})</span>}</>, node: (
-      <section className="grid gap-3 lg:grid-cols-[1.3fr_1fr] lg:gap-6">
+      <section className="grid gap-3">
         <div>
-          <div className="mb-4 flex items-center gap-4 max-lg:hidden">
+          <div className="mb-4 mt-4 flex items-center gap-4 max-lg:hidden">
             <h2 className="font-display text-2xl font-extrabold md:text-3xl">{t.product.reviews}</h2>
             {p.rating && <span className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 shadow-soft"><Stars value={p.rating} /> <b>{p.rating}</b> <span className="text-sm text-muted">({p.reviews.length})</span></span>}
           </div>
@@ -119,13 +113,21 @@ export default async function ProductPage({ params, searchParams }: P & { search
             </div>
           )}
         </div>
-        <div className="lg:sticky lg:top-24 lg:self-start">{reviewState === "open" ? <ReviewForm productId={p.id} t={t.product} tc={t.checkout} locale={locale} orderToken={reviewToken} /> : (
+        <div>{reviewState === "open" ? <ReviewForm productId={p.id} t={t.product} tc={t.checkout} locale={locale} orderToken={reviewToken} /> : (
           <p data-testid="buyers-only" className="flex items-start gap-2.5 rounded-[24px] bg-white p-5 text-sm leading-snug text-muted shadow-soft">
             {reviewState === "sent" ? <><CheckCircle2 className="size-5 shrink-0 text-emerald-600" />{t.product.reviewGot}</> : <><Lock className="size-5 shrink-0" />{t.product.buyersOnly}</>}
           </p>
         )}</div>
       </section>) }]} />
       </div>
+      </div>
+
+      {p.videos.length > 0 && (
+        <section data-pt-fade className="mx-auto mt-6 max-w-[1400px] px-4 md:px-6">
+          <h2 className="mb-4 font-display text-2xl font-extrabold">{t.product.video}</h2>
+          <div className="grid gap-4 md:grid-cols-2">{p.videos.map((v) => <VideoBlock key={v.id} url={v.url} />)}</div>
+        </section>
+      )}
 
       {similar.length > 0 && (
         <section data-pt-fade className="mx-auto mt-8 max-w-[1400px] md:px-6 lg:mt-16">
