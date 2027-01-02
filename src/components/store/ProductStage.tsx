@@ -160,24 +160,24 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
     <>
       <Flags p={{ ...p.flags, price: p.price, oldPrice: p.oldPrice }} t={t} />
       {p.brand && <p className="mt-4 text-xs font-bold uppercase tracking-[.25em] opacity-70">{p.brand}</p>}
-      <H data-ui="p-title" className="mt-2 font-display text-3xl font-extrabold leading-[1.05] text-balance md:text-5xl">{p.name}</H>
+      <H data-ui="p-title" className="mt-2 font-display text-3xl font-extrabold leading-[1.05] text-balance break-words md:text-5xl lg:text-[clamp(1.75rem,2.9vw,2.75rem)]">{p.name}</H>
     </>
   );
 
   const buy = (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 lg:flex-wrap">
       {available && (
         <button onClick={buyItNow} data-ui="buy-now"
-          className={clsx("flex h-14 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-[15px] font-extrabold transition hover:scale-[1.02] active:scale-[.98] sm:px-7 lg:flex-none", plain ? "bg-brand text-white shadow-lg shadow-brand/30" : "bg-white text-brand shadow-xl ring-4 ring-white/30 hover:shadow-2xl")}>
+          className={clsx("flex h-14 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-[15px] font-extrabold transition hover:scale-[1.02] active:scale-[.98] sm:px-7 lg:flex-none lg:px-5", plain ? "bg-brand text-white shadow-lg shadow-brand/30" : "bg-white text-brand shadow-xl ring-4 ring-white/30 hover:shadow-2xl")}>
           <Zap className="size-5 fill-current max-lg:hidden" /> {t.buyNow}
         </button>
       )}
       <button onClick={addToCart} disabled={!available}
-        data-ui="add-cart" aria-label={t.addToCart} className={clsx("relative flex h-14 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[15px] font-bold transition active:scale-[.98] sm:px-5",
+        data-ui="add-cart" aria-label={t.addToCart} className={clsx("relative flex h-14 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[15px] font-bold transition active:scale-[.98] sm:px-5 lg:px-4",
           !available ? "cursor-not-allowed bg-black/20 text-white/70" : added ? "bg-emerald-500 text-white" : plain ? "border-2 border-ink/15 hover:border-ink/40" : "border-2 border-white/70 bg-white/10 backdrop-blur hover:bg-white/20")}>
-        {added ? <><Check className="size-5" /> <span className="hidden sm:inline">{t.added}</span></> : !available ? t.outOfStock : <><ShoppingCart className="size-5" /> <span className="hidden sm:inline">{t.addToCart}</span></>}
+        {added ? <><Check className="size-5" /> <span className="hidden sm:inline lg:max-xl:hidden">{t.added}</span></> : !available ? t.outOfStock : <><ShoppingCart className="size-5" /> <span className="hidden sm:inline lg:max-xl:hidden">{t.addToCart}</span></>}
       </button>
-      <FavButton id={p.id} t={t} className="size-14 shrink-0" />
+      <FavButton id={p.id} t={t} className="size-14 shrink-0 lg:size-12" />
     </div>
   );
 
@@ -189,7 +189,7 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
       >
         <button type="button" onClick={goBack} aria-label={backLabel} title={backLabel} data-testid="pstage-back" data-pt-fade
           className="absolute left-4 top-4 z-10 hidden size-11 place-items-center rounded-full bg-black/20 text-white backdrop-blur transition hover:bg-black/35 active:scale-95 lg:grid"><ChevronLeft className="size-5" /></button>
-        <div className="relative grid gap-4 px-4 pb-6 pt-4 lg:min-h-[640px] lg:grid-cols-[1fr_1.2fr_0.9fr] lg:gap-4 lg:px-12 lg:pb-10 lg:pt-12">
+        <div className="relative grid gap-4 px-4 pb-6 pt-4 lg:min-h-[640px] lg:grid-cols-[minmax(0,1.16fr)_minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-4 lg:px-12 lg:pb-10 lg:pt-12">
           {/* PHONE — name on top; price, sizes, colours at the lower corner of the photo; buttons right under it */}
           <div data-pt-fade className="order-first lg:hidden">
             {/* switched on in the product's settings; the discount is shown next to the price */}
@@ -266,7 +266,7 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
           {/* RIGHT — price & variants */}
           <div data-pt-fade className="hidden flex-col gap-6 lg:order-3 lg:flex lg:items-end lg:pt-6 lg:text-right">
             <div>
-              <p data-ui="p-price" className="font-display text-4xl font-extrabold md:text-5xl">{formatPrice(p.price, locale)}</p>
+              <p data-ui="p-price" className="whitespace-nowrap font-display text-4xl font-extrabold md:text-5xl lg:text-[clamp(1.75rem,2.9vw,2.75rem)]">{formatPrice(p.price, locale)}</p>
               {p.oldPrice && p.oldPrice > p.price && (
                 <p className="mt-1 flex items-center gap-2 font-display text-2xl font-bold opacity-70 lg:justify-end">
                   <span className="line-through decoration-2">{formatPrice(p.oldPrice, locale)}</span>
