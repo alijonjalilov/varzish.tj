@@ -82,7 +82,7 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
     o.observe(el); return () => o.disconnect();
   }, []);
 
-  // phones: say in red what isn't chosen yet and speed the little windows up
+  // phones: say in red what isn't chosen yet
   const noSize = hasSizes && !size, noColor = p.colors.length > 1 && !colorPicked;
   const missing = !asked ? null : noSize && noColor ? t.pickBoth : noSize ? t.pickSize : noColor ? t.pickColor : null;
   const askTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);

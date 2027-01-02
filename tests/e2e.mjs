@@ -82,7 +82,7 @@ await p.goto(BASE + "/ru/p/demo-football-boots-strike-fg", { waitUntil: "network
 await p.screenshot({ path: `${OUT}/m_product.png` });
 const img1 = await p.locator("section img[priority], section .anim-swap").first().getAttribute("src");
 const reel = () => p.locator('[data-testid="reel"] > span').evaluateAll((e) => e.map((x) => x.style.transform).join());
-const r0 = await reel(); await p.waitForTimeout(1900);
+const r0 = await reel(); await p.waitForTimeout(3100);
 ok("sizes and colours slide by until one is chosen", (await p.locator('[data-testid="reel"]').count()) === 2 && (await reel()) !== r0);
 await p.locator('section button:has-text("Купить сейчас"):visible').first().click(); await p.waitForTimeout(300);
 ok("buy without a choice: red «Выберите цвет и размер»", (await p.innerText('[data-testid="choose"]')) === "Выберите цвет и размер" && p.url().includes("/p/"));
@@ -142,7 +142,10 @@ ok("checkout validation", (await p.locator("text=Обязательное пол
 await p.fill('input[name="name"]', "Тест Покупатель");
 ok("second phone is hidden until the first is filled", !(await p.locator('input[name="phone2"]').isVisible()));
 await p.fill('input[name="phone"]', "+992 90 123 45 67"); await p.waitForTimeout(200);
-ok("second phone appears, marked optional", await p.locator('input[name="phone2"]').isVisible() && (await p.locator('input[name="phone2"]').getAttribute("placeholder")) === "Необязательно");
+ok("phone: +992 stays, number is split by three", (await p.inputValue('input[name="phone"]')) === "901 234 567");
+await p.fill('input[name="phone"]', "90123"); await next(); ok("short phone is refused", (await p.locator("text=Введите корректный номер").count()) === 1);
+await p.fill('input[name="phone"]', "901234567");
+ok("second phone appears, marked optional", await p.locator('input[name="phone2"]').isVisible() && (await p.locator("text=Дополнительный номер (необязательно)").count()) === 1);
 await next();
 ok("Dushanbe fee 20 TJS shown", /20\s*смн/.test(await p.locator("main form").innerText()));
 await p.click('button:has-text("Самовывоз")'); await p.waitForTimeout(200);

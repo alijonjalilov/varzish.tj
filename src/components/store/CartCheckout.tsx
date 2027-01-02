@@ -8,6 +8,7 @@ import clsx from "clsx";
 import { cart, useCart, buyNow, type CartLine } from "@/lib/client-store";
 import { getCartLines, placeOrder, type ResolvedLine } from "@/app/actions/store";
 import { formatPrice } from "@/lib/format";
+import { PhoneInput } from "@/components/store/PhoneInput";
 import { HintInput } from "@/components/store/HintInput";
 import { consentBox } from "@/lib/consent-box";
 import { fmt, type Dict } from "@/lib/i18n";
@@ -171,8 +172,8 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
     const v = (k: string) => String(f.get(k) ?? "").trim();
     const errs: string[] = [];
     if (v("name").length < 2) errs.push("name");
-    if (v("phone").replace(/\D/g, "").length < 9) errs.push("phone");
-    if (v("phone2") && v("phone2").replace(/\D/g, "").length < 9) errs.push("phone2");
+    if (v("phone").replace(/\D/g, "").length !== 9) errs.push("phone");
+    if (v("phone2") && v("phone2").replace(/\D/g, "").length !== 9) errs.push("phone2");
     if (method !== "PICKUP" && v("city").length < 2) errs.push("city");
     if (method !== "PICKUP" && v("address").length < 3) errs.push("address");
     if (f.get("consent") !== "on") errs.push("consent");
@@ -206,7 +207,8 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
     return (
     <label className="block">
       <span className="mb-1.5 block text-sm font-semibold">{label}{props.required && <span className="text-brand"> *</span>}</span>
-      {places ? <HintInput key={k} {...look} {...places} /> : <input key={k} {...look} />}
+      {name.startsWith("phone") ? <PhoneInput name={name} required={props.required} invalid={errors.includes(name)} onText={(d) => { if (name === "phone" && d.length === 9) setPhoneFilled(true); }} className={clsx(look.className, "focus-within:border-brand focus-within:bg-white")} />
+      : places ? <HintInput key={k} {...look} {...places} /> : <input key={k} {...look} />}
       {errors.includes(name) ? <span className="mt-1 block text-xs text-red-600">{name === "phone" || name === "phone2" ? tc.invalidPhone : tc.required}</span> : hint && <span className="mt-1 hidden text-xs text-muted lg:block">{hint}</span>}
     </label>
     );
@@ -233,8 +235,8 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
           <h2 className="mb-4 font-display text-xl font-bold">{tc.contact}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             {field("name", tc.name, { required: true, autoComplete: "name", maxLength: 80 })}
-            {field("phone", tc.phone, { required: true, type: "tel", autoComplete: "tel", inputMode: "tel", placeholder: "+992 ", maxLength: 25, onChange: (e) => setPhoneFilled((x) => x || e.target.value.replace(/\D/g, "").length >= 9) }, tc.phoneHint)}
-            <div className={phoneFilled ? undefined : "hidden"}>{field("phone2", tc.phone2, { type: "tel", inputMode: "tel", placeholder: tc.optional, maxLength: 25 }, tc.phone2Hint)}</div>
+            {field("phone", tc.phone, { required: true })}
+            <div className={phoneFilled ? undefined : "hidden"}>{field("phone2", `${tc.phone2} (${tc.optional.toLowerCase()})`, {}, tc.phone2Hint)}</div>
           </div>
           {nextBtn}
         </section>

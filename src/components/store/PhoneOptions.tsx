@@ -60,7 +60,7 @@ export function PhoneOptions({ p, t, dark, missing, price, sizes, size, sizeOk, 
             <div className="no-scrollbar flex min-w-0 items-center overflow-x-auto rounded-full">
               <button type="button" data-testid="open-sizes" onClick={() => show("s")} aria-expanded={open === "s"} aria-label={t.chooseSize} tabIndex={open === "s" || size ? -1 : 0}
                 className={clsx("h-11 shrink-0 overflow-hidden", roll, open === "s" || size ? "w-0 opacity-0" : "w-11")}>
-                <Reel fast={!!missing} items={sizes.map((x) => <b key={x} className="text-[15px]">{x}</b>)} />
+                <Reel items={sizes.map((x) => <b key={x} className="text-[15px]">{x}</b>)} />
               </button>
               {sizes.map((s, i) => {
                 const on = size === s, seen = open === "s" || on;
@@ -77,7 +77,7 @@ export function PhoneOptions({ p, t, dark, missing, price, sizes, size, sizeOk, 
             <div className={clsx("no-scrollbar flex items-center overflow-x-auto rounded-full", sizes.length > 0 && open !== "c" ? "shrink-0" : "min-w-0")}>
               <button type="button" data-testid="open-colors" onClick={() => show("c")} aria-expanded={open === "c"} aria-label={t.chooseColor} tabIndex={open === "c" || colorPicked ? -1 : 0}
                 className={clsx("h-11 shrink-0 overflow-hidden", roll, open === "c" || colorPicked ? "w-0 opacity-0" : "w-11")}>
-                <Reel fast={!!missing} offset={750} items={colors.map((c) => chip(c, true))} />
+                <Reel offset={1400} items={colors.map((c) => chip(c, true))} />
               </button>
               {colors.map((c, i) => {
                 const on = c.id === colorId, seen = open === "c" || (colorPicked && on);
