@@ -32,7 +32,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const task = [
     `Заказ ${o.number}`,
     ...o.items.map((it) => `• ${it.name}${it.colorName ? `, ${it.colorName}` : ""}${it.size ? `, р. ${it.size}` : ""} × ${it.quantity}`),
-    `Покупатель: ${o.name}, ${o.phone}${o.phone2 ? `, доп. ${o.phone2}` : ""}`,
+    `Покупатель: ${o.name}, ${o.phone}${o.phone2 && !o.recipientName ? `, доп. ${o.phone2}` : ""}`,
+    o.recipientName ? `Получатель (звонить первым): ${o.recipientName}, ${o.phone2 ?? ""}` : "",
     `Адрес: ${[o.city, o.address].filter(Boolean).join(", ") || "—"}`,
     o.comment ? `Комментарий покупателя: ${o.comment}` : "",
     o.paymentMethod !== "COD" ? `Оплата: онлайн — проверьте поступление перевода перед выдачей` : "",
@@ -45,9 +46,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const customerBlock = <>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
+                {o.recipientName && <div data-testid="recipient" className="mb-3 rounded-xl bg-amber-50 p-3"><p className="text-xs font-semibold text-amber-900">Получит другой человек, звонить ему первым</p><p className="mt-1 font-semibold">{o.recipientName}</p>{o.phone2 && <a href={`tel:${o.phone2}`} className="mt-1 flex items-center gap-2 text-sm text-brand"><Phone className="size-4" />{o.phone2}</a>}</div>}
                 {o.customerId && canCustomers ? <Link href={`/admin/customers/${o.customerId}`} className="font-semibold hover:text-brand">{o.name}</Link> : <p className="font-semibold">{o.name}</p>}
                 <a href={`tel:${o.phone}`} className="mt-1 flex items-center gap-2 text-sm text-brand"><Phone className="size-4" />{o.phone}</a>
-                {o.phone2 && <a href={`tel:${o.phone2}`} className="mt-1 flex items-center gap-2 text-sm text-brand"><Phone className="size-4" />{o.phone2} <span className="text-xs text-zinc-500">доп.</span></a>}
+                {o.phone2 && !o.recipientName && <a href={`tel:${o.phone2}`} className="mt-1 flex items-center gap-2 text-sm text-brand"><Phone className="size-4" />{o.phone2} <span className="text-xs text-zinc-500">доп.</span></a>}
               </div>
               <div className="flex items-start gap-2 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-zinc-400" /><p>{METHOD[o.deliveryMethod]}{!pickup && <><br /><b className="font-semibold">{[o.city, o.address].filter(Boolean).join(", ")}</b></>}</p></div>
             </div>
@@ -96,7 +98,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           </Card>
           <Card title={pickup ? "Покупатель" : "Покупатель и доставка"}>
             {["DELIVERED", "CANCELLED"].includes(o.status) ? customerBlock : (
-              <OrderDetails id={o.id} pickup={pickup} hasCourier={!!o.courierId} initial={{ name: o.name, phone: o.phone, phone2: o.phone2 ?? "", city: o.city, address: o.address ?? "", comment: o.comment ?? "" }}>{customerBlock}</OrderDetails>
+              <OrderDetails id={o.id} pickup={pickup} hasCourier={!!o.courierId} initial={{ recipientName: o.recipientName ?? "", name: o.name, phone: o.phone, phone2: o.phone2 ?? "", city: o.city, address: o.address ?? "", comment: o.comment ?? "" }}>{customerBlock}</OrderDetails>
             )}
             {o.customerReceived != null && <p className={`mt-3 rounded-lg p-2.5 text-sm font-medium ${o.customerReceived ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>Покупатель ответил, что {o.customerReceived ? "получил заказ" : "НЕ получил заказ"} · {dt(o.customerReceivedAt!)}</p>}
             <p className="mt-3 text-xs text-zinc-500">Заказов с этого номера: {prev}{o.consentAt && <> · согласие на обработку данных: {dt(o.consentAt)}</>}</p>

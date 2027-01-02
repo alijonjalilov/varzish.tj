@@ -31,7 +31,7 @@ export default async function AccountPage({ params }: P) {
   const label = now && (now.deliveryMethod === "PICKUP" && now.status === "SHIPPED" ? t.order.pickupReady : t.order.statuses[now.status === "PREPARING" ? "CONFIRMED" : now.status]);
   return wrap(
     <Profile locale={locale} t={t.account} labels={{ orders: t.nav.myOrders, favorites: t.nav.favorites, number: t.order.number }} orders={n}
-      me={{ name: a.name, phone: a.phone, city: a.city ?? "", address: a.address ?? "" }}
+      me={{ nameUsed: !!a.nameChangedAt, name: a.name, phone: a.phone, city: a.city ?? "", address: a.address ?? "" }}
       active={now && label ? { token: now.publicToken, number: now.number, label, image: now.items[0]?.imageUrl ?? null } : null} />,
   );
 }

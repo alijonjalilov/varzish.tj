@@ -6,13 +6,12 @@ export const latin = (x: string) => [...x].map((c) => { const l = LAT[c.toLowerC
 /** one spelling for Russian, Tajik and Latin letters: «Ҳисор», «Хисор», «Hisor» are the same */
 export const plain = (x: string) => latin(x.toLowerCase().replace(/дж/g, "ҷ")).replace(/kh/g, "h").replace(/gh/g, "g").replace(/q/g, "k").replace(/dzh/g, "j").replace(/yo/g, "e").replace(/y(?![aeu])/g, "i").replace(/[^a-z0-9]+/g, " ").trim();
 
-/** Districts of Dushanbe: ru | tg | other spellings. The store counts Rudaki as Dushanbe too: the courier goes to the door there. */
+/** The four districts of Dushanbe: ru | tg | other spellings. Rudaki is NOT one of them: it is a district around the city (see TOWNS in places.ts). */
 export const DUSHANBE_DISTRICTS = [
   ["Сино", "Сино", "Абуали Сино"],
   ["Фирдавси", "Фирдавсӣ", "Фирдоуси,Фирдауси"],
   ["Шохмансур", "Шоҳмансур", "Шахмансур,Шомансур"],
   ["Исмоили Сомони", "Исмоили Сомонӣ", "Исмоил Сомони,И Сомони,Сомони,Исмаила Самани"],
-  ["Рудаки", "Рӯдакӣ", "Сомониён,Ленинский"],
 ] as const;
 export const districtName = (i: number, l: Locale) => { const [ru, tg] = DUSHANBE_DISTRICTS[i]; return l === "ru" ? `Душанбе, район ${ru}` : l === "tg" ? `Душанбе, ноҳияи ${tg}` : `Dushanbe, ${latin(tg)} district`; };
 
@@ -26,8 +25,10 @@ function read(text: string) {
   const rest = all.filter((w) => !CITY.has(w) && !FILL.has(w) && !AREA.has(w)).join(" ");
   return { city: all.some((w) => CITY.has(w)), area: all.some((w) => AREA.has(w)), rest, district: rest ? DIST.findIndex((d) => d.has(rest)) : -1 };
 }
+/** «Душанбе, район Рудаки» was offered here before; «Душанбе, Рудаки» without «район» may be the avenue, so it stays in the city */
+const isRudaki = (r: ReturnType<typeof read>) => r.area && r.rest === "rudaki";
 /** Dushanbe itself or one of its districts: the courier goes to the door. Anything else — to the taxi. */
-export const isDushanbe = (text: string) => { const r = read(text); return r.city || r.district >= 0; };
+export const isDushanbe = (text: string) => { const r = read(text); return !isRudaki(r) && (r.city || r.district >= 0); };
 
 /** Towns that took in the district around them: «Гиссарский район» is part of Гиссар. */
 const INSIDE = "Гиссар Гиссарский,Вахдат Вахдатский,Турсунзаде Турсунзадевский,Куляб Кулябский,Исфара Исфаринский,Канибадам Канибадамский,Пенджикент Пенджикентский,Истаравшан Истаравшанский,Рогун Рогунский,Нурек Нурекский".split(",").map((x) => x.split(" "));
@@ -37,6 +38,7 @@ export function fixTown(text: string, l: Locale): string {
   const t = text.trim().replace(/\s+/g, " ");
   const r = read(t);
   if (r.district >= 0) return districtName(r.district, l);
+  if (isRudaki(r)) return l === "ru" ? "район Рудаки" : l === "tg" ? "ноҳияи Рӯдакӣ" : "Rudaki district";
   const parts = t.split(/\s*,\s*/).filter(Boolean);
   if (parts.length === 2 && read(parts[0]).area && !read(parts[1]).area) return `${parts[1]}, ${parts[0]}`;
   if (r.area && parts.length === 1) { const c = INSIDE.find(([, adj]) => plain(adj) === r.rest); if (c) return `${c[0]}, ${c[1]} район`; }

@@ -10,8 +10,8 @@ import type { Dict } from "@/lib/i18n";
 import { PhoneInput } from "./PhoneInput";
 
 export type AccT = Dict["account"];
-type Code = "check" | "taken" | "wrong" | "locked" | "weak" | "code" | "rate" | "out";
-export const errText = (t: AccT, e: Code) => ({ check: t.errCheck, taken: t.errTaken, wrong: t.errWrong, locked: t.errLocked, weak: t.errWeak, code: t.errCode, rate: t.errRate, out: t.errOut })[e];
+type Code = "check" | "taken" | "wrong" | "locked" | "weak" | "code" | "rate" | "out" | "name";
+export const errText = (t: AccT, e: Code) => ({ check: t.errCheck, taken: t.errTaken, wrong: t.errWrong, locked: t.errLocked, weak: t.errWeak, code: t.errCode, rate: t.errRate, out: t.errOut, name: t.nameUsed })[e];
 
 export const box = "h-13 w-full rounded-2xl border border-transparent bg-sand px-4 py-3.5 outline-none transition focus:border-brand focus:bg-white";
 export const mainBtn = "flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand font-bold text-white shadow-lg shadow-brand/30 transition hover:bg-brand-600 active:scale-[.99] disabled:opacity-60";
@@ -95,6 +95,7 @@ export function AccountForms({ locale, t, consent, privacy, left, inOrder }: { /
         </div>
       )}
       {view === "up" && <F label={t.name} wrong={name.trim().length < 2 ? t.errName : null} ok={name.trim().length >= 2}>{(bad) => <input name="name" autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={clsx(box, "pr-11", bad && "!border-red-400 !bg-red-50")} />}</F>}
+      {view === "up" && <p data-testid="name-rule" className="!mt-1.5 text-[13px] leading-snug text-muted">{t.nameRule}</p>}
       {view !== "new" && phoneField}
       {view === "code" && <F label={t.code}>{() => <input name="code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="______" className={clsx(box, "font-display text-xl font-bold tracking-[.35em]")} />}</F>}
       {view !== "forgot" && view !== "code" && <F key={view} label={view === "in" ? t.password : `${view === "new" ? t.newPassword : t.password} · ${t.passwordHint.toLowerCase()}`} wrong={view === "in" ? null : pwWrong}>{(bad) => <PasswordInput t={t} value={pw} onValue={setPw} bad={bad} auto={view === "in" ? "current-password" : "new-password"} />}</F>}

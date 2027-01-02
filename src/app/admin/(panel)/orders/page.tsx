@@ -88,7 +88,8 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
                   <OrderCard key={o.id} id={o.id} number={o.number} href={`/admin/orders/${o.id}`} more={
                     <div className="space-y-3">
                       <ul className="space-y-1.5">{its.map((i) => <li key={i.id} className="flex justify-between gap-3"><span>{i.name}{[i.colorName, i.size].filter(Boolean).map((x) => `, ${x}`).join("")} <b>× {i.quantity}</b></span><span className="shrink-0 font-semibold">{somoni(i.price * i.quantity)}</span></li>)}</ul>
-                      <div className="flex flex-wrap gap-2">{[o.phone, o.phone2].filter((x): x is string => !!x).map((x) => <a key={x} href={`tel:${x}`} className="flex h-10 items-center gap-2 rounded-full bg-zinc-100 px-4 font-semibold hover:bg-zinc-200"><Phone className="size-4" />{x}</a>)}</div>
+                      <div className="flex flex-wrap gap-2">{(o.recipientName ? [o.phone2, o.phone] : [o.phone, o.phone2]).filter((x): x is string => !!x).map((x) => <a key={x} href={`tel:${x}`} className="flex h-10 items-center gap-2 rounded-full bg-zinc-100 px-4 font-semibold hover:bg-zinc-200"><Phone className="size-4" />{x}</a>)}</div>
+                      {o.recipientName && <p className="text-zinc-600">Получит {o.recipientName}, звонить ему первым</p>}
                       <p className="text-zinc-600">{METHOD[o.deliveryMethod]}{o.paymentMethod !== "COD" && " · оплата онлайн"}{o.deliveryDeadline && ` · до ${dt(o.deliveryDeadline)}`}</p>
                       {o.comment && <p className="flex gap-2 text-zinc-600"><MessageSquare className="mt-0.5 size-4 shrink-0 text-zinc-400" />{o.comment}</p>}
                     </div>

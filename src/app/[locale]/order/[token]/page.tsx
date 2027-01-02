@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
-import { PayDetails } from "@/components/store/PayDetails";
+import { PayComment, PayDetails } from "@/components/store/PayDetails";
 import { pickupPlace } from "@/lib/town";
 import { BackButton } from "@/components/store/BackButton";
 import { OrderBanner, OrderLive, ReceivedPrompt } from "@/components/store/OrderLive";
@@ -92,6 +92,15 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       </section>
       )}
 
+      {/* until the parcel leaves: where to transfer and what to write in the comment */}
+      {o.paymentMethod !== "COD" && ["NEW", "CONFIRMED", "PREPARING"].includes(o.status) && (
+        <section className={card} data-testid="order-pay">
+          <h2 className="font-display text-xl font-extrabold">{t.checkout.payDue} {formatPrice(o.subtotal + (fee ?? 0), locale)}{fee == null ? " +" : ""}</h2>
+          <div className="mt-3 rounded-2xl bg-sand p-4"><PayDetails t={t.checkout} number={d.payNumber} qr={d.payQr} /></div>
+          <div className="mt-4"><PayComment t={t.checkout} number={o.number} /></div>
+        </section>
+      )}
+
       {o.status === "DELIVERED" && (
         <ReceivedPrompt token={token} answered={o.customerReceived} locale={locale} t={t.order}
           items={[...new Map(o.items.map((i) => [i.productId, { productSlug: i.productId ? slugs.get(i.productId) ?? null : null, name: i.name, imageUrl: i.imageUrl }])).values()]} />
@@ -112,21 +121,16 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <div className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm">
           <div className="flex justify-between"><span className="text-muted">{t.cart.delivery}</span><span className={fee == null ? "font-semibold text-amber-700" : ""}>{pickup ? t.checkout.methodPickup : fee == null ? t.checkout.feePending : fee === 0 ? t.checkout.free : formatPrice(fee, locale)}</span></div>
           <div className="flex items-baseline justify-between text-base"><b>{t.cart.total}</b><b className="font-display text-2xl">{formatPrice(o.subtotal + (fee ?? 0), locale)}{fee == null ? " +" : ""}</b></div>
-          {o.paymentMethod === "COD" ? <p className="text-xs text-muted">{t.checkout.cod}</p> : (
-            <div className="mt-2 rounded-2xl bg-sand p-4">
-              <p className="mb-2 text-sm font-semibold">{t.checkout.payOnline}</p>
-              <PayDetails t={t.checkout} number={d.payNumber} qr={d.payQr} />
-              <p className="mt-1 text-xs text-muted">{t.checkout.payHint} ({o.number})</p>
-            </div>
-          )}
+          <p className="text-xs text-muted">{o.paymentMethod === "COD" ? t.checkout.cod : t.checkout.payOnline}</p>
         </div>
       </section>
 
       <section className={clsx(card, "flex items-start gap-3")} data-testid="order-delivery">
         <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand"><MI className="size-5" /></span>
         <div className="min-w-0 flex-1 text-sm">
+          {o.recipientName && <div className="mb-2"><h2 className="text-base font-semibold">{o.recipientName}</h2><p>{o.phone2} · {t.checkout.callFirst.toLowerCase()}</p></div>}
           <h2 className="text-base font-semibold">{o.name}</h2>
-          <p>{[o.phone, o.phone2].filter(Boolean).join(", ")}</p>
+          <p>{[o.phone, !o.recipientName && o.phone2].filter(Boolean).join(", ")}</p>
           <p className="mt-1.5 text-muted">{methodLabel}</p>
           {pickup && <p className="mt-0.5 text-lg font-bold leading-snug text-ink">{[place.city, place.district].filter(Boolean).join(", ")}</p>}
           <p className="break-words">{pickup ? pick(d.pickupAddress as Record<string, string>, locale) || t.checkout.pickupTbd : [o.city, o.address].filter(Boolean).join(", ")}</p>

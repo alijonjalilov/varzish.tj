@@ -132,16 +132,16 @@ export function Filters({ t, facets, categories, currentCategory, locale, flagLa
 
   return (
     <>
-      {/* phones: "Фильтры" button first, then the categories as a swipeable row */}
-      <div className="mb-4 space-y-3 lg:hidden">
-        <button onClick={() => setOpen(true)} className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-ink px-4 text-sm font-semibold text-white">
-          <SlidersHorizontal className="size-4" /> {t.filters}{activeCount > 0 && <span className="grid size-5 place-items-center rounded-full bg-brand text-[11px]">{activeCount}</span>}
+      {/* phones: the filter icon stands still in front, the categories swipe after it */}
+      <div className="mb-4 flex items-center gap-2 lg:hidden">
+        <button onClick={() => setOpen(true)} aria-label={t.filters} data-testid="filters" className="relative grid size-11 shrink-0 place-items-center rounded-full bg-ink text-white active:scale-95">
+          <SlidersHorizontal className="size-[18px]" />{activeCount > 0 && <span className="absolute -right-0.5 -top-0.5 grid size-5 place-items-center rounded-full bg-brand text-[11px] font-semibold">{activeCount}</span>}
         </button>
         {categories.length > 0 && (
-          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
-            <a href={`/${locale}/catalog`} className={clsx("shrink-0 rounded-full border px-3.5 py-2 text-sm font-medium", !currentCategory ? "border-ink bg-ink text-white" : "border-line bg-white")}>{t.allProducts}</a>
+          <div className="no-scrollbar -mr-4 flex min-w-0 flex-1 gap-2 overflow-x-auto pr-4">
+            <a href={`/${locale}/catalog`} className={clsx("flex h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium", !currentCategory ? "border-ink bg-ink text-white" : "border-line bg-white")}>{t.allProducts}</a>
             {categories.map((c) => (
-              <a key={c.slug} href={`/${locale}/c/${c.slug}`} className={clsx("shrink-0 rounded-full border px-3.5 py-2 text-sm font-medium", currentCategory === c.slug ? "border-ink bg-ink text-white" : "border-line bg-white")}>{c.name}</a>
+              <a key={c.slug} href={`/${locale}/c/${c.slug}`} className={clsx("flex h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium", currentCategory === c.slug ? "border-ink bg-ink text-white" : "border-line bg-white")}>{c.name}</a>
             ))}
           </div>
         )}

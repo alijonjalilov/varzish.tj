@@ -88,9 +88,8 @@ export async function getCartLines(input: LineIn[], locale: string) {
 
 const OrderSchema = z.object({
   locale: z.string(),
-  name: z.string().trim().min(2).max(80),
-  phone: z.string().trim().min(7).max(25),
-  phone2: z.string().trim().max(25).optional().default(""),
+  // who ordered is taken from the account, never from the form; somebody else may receive it
+  recipient: z.object({ name: z.string().trim().min(2).max(80), phone: z.string().trim().max(25) }).nullable().default(null),
   city: z.string().trim().max(80).optional().default(""), // not asked for pickup
   address: z.string().trim().max(300).optional().default(""),
   comment: z.string().trim().max(1000).optional().default(""),
@@ -125,15 +124,15 @@ export async function placeOrder(input: z.input<typeof OrderSchema>): Promise<Pl
   if (!parsed.success) return { ok: false, error: "validation", fields: parsed.error.issues.map((i) => String(i.path[0])) };
   const o = parsed.data;
   const locale: Locale = isLocale(o.locale) ? o.locale : "ru";
-  const phone = normalizePhone(o.phone);
-  if (!phone) return { ok: false, error: "validation", fields: ["phone"] };
-  const phone2 = o.phone2 ? normalizePhone(o.phone2) : null;
-  if (o.phone2 && !phone2) return { ok: false, error: "validation", fields: ["phone2"] };
+  const phone2 = o.recipient ? normalizePhone(o.recipient.phone) : null;
+  if (o.recipient && !phone2) return { ok: false, error: "validation", fields: ["phone2"] };
   if (o.method !== "PICKUP" && o.address.length < 3) return { ok: false, error: "validation", fields: ["address"] };
   if (o.method !== "PICKUP" && o.city.length < 2) return { ok: false, error: "validation", fields: ["city"] };
   // ordering needs an account (made on the first step); many phones share one address, so the tight limit is per account
   const me = await getAccount();
   if (!me) return { ok: false, error: "account" };
+  const { name, phone } = me;
+  if (phone2 === phone) return { ok: false, error: "validation", fields: ["phone2"] };
   if (hit(`order:acc:${me.id}`, 8, 60 * 60_000) || await limited("order", 40, 60 * 60_000)) return { ok: false, error: "rate" };
 
   const lines = await resolveLines(o.lines, locale);
@@ -169,11 +168,11 @@ export async function placeOrder(input: z.input<typeof OrderSchema>): Promise<Pl
 
   try {
     const result = await db.transaction(async (tx) => {
-      const [cust] = await tx.insert(s.customers).values({ name: o.name, phone, city: city || null })
-        .onConflictDoUpdate({ target: s.customers.phone, set: { name: o.name, ...(city ? { city } : {}) } }).returning();
+      const [cust] = await tx.insert(s.customers).values({ name, phone, city: city || null })
+        .onConflictDoUpdate({ target: s.customers.phone, set: { name, ...(city ? { city } : {}) } }).returning();
       const token = randomBytes(18).toString("base64url");
       const [order] = await tx.insert(s.orders).values({
-        number: `TMP-${token.slice(0, 10)}`, publicToken: token, customerId: cust.id, accountId: me.id, name: o.name, phone, phone2: phone2 && phone2 !== phone ? phone2 : null, city, paymentMethod: o.payment,
+        number: `TMP-${token.slice(0, 10)}`, publicToken: token, customerId: cust.id, accountId: me.id, name, phone, recipientName: o.recipient?.name ?? null, phone2, city, paymentMethod: o.payment,
         address: o.method === "PICKUP" ? null : o.address, comment: o.comment || null, locale,
         deliveryMethod: method, deliveryFeeStatus: feeStatus, deliveryFee: fee, subtotal, consentAt: new Date(),
       }).returning();

@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { AlertCircle, Minus, Plus, Trash2, ShoppingCart, ArrowLeft, ArrowRight, CarTaxiFront, Clock, MapPin, DoorOpen, Loader2, Truck, Store, AlertTriangle, Wallet, CheckCircle2, Smartphone, Check, MessageSquarePlus } from "lucide-react";
+import { AlertCircle, Minus, Plus, Trash2, X, Lock, ShoppingCart, ArrowLeft, ArrowRight, CarTaxiFront, Clock, MapPin, DoorOpen, Loader2, Truck, Store, AlertTriangle, Wallet, CheckCircle2, Smartphone, Check, MessageSquarePlus } from "lucide-react";
 import clsx from "clsx";
 import { cart, useCart, buyNow, type CartLine } from "@/lib/client-store";
 import { getCartLines, placeOrder, type ResolvedLine } from "@/app/actions/store";
@@ -118,7 +118,7 @@ export function CartView({ locale, t }: { locale: Locale; t: Dict }) {
   );
 }
 
-const STEP_OF: Record<string, number> = { name: 1, phone: 1, phone2: 1, city: 2, address: 2, consent: 3 };
+const STEP_OF: Record<string, number> = { recipient: 2, phone2: 2, city: 2, address: 2, consent: 3 };
 
 type Method = "DELIVERY" | "PICKUP";
 
@@ -129,7 +129,7 @@ export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Lo
   const [pay, setPay] = useState<"COD" | "ONLINE">("COD");
   const first = me ? 2 : 1;
   const [step, setStepState] = useState(first);
-  const [phoneFilled, setPhoneFilled] = useState(!!me);
+  const [other, setOther] = useState(false); // somebody else receives the order
   const [commentOpen, setCommentOpen] = useState(false);
   const home = locale === "en" ? "Dushanbe" : "Душанбе";
   const [city, setCity] = useState(me?.city || home);
@@ -142,7 +142,7 @@ export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Lo
   const form = useRef<HTMLFormElement>(null);
   // every step is a history entry, so swiping back returns to the previous step, not out of the order
   useEffect(() => {
-    const on = () => setStepState(Number(new URLSearchParams(window.location.search).get("step")) || first);
+    const on = () => setStepState(Math.max(first, Number(new URLSearchParams(window.location.search).get("step")) || first));
     if (new URLSearchParams(window.location.search).has("step")) { const u = new URL(window.location.href); u.searchParams.delete("step"); window.history.replaceState(null, "", u); }
     window.addEventListener("popstate", on); return () => window.removeEventListener("popstate", on);
   }, [first]);
@@ -153,7 +153,7 @@ export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Lo
     setStepState(n); window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   };
   const [errors, setErrors] = useState<string[]>([]);
-  const [vals, setVals] = useState<Record<string, string>>(me ? { name: me.name, phone: me.phone, address: me.address } : {});
+  const [vals, setVals] = useState<Record<string, string>>(me ? { address: me.address } : {});
   const [left, setLeft] = useState<string[]>([]); // fields the person has already filled in and left
   const [general, setGeneral] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -183,18 +183,14 @@ export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Lo
   /** what exactly is wrong with a field, in words; null — it's fine */
   const problem = (k: string, value: string): string | null => {
     const v = value.trim(), n = v.replace(/\D/g, "").length;
-    if (k === "name") return v.length < 2 ? tc.errName : null;
-    if (k === "phone" || k === "phone2") {
-      if (!n) return k === "phone" ? tc.errPhone : null;
-      if (n < 9) return digitsLeft(9 - n, locale);
-      return k === "phone2" && v === (vals.phone ?? "").trim() ? tc.errSamePhone : null;
-    }
+    if (k === "recipient") return v.length < 2 ? tc.errRecipient : null;
+    if (k === "phone2") return !n ? tc.errPhone : n < 9 ? digitsLeft(9 - n, locale) : me && me.phone.endsWith(v.replace(/\D/g, "").slice(-9)) ? tc.errSamePhone : null;
     if (k === "city") return v.length < 2 ? tc.errCity : d && !(isDushanbe(v) ? d.dushanbeEnabled : d.regionsEnabled) ? tc.errArea : null;
     if (k === "address") return v.length < 3 ? tc.errAddress : null;
     return null;
   };
   const check = (f: FormData) => {
-    const errs = ["name", "phone", "phone2", ...(method === "PICKUP" ? [] : ["city", "address"])].filter((k) => problem(k, String(f.get(k) ?? "")));
+    const errs = [...(other ? ["recipient", "phone2"] : []), ...(method === "PICKUP" ? [] : ["city", "address"])].filter((k) => problem(k, String(f.get(k) ?? "")));
     if (f.get("consent") !== "on") errs.push("consent");
     return errs;
   };
@@ -216,7 +212,7 @@ export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Lo
     if (errs.length && STEP_OF[errs[0]] < step) return goStep(STEP_OF[errs[0]]);
     if (errs.length) { document.querySelector<HTMLInputElement>(`[name="${errs[0]}"]`)?.focus(); return; }
     start(async () => {
-      const r = await placeOrder({ locale, name: v("name"), phone: v("phone"), phone2: v("phone2"), city: fixTown(v("city"), locale), address: v("address"), comment: v("comment"), method, payment: pay, lines: raw, consent: true, website: v("website") });
+      const r = await placeOrder({ locale, recipient: other ? { name: v("recipient"), phone: v("phone2") } : null, city: fixTown(v("city"), locale), address: v("address"), comment: v("comment"), method, payment: pay, lines: raw, consent: true, website: v("website") });
       if (r.ok) { if (isNow) buyNow.clear(); else cart.clear(); router.push(`/${locale}/order/${r.token}?new=1`); }
       else if (r.error === "validation") { setErrors(r.fields ?? []); const at = STEP_OF[r.fields?.[0] ?? ""]; if (at && at < step) goStep(at); }
       else if (r.error === "account") router.refresh(); // signed out meanwhile: the first step comes back
@@ -233,7 +229,7 @@ export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Lo
     <label className="block" onBlur={() => { if (name === "city") setTimeout(tidyCity, 350); if (value.trim()) setLeft((x) => x.includes(name) ? x : [...x, name]); }}>
       <span className="mb-1.5 block text-sm font-semibold">{label}{props.required && <span className="text-brand"> *</span>}</span>
       <span className="relative block">
-        {name.startsWith("phone") ? <PhoneInput name={name} initial={name === "phone" ? me?.phone : undefined} required={props.required} invalid={bad} aria-describedby={`err-${name}`} onText={(d) => { if (name === "phone" && d.length === 9) setPhoneFilled(true); }} className={clsx(look.className, !bad && "focus-within:border-brand focus-within:bg-white")} />
+        {name.startsWith("phone") ? <PhoneInput name={name} required={props.required} invalid={bad} aria-describedby={`err-${name}`} className={clsx(look.className, !bad && "focus-within:border-brand focus-within:bg-white")} />
         : places ? <HintInput key={k} {...look} {...places} /> : <input key={k} {...look} />}
         {good && <CheckCircle2 data-testid={`ok-${name}`} aria-hidden className="anim-fold-in pointer-events-none absolute right-3.5 top-4 size-5 text-emerald-600" />}
         {bad && <AlertCircle aria-hidden className="pointer-events-none absolute right-3.5 top-4 size-5 text-red-500" />}
@@ -251,7 +247,7 @@ export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Lo
       <ol className="grid grid-cols-3 gap-2" data-testid="checkout-steps">
         {[tc.stepContact, tc.stepDelivery, tc.payment].map((l, i) => (
           <li key={l}>
-            <button type="button" disabled={i + 1 >= step} onClick={() => goStep(i + 1)} aria-current={step === i + 1 ? "step" : undefined} className="w-full py-1 text-left">
+            <button type="button" disabled={i + 1 >= step || i + 1 < first} onClick={() => goStep(i + 1)} aria-current={step === i + 1 ? "step" : undefined} className="w-full py-1 text-left">
               <span className={clsx("block h-1.5 rounded-full transition-colors", i < step ? "bg-brand" : "bg-ink/10")} />
               <span className={clsx("mt-1.5 flex items-center gap-1 text-xs font-semibold lg:text-sm", step === i + 1 ? "text-ink" : "text-muted")}>{i + 1 < step && <Check className="size-3.5 text-emerald-600" />}{l}</span>
             </button>
@@ -298,19 +294,27 @@ export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Lo
     <form ref={form} onSubmit={submit} onInput={(e) => { const el = e.target as HTMLInputElement; if (el.name && el.type !== "checkbox") typed(el.name, el.value); }} noValidate className="grid gap-4 lg:grid-cols-[1fr_400px] lg:gap-6">
       <div className="flex min-w-0 flex-col gap-4">
       {steps}
-        <section className={clsx("rounded-[28px] bg-white p-5 shadow-soft lg:p-6", on(1))}>
-          <h2 className="mb-4 font-display text-xl font-bold">{tc.contact}</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {field("name", tc.name, { required: true, autoComplete: "name", maxLength: 80, defaultValue: me?.name })}
-            {field("phone", tc.phone, { required: true })}
-            <div className={phoneFilled ? undefined : "hidden"}>{field("phone2", `${tc.phone2} (${tc.optional.toLowerCase()})`, {}, tc.phone2Hint)}</div>
+        {/* who ordered comes from the account and is locked; another person may be added, and is called first */}
+        <section data-testid="who" className={clsx("rounded-[28px] bg-white p-5 shadow-soft lg:p-6", on(2))}>
+          <h2 className="mb-4 font-display text-xl font-bold">{tc.who}</h2>
+          <div className="grid items-start gap-2.5 lg:grid-cols-2">
+            {other && (
+              <div data-testid="recipient" className="anim-fold-in space-y-3.5 rounded-2xl border-2 border-brand p-3.5 lg:col-span-2 lg:p-4">
+                <div className="flex items-center justify-between"><span className="rounded-full bg-brand px-3 py-1 text-[13px] font-semibold text-white">{tc.callFirst}</span><button type="button" aria-label={tc.removeOther} onClick={() => { setOther(false); setErrors((x) => x.filter((k) => k !== "recipient" && k !== "phone2")); setLeft((x) => x.filter((k) => k !== "recipient" && k !== "phone2")); setVals((x) => ({ ...x, recipient: "", phone2: "" })); }} className="grid size-11 place-items-center rounded-full bg-sand active:scale-95"><X className="size-5" /></button></div>
+                <div className="grid gap-3.5 lg:grid-cols-2">{field("recipient", tc.recipient, { required: true, maxLength: 80, autoComplete: "off" })}{field("phone2", tc.recipientPhone, { required: true })}</div>
+              </div>
+            )}
+            <div data-testid="me" className="flex min-h-16 items-center gap-3 rounded-2xl bg-sand px-4 py-3 text-sm">
+              <CheckCircle2 className="size-5 shrink-0 text-emerald-600" /><span className="min-w-0 flex-1"><b className="block truncate font-semibold">{me.name}</b>+992 {me.phone.replace(/(\d{3})(?=\d)/g, "$1 ")}</span><Lock aria-hidden className="size-4 shrink-0 text-muted" />
+            </div>
+            {other ? <p className="px-1 text-[13px] text-muted lg:self-center">{tc.ifNoAnswer}</p> : (
+              <button type="button" data-testid="add-recipient" onClick={() => setOther(true)} className="flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-dashed border-ink/15 px-4 py-2.5 text-left text-sm transition hover:border-ink/30">
+                <Plus className="size-5 shrink-0 text-brand" /><span><b className="block font-semibold">{tc.other}</b><span className="text-[13px] text-muted">{tc.otherHint}</span></span>
+              </button>
+            )}
           </div>
-          {nextBtn}
         </section>
         <section className={clsx("rounded-[28px] bg-white p-5 shadow-soft lg:p-6", on(2))}>
-          <button type="button" data-testid="who" onClick={() => goStep(1)} className="mb-5 flex w-full items-center gap-3 rounded-2xl bg-sand px-4 py-3 text-left text-sm">
-            <CheckCircle2 className="size-5 shrink-0 text-emerald-600" /><span className="min-w-0 flex-1"><b className="block truncate font-semibold">{vals.name}</b>+992 {(vals.phone ?? "").replace(/\D/g, "").replace(/(\d{3})(?=\d)/g, "$1 ")}</span><span className="shrink-0 font-semibold text-brand">{tc.change}</span>
-          </button>
           <h2 className="mb-4 font-display text-xl font-bold">{tc.method}</h2>
           <div className="grid gap-2 lg:gap-2.5">
             {methods.map((m) => (
@@ -369,7 +373,6 @@ export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Lo
           {pay !== "COD" && (
             <div className="mt-4 rounded-2xl bg-sand p-4">
               <PayDetails t={tc} number={d?.payNumber ?? ""} qr={d?.payQr ?? null} />
-              <p className="mt-2 text-xs text-muted">{tc.payHint}</p>
             </div>
           )}
         </section>

@@ -89,7 +89,14 @@ html[data-pt="page"] [data-pt-fade] { animation: pt-in .32s var(--ease-out-expo)
 }
 
 /* phones: checkout and the order page are short, without the big site footer */
-@media (max-width: 1023px) { body:has([data-plain]) footer { display: none; } }
+@media (max-width: 1023px) {
+  body:has([data-plain]) footer { display: none; }
+  /* catalog and favorites: just the copyright line, on the page's own background */
+  body:has([data-bare]) footer { margin-top: 0; background: none; padding-bottom: 72px; }
+  body:has([data-bare]) footer > :first-child, body:has([data-bare]) footer [data-seller] { display: none; }
+  body:has([data-bare]) footer > :last-child { border: 0; }
+  body:has([data-bare]) footer > :last-child p { padding-block: 12px; text-align: center; color: var(--color-muted); }
+}
 
 /* phones: description / specs / reviews unfold */
 @keyframes fold-in { from { opacity: 0; transform: translateY(-8px); } }

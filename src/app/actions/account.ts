@@ -10,7 +10,7 @@ import { hit } from "@/lib/ratelimit";
 import { checkPw, closeOtherSessions, closeSession, codeHash, getAccount, hashPw, MIN_CUSTOMER_PASSWORD, noteAttempt, openSession, tooMany } from "@/lib/account";
 
 /** codes the form turns into words */
-type Err = "check" | "taken" | "wrong" | "locked" | "weak" | "code" | "rate" | "out";
+type Err = "check" | "taken" | "wrong" | "locked" | "weak" | "code" | "rate" | "out" | "name";
 type Res<T = object> = ({ ok: true } & T) | { ok: false; error: Err };
 const no = (error: Err) => ({ ok: false as const, error });
 
@@ -70,7 +70,12 @@ export async function saveProfile(input: { name: string; city: string; address: 
   const a = await getAccount(); if (!a) return no("out");
   const r = z.object({ name: Name, city: z.string().trim().max(80), address: z.string().trim().max(300) }).safeParse(input);
   if (!r.success) return no("check");
-  await db.update(s.accounts).set({ name: r.data.name, city: r.data.city || null, address: r.data.address || null }).where(eq(s.accounts.id, a.id));
+  // the name changes once, and the condition is in the same statement: two quick saves can't change it twice
+  if (r.data.name !== a.name) {
+    const [done] = await db.update(s.accounts).set({ name: r.data.name, nameChangedAt: new Date() }).where(and(eq(s.accounts.id, a.id), isNull(s.accounts.nameChangedAt))).returning({ id: s.accounts.id });
+    if (!done) return no("name");
+  }
+  await db.update(s.accounts).set({ city: r.data.city || null, address: r.data.address || null }).where(eq(s.accounts.id, a.id));
   return { ok: true };
 }
 

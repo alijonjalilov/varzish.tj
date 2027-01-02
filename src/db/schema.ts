@@ -227,6 +227,8 @@ export const accounts = pgTable("accounts", {
   phone: varchar("phone", { length: 32 }).notNull().unique(),
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
+  /** the name may be changed once; the phone never, it is the sign-in */
+  nameChangedAt: timestamp("name_changed_at", { withTimezone: true }),
   /** filled into the checkout form */
   city: text("city"),
   address: text("address"),
@@ -285,7 +287,9 @@ export const orders = pgTable("orders", {
   accountId: integer("account_id").references(() => accounts.id, { onDelete: "set null" }),
   name: text("name").notNull(),
   phone: varchar("phone", { length: 32 }).notNull(),
-  /** optional second contact number */
+  /** somebody else receives the order: their name; phone2 is then their number and is called first */
+  recipientName: text("recipient_name"),
+  /** the recipient's number (older orders: simply a second number) */
   phone2: varchar("phone2", { length: 25 }),
   city: text("city").notNull(),
   address: text("address"),

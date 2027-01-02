@@ -523,7 +523,7 @@ export async function handToCourier(orderId: number, input: { courierId: number;
 }
 
 /** The customer called and changed something: name, phones, address or comment. The courier sees what exactly. */
-const DetailsIn = z.object({ name: z.string().trim().min(2, "Напишите имя").max(80), phone: z.string().max(25), phone2: z.string().max(25), city: z.string().trim().max(80), address: z.string().trim().max(300), comment: z.string().trim().max(1000) });
+const DetailsIn = z.object({ recipientName: z.string().trim().max(80), name: z.string().trim().min(2, "Напишите имя").max(80), phone: z.string().max(25), phone2: z.string().max(25), city: z.string().trim().max(80), address: z.string().trim().max(300), comment: z.string().trim().max(1000) });
 export async function saveOrderDetails(orderId: number, input: z.input<typeof DetailsIn>): Promise<R> {
   try {
     const u = await requireAction("orders.manage");
@@ -533,16 +533,17 @@ export async function saveOrderDetails(orderId: number, input: z.input<typeof De
     if (["DELIVERED", "CANCELLED"].includes(o.status)) return { ok: false, error: "Заказ уже завершён, менять нельзя" };
     const phone = normalizePhone(d.phone), phone2 = d.phone2.trim() ? normalizePhone(d.phone2) : null;
     if (!phone || (d.phone2.trim() && !phone2)) return { ok: false, error: "Проверьте номер телефона" };
+    if (d.recipientName && !phone2) return { ok: false, error: "Напишите телефон получателя" };
     const pickup = o.deliveryMethod === "PICKUP", city = pickup ? "" : fixTown(d.city, "ru"), address = pickup ? null : d.address;
     if (!pickup && (city.length < 2 || d.address.length < 3)) return { ok: false, error: "Напишите город и адрес" };
     const place = (c: string, a: string | null) => [c, a].filter(Boolean).join(", ");
-    const diff = ([["Адрес", place(o.city, o.address), place(city, address)], ["Телефон", [o.phone, o.phone2].filter(Boolean).join(", "), [phone, phone2].filter(Boolean).join(", ")], ["Имя", o.name, d.name], ["Комментарий покупателя", o.comment ?? "", d.comment]] as const).filter(([, a, b]) => a !== b);
+    const diff = ([["Адрес", place(o.city, o.address), place(city, address)], ["Телефон", [o.phone, o.phone2].filter(Boolean).join(", "), [phone, phone2].filter(Boolean).join(", ")], ["Имя", o.name, d.name], ["Получатель", o.recipientName ?? "", d.recipientName], ["Комментарий покупателя", o.comment ?? "", d.comment]] as const).filter(([, a, b]) => a !== b);
     if (!diff.length) return { ok: true };
     await db.transaction(async (tx) => {
-      await tx.update(s.orders).set({ name: d.name, phone, phone2, city, address, comment: d.comment || null, ...(pickup ? {} : { deliveryMethod: isDushanbe(city) ? "DUSHANBE" as const : "REGIONS" as const }), updatedAt: new Date() }).where(eq(s.orders.id, orderId));
+      await tx.update(s.orders).set({ name: d.name, phone, phone2, recipientName: d.recipientName || null, city, address, comment: d.comment || null, ...(pickup ? {} : { deliveryMethod: isDushanbe(city) ? "DUSHANBE" as const : "REGIONS" as const }), updatedAt: new Date() }).where(eq(s.orders.id, orderId));
       // the history keeps what was changed, not the old personal data
       await tx.insert(s.orderEvents).values({ orderId, userId: u.id, type: "EDIT", message: diff.map(([k]) => k).join(", ") });
-      for (const [k, , b] of diff) await tellCourier(tx, o.courierId, orderId, `Заказ №${o.number}: ${{ Адрес: "изменился адрес", Телефон: "изменился телефон", Имя: "изменилось имя", "Комментарий покупателя": "новый комментарий покупателя" }[k]}`, b ? `Теперь: ${b}` : "Комментарий убран.");
+      for (const [k, , b] of diff) await tellCourier(tx, o.courierId, orderId, `Заказ №${o.number}: ${{ Адрес: "изменился адрес", Телефон: "изменился телефон", Имя: "изменилось имя", Получатель: "изменился получатель", "Комментарий покупателя": "новый комментарий покупателя" }[k]}`, b ? `Теперь: ${b}` : k === "Получатель" ? "Заказ получит сам покупатель." : "Комментарий убран.");
     });
     await audit(u.id, "order.details", "order", orderId, { changed: diff.map(([k]) => k) });
     revalidatePath(`/admin/orders/${orderId}`); return { ok: true };

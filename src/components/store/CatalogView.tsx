@@ -38,7 +38,7 @@ export default async function CatalogView({ locale, sp, category, title, subtitl
     return `?${p.toString()}`;
   };
   return (
-    <div className="mx-auto max-w-[1400px] px-4 pb-10 pt-3 md:px-6 lg:pt-4">
+    <div data-bare className="mx-auto max-w-[1400px] px-4 pb-10 pt-3 md:px-6 lg:pt-4">
       <nav className="mb-4 hidden text-sm text-muted lg:block"><Link href={`/${locale}`} className="hover:text-ink">{t.nav.home}</Link> / <Link href={`/${locale}/catalog`} className="hover:text-ink">{t.catalog.title}</Link>{category && <> / <span className="text-ink">{title}</span></>}</nav>
       <h1 className="font-display text-2xl font-extrabold lg:text-5xl">{one(sp.vs) ? <>{t.search.byPhoto} <span className="text-brand">«{one(sp.vs)!.slice(0, 60)}»</span></> : params.q ? <>{t.search.resultsFor} <span className="text-brand">«{params.q}»</span></> : title}</h1>
       {subtitle && <p className="mt-2 max-w-2xl text-muted">{subtitle}</p>}
