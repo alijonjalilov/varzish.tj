@@ -1,0 +1,44 @@
+import type { Locale } from "@/lib/i18n/config";
+
+/** Small town helpers used on every checkout and on the server (the long lists of towns and streets are in places.ts). */
+const LAT: Record<string, string> = { а: "a", б: "b", в: "v", г: "g", ғ: "gh", д: "d", е: "e", ё: "yo", ж: "zh", з: "z", и: "i", ӣ: "i", й: "y", к: "k", қ: "q", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ӯ: "u", ф: "f", х: "kh", ҳ: "h", ц: "ts", ч: "ch", ҷ: "j", ш: "sh", щ: "sh", ъ: "", ы: "i", ь: "", э: "e", ю: "yu", я: "ya" };
+export const latin = (x: string) => [...x].map((c) => { const l = LAT[c.toLowerCase()]; return l === undefined ? c : c === c.toLowerCase() ? l : l.charAt(0).toUpperCase() + l.slice(1); }).join("");
+/** one spelling for Russian, Tajik and Latin letters: «Ҳисор», «Хисор», «Hisor» are the same */
+export const plain = (x: string) => latin(x.toLowerCase().replace(/дж/g, "ҷ")).replace(/kh/g, "h").replace(/gh/g, "g").replace(/q/g, "k").replace(/dzh/g, "j").replace(/yo/g, "e").replace(/y(?![aeu])/g, "i").replace(/[^a-z0-9]+/g, " ").trim();
+
+/** Districts of Dushanbe: ru | tg | other spellings. The store counts Rudaki as Dushanbe too: the courier goes to the door there. */
+export const DUSHANBE_DISTRICTS = [
+  ["Сино", "Сино", "Абуали Сино"],
+  ["Фирдавси", "Фирдавсӣ", "Фирдоуси,Фирдауси"],
+  ["Шохмансур", "Шоҳмансур", "Шахмансур,Шомансур"],
+  ["Исмоили Сомони", "Исмоили Сомонӣ", "Исмоил Сомони,И Сомони,Сомони,Исмаила Самани"],
+  ["Рудаки", "Рӯдакӣ", "Сомониён,Ленинский"],
+] as const;
+export const districtName = (i: number, l: Locale) => { const [ru, tg] = DUSHANBE_DISTRICTS[i]; return l === "ru" ? `Душанбе, район ${ru}` : l === "tg" ? `Душанбе, ноҳияи ${tg}` : `Dushanbe, ${latin(tg)} district`; };
+
+const words = (x: string) => new Set(x.split(" ").map(plain));
+const CITY = words("Душанбе Дюшанбе Душамбе Dushanbe"), FILL = words("г гор город ш шаҳр шаҳри шахри city"), AREA = words("район р-н рн ноҳия ноҳияи нохия нохияи district");
+AREA.add("r n");
+const DIST = DUSHANBE_DISTRICTS.map(([ru, tg, o]) => new Set([ru, tg, ...o.split(",")].map(plain)));
+
+function read(text: string) {
+  const all = plain(text).replace(/\br n\b/g, plain("район")).split(" ").filter(Boolean);
+  const rest = all.filter((w) => !CITY.has(w) && !FILL.has(w) && !AREA.has(w)).join(" ");
+  return { city: all.some((w) => CITY.has(w)), area: all.some((w) => AREA.has(w)), rest, district: rest ? DIST.findIndex((d) => d.has(rest)) : -1 };
+}
+/** Dushanbe itself or one of its districts: the courier goes to the door. Anything else — to the taxi. */
+export const isDushanbe = (text: string) => { const r = read(text); return r.city || r.district >= 0; };
+
+/** Towns that took in the district around them: «Гиссарский район» is part of Гиссар. */
+const INSIDE = "Гиссар Гиссарский,Вахдат Вахдатский,Турсунзаде Турсунзадевский,Куляб Кулябский,Исфара Исфаринский,Канибадам Канибадамский,Пенджикент Пенджикентский,Истаравшан Истаравшанский,Рогун Рогунский,Нурек Нурекский".split(",").map((x) => x.split(" "));
+
+/** Town first, then the district: «район Сино» → «Душанбе, район Сино», «Гиссарский район» → «Гиссар, Гиссарский район». */
+export function fixTown(text: string, l: Locale): string {
+  const t = text.trim().replace(/\s+/g, " ");
+  const r = read(t);
+  if (r.district >= 0) return districtName(r.district, l);
+  const parts = t.split(/\s*,\s*/).filter(Boolean);
+  if (parts.length === 2 && read(parts[0]).area && !read(parts[1]).area) return `${parts[1]}, ${parts[0]}`;
+  if (r.area && parts.length === 1) { const c = INSIDE.find(([, adj]) => plain(adj) === r.rest); if (c) return `${c[0]}, ${c[1]} район`; }
+  return t;
+}

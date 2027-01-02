@@ -162,7 +162,8 @@ export async function replyReview(id: number, reply: string): Promise<R> {
 const DeliveryIn = z.object({
   dushanbeFee: z.number().int().min(0), oversizedFromFee: z.number().int().min(0),
   dushanbeEnabled: z.boolean(), regionsEnabled: z.boolean(), pickupEnabled: z.boolean(), pickupAddress: L3, pickupHours: L3,
-  onlinePayEnabled: z.boolean(), alifNumber: z.string().trim().max(40), dcNumber: z.string().trim().max(40),
+  onlinePayEnabled: z.boolean(), payNumber: z.string().trim().max(40),
+  payQr: z.string().max(500).refine((u) => u.startsWith("/media/") || (!!process.env.R2_PUBLIC_URL && u.startsWith(process.env.R2_PUBLIC_URL))).nullable(),
 });
 export async function saveDelivery(input: z.input<typeof DeliveryIn>): Promise<R> {
   try {
@@ -529,6 +530,17 @@ export async function setTheme(theme: "energy" | "court" | "sport" | "shop"): Pr
     const t = z.enum(["energy", "court", "sport", "shop"]).parse(theme);
     await db.insert(s.storeSettings).values({ key: "theme", value: t }).onConflictDoUpdate({ target: s.storeSettings.key, set: { value: t } });
     await audit(u.id, "settings.theme", "settings", "theme", { theme: t });
+    revalidatePath("/", "layout"); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/** Owner closes the shop for customers for a while (or opens it again). Staff keep seeing it: src/middleware.ts. */
+export async function setClosed(closed: boolean): Promise<R> {
+  try {
+    const u = await requireAction("owner");
+    const v = z.boolean().parse(closed);
+    await db.insert(s.storeSettings).values({ key: "closed", value: v }).onConflictDoUpdate({ target: s.storeSettings.key, set: { value: v } });
+    await audit(u.id, v ? "site.close" : "site.open", "settings", "closed");
     revalidatePath("/", "layout"); return { ok: true };
   } catch (e) { return fail(e); }
 }

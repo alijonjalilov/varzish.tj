@@ -51,9 +51,9 @@ await p.goto(BASE + "/ru/p/demo-sport-bottle-750", { waitUntil: "networkidle" })
 const buy = p.locator('button:has-text("Купить сейчас"):visible').first();
 if (await buy.count()) {
   await buy.click(); await p.waitForURL(/checkout/); await p.waitForTimeout(800);
-  await p.fill('input[name="name"]', xss); await p.fill('input[name="phone"]', "+992 90 111 22 33");
+  await p.fill('input[name="name"]', xss); await p.fill('input[name="phone"]', "+992 90 111 22 33"); await p.fill('input[name="password"]', "Sinov-Xss-1"); await p.check('input[name="consent"]');
+  await p.click('button:has-text("Создать аккаунт")'); await p.waitForSelector('[data-testid="who"]');
   ok("computer checkout: order in view, button only on the last step", await p.locator("aside.h-fit").isVisible() && !(await p.locator('button:has-text("Подтвердить заказ")').isVisible()));
-  await p.click('button:has-text("Далее"):visible');
   await p.fill('input[name="city"]', "Душанбе"); await p.fill('input[name="address"]', "<script>alert(2)</script> ул. Тест");
   await p.click('button:has-text("Далее"):visible');
   await p.check('input[name="consent"]'); await p.click('button:has-text("Подтвердить заказ")');
@@ -61,10 +61,10 @@ if (await buy.count()) {
   const a = await ctx.newPage(); a.on("dialog", (d) => { dialog = true; d.dismiss(); });
   await a.goto(BASE + "/admin/login"); await a.fill('input[name="login"]', process.env.TEST_OWNER_EMAIL); await a.fill('input[name="password"]', process.env.TEST_OWNER_PASSWORD);
   await a.click('button:has-text("Войти")'); await a.waitForURL(BASE + "/admin");
-  await a.goto(BASE + "/admin/orders", { waitUntil: "networkidle" });
+  await a.goto(BASE + "/admin/orders?tab=all", { waitUntil: "networkidle" });
   await a.locator('a:near(:text("Xss Test"))').first().click().catch(() => {});
   await a.goto(BASE + "/admin/orders?q=" + encodeURIComponent("Xss"), { waitUntil: "networkidle" });
-  const link = a.locator("tbody a").first(); await link.click(); await a.waitForTimeout(1200);
+  const link = a.locator('[data-testid="order-card"] a').first(); await link.click(); await a.waitForTimeout(1200);
   ok("XSS in name/address rendered as text, never executed", !dialog && (await a.content()).includes("&lt;img src=x onerror=alert(1)&gt;"));
   const cookies = await ctx.cookies(); const adm = cookies.find((c) => c.name === "vz_admin");
   ok("admin cookie httpOnly + SameSite", !!adm && adm.httpOnly && adm.sameSite !== "None");

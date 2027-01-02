@@ -49,7 +49,7 @@ export default async function CourierHome() {
                 <p className="font-semibold">{o.name}</p>
                 <a href={`tel:${o.phone}`} className="flex items-center gap-2 font-semibold text-brand"><Phone className="size-4" />{o.phone}</a>
                 {o.phone2 && <a href={`tel:${o.phone2}`} className="flex items-center gap-2 font-semibold text-brand"><Phone className="size-4" />{o.phone2} <span className="text-xs font-normal text-zinc-500">доп.</span></a>}
-                <p className="flex items-start gap-2"><MapPin className="mt-0.5 size-4 shrink-0 text-zinc-400" />{[o.city, o.address].filter(Boolean).join(", ") || "—"}{o.deliveryMethod === "REGIONS" && <span className="text-zinc-500"> (до такси/перевозчика)</span>}</p>
+                <p className="flex items-start gap-2"><MapPin className="mt-0.5 size-4 shrink-0 text-zinc-400" />{[o.city, o.address].filter(Boolean).join(", ") || "—"}{o.deliveryMethod === "REGIONS" && <span className="text-zinc-500"> (до такси, которое туда едет)</span>}</p>
                 {o.comment && <p className="flex items-start gap-2 text-zinc-600"><MessageSquare className="mt-0.5 size-4 shrink-0 text-zinc-400" />{o.comment}</p>}
               </div>
               {o.courierNote && <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900"><b>От владельца:</b> {o.courierNote}</p>}
@@ -57,7 +57,7 @@ export default async function CourierHome() {
                 <span className="flex items-center gap-2"><Wallet className="size-4 text-zinc-400" />
                   {o.paymentMethod === "COD"
                     ? <>Получить с покупателя: <b>{somoni(o.subtotal + (fee ?? 0))}{fee == null && " + доставка"}</b></>
-                    : <>Оплачено онлайн ({o.paymentMethod === "ALIF" ? "Алиф" : "Душанбе Сити"}) — <b>деньги не брать</b></>}
+                    : <>Оплачено онлайн — <b>деньги не брать</b></>}
                 </span>
                 {fee != null && fee > 0 && <span className="text-zinc-500">Ваша оплата: <b className="text-zinc-900">{somoni(fee)}</b></span>}
               </div>

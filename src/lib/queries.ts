@@ -20,12 +20,14 @@ export type StoreSettings = {
   theme: "energy" | "court" | "sport" | "shop";
   /** phone numbers are shown on the site only when the owner turns this on */
   showPhones: boolean;
+  /** the owner closed the shop for a while */
+  closed: boolean;
   socials: Record<string, string>; seoTitle: L10n; seoDescription: L10n;
 };
 export const getSettings = cache(async (): Promise<StoreSettings> => {
   const rows = await db.select().from(s.storeSettings);
   const blank = { tg: "", ru: "", en: "" };
-  const o: Record<string, unknown> = { returns: blank, seller: blank, theme: "energy", showPhones: false };
+  const o: Record<string, unknown> = { returns: blank, seller: blank, theme: "energy", showPhones: false, closed: false };
   for (const r of rows) o[r.key] = r.value;
   return o as StoreSettings;
 });

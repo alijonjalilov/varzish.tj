@@ -36,7 +36,7 @@ async function mergeFavs(a: { id: number; favorites: number[] }, mine: number[])
 export async function register(input: { name: string; phone: string; password: string; consent: boolean; website?: string; favorites: number[]; orders: string[] }): Promise<Res<{ favorites: number[] }>> {
   const r = z.object({ name: Name, phone: Phone, password: Password, consent: z.literal(true), website: z.string().max(0).optional(), favorites: Favs, orders: Tokens }).safeParse(input);
   if (!r.success) return no("check");
-  if (await limited("reg", 20, 3600_000)) return no("rate");
+  if (await limited("reg", 60, 3600_000)) return no("rate");
   const d = r.data, phone = d.phone as string;
   if (weak(d.password, phone)) return no("weak");
   const [a] = await db.insert(s.accounts).values({ phone, name: d.name, passwordHash: await hashPw(d.password), favorites: d.favorites, consentAt: new Date() }).onConflictDoNothing().returning();

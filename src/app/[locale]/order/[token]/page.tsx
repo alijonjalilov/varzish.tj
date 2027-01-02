@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
+import { PayDetails } from "@/components/store/PayDetails";
 import { BackButton } from "@/components/store/BackButton";
 import { OrderBanner, OrderLive, ReceivedPrompt } from "@/components/store/OrderLive";
 import { Check, CheckCircle2, Clock, Truck, Store, MapPin } from "lucide-react";
@@ -37,7 +38,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const isNew = (await searchParams).new === "1";
   const d = await getDelivery();
   const pickup = o.deliveryMethod === "PICKUP";
-  const methodLabel = { DUSHANBE: t.checkout.methodDushanbe, REGIONS: t.checkout.methodRegions, PICKUP: t.checkout.methodPickup }[o.deliveryMethod];
+  const methodLabel = { DUSHANBE: t.checkout.methodDelivery, REGIONS: fmt(t.checkout.taxiNote, { city: o.city }), PICKUP: t.checkout.methodPickup }[o.deliveryMethod];
   const MI = { DUSHANBE: Truck, REGIONS: MapPin, PICKUP: Store }[o.deliveryMethod];
   const fee = o.deliveryFeeStatus === "PENDING" ? null : o.deliveryFee ?? 0;
   const cancelled = o.status === "CANCELLED";
@@ -111,10 +112,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <div className="flex items-baseline justify-between text-base"><b>{t.cart.total}</b><b className="font-display text-2xl">{formatPrice(o.subtotal + (fee ?? 0), locale)}{fee == null ? " +" : ""}</b></div>
           {o.paymentMethod === "COD" ? <p className="text-xs text-muted">{t.checkout.cod}</p> : (
             <div className="mt-2 rounded-2xl bg-sand p-4">
-              <p className="text-sm font-semibold">{t.checkout.payOnline}: {o.paymentMethod === "ALIF" ? t.checkout.payAlif : t.checkout.payDc}</p>
-              {(o.paymentMethod === "ALIF" ? d.alifNumber : d.dcNumber)
-                ? <p className="mt-1"><span className="text-xs uppercase tracking-wide text-muted">{t.checkout.payNumber}: </span><b className="font-display text-xl">{o.paymentMethod === "ALIF" ? d.alifNumber : d.dcNumber}</b></p>
-                : <p className="mt-1 text-sm text-muted">{t.checkout.payNumberLater}</p>}
+              <p className="mb-2 text-sm font-semibold">{t.checkout.payOnline}</p>
+              <PayDetails t={t.checkout} number={d.payNumber} qr={d.payQr} />
               <p className="mt-1 text-xs text-muted">{t.checkout.payHint} ({o.number})</p>
             </div>
           )}

@@ -1,3 +1,5 @@
+import { SiteSwitch } from "@/components/admin/SiteSwitch";
+import { getSettings } from "@/lib/queries";
 import { UnsavedGuard } from "@/components/admin/unsaved";
 import { Suspense } from "react";
 import { eq, sql } from "drizzle-orm";
@@ -49,7 +51,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     <div className="min-h-screen">
       <UnsavedGuard />
       <Suspense><Sidebar items={items} user={{ name: u.name, email: u.login, isOwner: u.isOwner }} /></Suspense>
-      <main className="px-4 py-6 transition-[margin] lg:px-8 lg:py-8" style={{ marginLeft: "var(--admin-nav, 0px)" }}><div className="mx-auto max-w-[1280px]">{children}</div></main>
+      <main className="px-4 py-6 transition-[margin] lg:px-8 lg:py-8" style={{ marginLeft: "var(--admin-nav, 0px)" }}><div className="mx-auto max-w-[1280px]">{u.isOwner && (await getSettings()).closed && <SiteSwitch closed strip />}{children}</div></main>
     </div>
   );
 }

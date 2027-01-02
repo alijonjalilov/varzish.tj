@@ -16,7 +16,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
   return (
     <div data-plain className="mx-auto max-w-[1200px] px-4 pb-10 pt-1 md:px-6 lg:pt-4">
       <h1 className="mb-4 font-display text-2xl font-extrabold max-lg:sr-only lg:mb-4 lg:text-3xl">{t.checkout.title}</h1>
-      <CheckoutForm locale={locale} t={t} now={(await searchParams).now === "1"} me={a && { name: a.name, phone: a.phone.slice(4), city: a.city ?? "", address: a.address ?? "" }} />
+      <CheckoutForm key={a?.id ?? "guest"} locale={locale} t={t} now={(await searchParams).now === "1"} me={a && { name: a.name, phone: a.phone.slice(4), city: a.city ?? "", address: a.address ?? "" }} />
     </div>
   );
 }

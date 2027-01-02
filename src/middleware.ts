@@ -33,7 +33,7 @@ function csp(nonce: string, frame: { inOurPhone: boolean; isPhone: boolean }) {
   ].join("; ");
 }
 /** Pass the request on, with the CSP nonce visible to Next.js (it adds the nonce to its own scripts). */
-function next(req: NextRequest) {
+function next(req: NextRequest, closed?: string) {
   const nonce = btoa(crypto.randomUUID());
   const { pathname } = req.nextUrl;
   const policy = csp(nonce, {
@@ -44,12 +44,31 @@ function next(req: NextRequest) {
   const headers = new Headers(req.headers);
   headers.set("x-nonce", nonce);
   headers.set("content-security-policy", policy);
-  const res = NextResponse.next({ request: { headers } });
+  headers.delete("x-vz-locale");
+  let res: NextResponse;
+  if (closed) {
+    headers.set("x-vz-locale", closed);
+    // 503 tells Google "come back later", so the pages stay in the search
+    res = NextResponse.rewrite(new URL("/closed", req.url), { status: 503, request: { headers } });
+    res.headers.set("retry-after", "3600"); res.headers.set("cache-control", "no-store");
+  } else res = NextResponse.next({ request: { headers } });
   res.headers.set("content-security-policy", policy);
   return res;
 }
 
-export function middleware(req: NextRequest) {
+let state = { at: 0, closed: false };
+/** The owner's "closed for a while" switch, asked at most once in 4 seconds. If it can't be read, the shop stays open. */
+async function isClosed() {
+  if (Date.now() - state.at < 4000) return state.closed;
+  state.at = Date.now();
+  try {
+    const r = await fetch(`http://127.0.0.1:${process.env.PORT || 3000}/api/site-state`, { cache: "no-store", signal: AbortSignal.timeout(2000) });
+    if (r.ok) state.closed = (await r.json()).closed === true;
+  } catch { /* keep the last answer */ }
+  return state.closed;
+}
+
+export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const first = pathname.split("/")[1];
 
@@ -63,6 +82,8 @@ export function middleware(req: NextRequest) {
   }
   if (pathname.startsWith("/api") || pathname.startsWith("/media")) return NextResponse.next();
   if (pathname.startsWith("/admin") || pathname === "/phone") return next(req);
+  // closed shop: staff (they have the admin cookie) see everything, a customer still sees the page of an order already made
+  if (!req.cookies.has("vz_admin") && !/^\/(tg|ru|en)\/order\//.test(pathname) && await isClosed()) return next(req, LOCALES.includes(first) ? first : detect(req));
   if (LOCALES.includes(first)) {
     const res = next(req);
     if (req.cookies.get(COOKIE)?.value !== first) {

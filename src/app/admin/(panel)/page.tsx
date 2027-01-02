@@ -1,3 +1,5 @@
+import { SiteSwitch } from "@/components/admin/SiteSwitch";
+import { getSettings } from "@/lib/queries";
 import Link from "next/link";
 import Image from "next/image";
 import { sql, desc, eq, and, ne } from "drizzle-orm";
@@ -58,6 +60,7 @@ export default async function Dashboard() {
   return (
     <>
       <PageHead title="Dashboard" subtitle={new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long", timeZone: TZ })} />
+      {u.isOwner && !(await getSettings()).closed && <SiteSwitch closed={false} />}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi I={ShoppingBag} label="Заказов сегодня" value={String(stats.today)} />
         <Kpi I={CalendarDays} label="Заказов за месяц" value={String(stats.month)} hint={`на ${somoni(Number(stats.revenueMonth))}`} />

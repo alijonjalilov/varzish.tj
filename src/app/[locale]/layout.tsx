@@ -11,6 +11,7 @@ import "@fontsource-variable/oswald";
 import "../globals.css";
 import Header from "@/components/store/Header";
 import { Footer } from "@/components/store/Sections";
+import { getAdmin } from "@/lib/auth";
 import { getCategories, getSettings } from "@/lib/queries";
 import { getDict, isLocale, localeTags, pick, type Locale } from "@/lib/i18n";
 
@@ -50,6 +51,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           <Header locale={locale} t={{ nav: t.nav, search: t.search }} categories={cats} visual={visualSearchEnabled()} />
         </Suspense>
         <AccountSync />
+        {settings.closed && (await getAdmin()) && <p data-testid="closed-note" className="bg-red-600 px-4 py-2 text-center text-sm font-medium text-white">Сайт закрыт для покупателей, его видите только вы. <a href="/admin" className="font-bold underline">Открыть</a></p>}
         <main className="min-h-[60vh]">{children}</main>
         <Footer s={settings} locale={locale} t={t} categories={categories} />
         {(settings.theme === "court" || settings.theme === "shop") && <MobileTabBar locale={locale} t={t.nav} />}

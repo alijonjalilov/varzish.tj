@@ -142,20 +142,25 @@ await p.screenshot({ path: `${OUT}/m_cart.png`, fullPage: true });
 // checkout on a phone: three steps (contacts → delivery → payment)
 const next = async () => { await p.locator('button:has-text("Далее"):visible').click(); await p.waitForTimeout(400); };
 await p.goto(BASE + "/ru/checkout", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
-await next();
-ok("checkout validation", (await p.locator("text=Напишите имя").count()) >= 1 && await p.locator('input[name="name"]').isVisible());
+// a guest signs up on the first step, and the contacts are ready
+ok("guest: sign-up comes first", await p.locator('[data-testid="order-gate"]').isVisible() && (await p.locator('button:has-text("Подтвердить заказ")').count()) === 0);
+await p.click('button:has-text("Создать аккаунт")'); await p.waitForTimeout(200);
+ok("checkout validation", (await p.innerText('form [role="alert"]')).length > 3);
 await p.fill('input[name="name"]', "Тест Покупатель");
-ok("second phone is hidden until the first is filled", !(await p.locator('input[name="phone2"]').isVisible()));
 await p.fill('input[name="phone"]', "+992 90 123 45 67"); await p.waitForTimeout(200);
 ok("phone: +992 stays, number is split by three", (await p.inputValue('input[name="phone"]')) === "901 234 567");
+await p.fill('input[name="password"]', "Kharid-2027"); await p.check('input[name="consent"]');
+await p.screenshot({ path: `${OUT}/m_gate.png` });
+await p.click('button:has-text("Создать аккаунт")'); await p.waitForSelector('[data-testid="who"]', { timeout: 15000 }); await p.waitForTimeout(600);
+ok("after sign-up: delivery step, contacts filled in", (await p.innerText('[data-testid="who"]')).includes("Тест Покупатель\n+992 901 234 567"));
+await p.click('[data-testid="who"]'); await p.waitForTimeout(300);
+ok("contacts can be changed", (await p.inputValue('input[name="phone"]')) === "901 234 567");
 await p.fill('input[name="phone"]', "90123"); ok("no scolding while typing", (await p.locator('[data-testid="err-phone"]').count()) === 0);
 await p.locator('input[name="name"]').focus(); await p.waitForTimeout(150);
 ok("after leaving the field: what exactly is missing", (await p.innerText('[data-testid="err-phone"]')) === "Не хватает ещё 4 цифр");
 await next(); ok("short phone is refused", await p.locator('input[name="name"]').isVisible());
 await p.locator('input[name="phone"]').pressSequentially("4567"); await p.waitForTimeout(150);
 ok("fixed: the error goes away by itself and a tick appears", (await p.locator('[data-testid="err-phone"]').count()) === 0 && (await p.locator('[data-testid="ok-phone"]').count()) === 1);
-await p.fill('input[name="phone"]', "901234567");
-ok("second phone appears, marked optional", await p.locator('input[name="phone2"]').isVisible() && (await p.locator("text=Дополнительный номер (необязательно)").count()) === 1);
 await next();
 ok("Dushanbe fee 20 TJS shown", /20\s*смн/.test(await p.locator("main form").innerText()));
 await p.click('button:has-text("Самовывоз")'); await p.waitForTimeout(200);
@@ -163,13 +168,18 @@ ok("pickup: no city/address fields", (await p.locator('input[name="city"], input
 await next();
 ok("pickup: summary says 'Самовывоз' not 'Бесплатно'", (await p.locator("aside.h-fit").innerText()).includes("Самовывоз"));
 await p.click('button:has-text("Оплата онлайн")'); await p.waitForTimeout(200);
-ok("online payment: Alif / Dushanbe City + number area", (await p.locator('button:text-is("Душанбе Сити")').count()) === 1 && (await p.content()).includes("Номер для перевода"));
+ok("online payment: no bank names, where to transfer", !/Алиф|Душанбе Сити/.test(await p.innerText("main form")) && (await p.content()).includes("Номер для перевода"));
 await p.click('button:has-text("Оплата при получении")');
 await p.goBack(); await p.waitForTimeout(500);
 ok("back returns to the previous step, nothing lost", await p.locator('button:has-text("Самовывоз")').isVisible() && (await p.inputValue('input[name="name"]')) === "Тест Покупатель");
-await p.click('button:has-text("Доставка в другие города")'); await p.waitForTimeout(200);
-ok("regions cost the same as Dushanbe", /20\s*смн/.test(await p.locator('button:has-text("Доставка в другие города")').innerText()));
-await p.click('button:has-text("Доставка по Душанбе")'); await p.waitForTimeout(200);
+ok("only one delivery button", (await p.locator('main form button:has-text("Доставка")').count()) <= 2 && !/другие города|по Душанбе/.test(await p.innerText("main form")));
+await p.locator('section button:has-text("Доставка"):visible').click(); await p.waitForTimeout(600);
+const where = () => p.innerText('[data-testid="where-to"]'), city = p.locator('input[name="city"]'), leaveCity = async () => { await p.locator('input[name="address"]').focus(); await p.waitForTimeout(700); };
+ok("Dushanbe: to the door", (await where()).includes("до двери") || (await where()).includes("к двери"));
+await city.fill("Худжанд"); await p.waitForTimeout(700); ok("another town: to the taxi", (await where()).includes("до такси") && (await where()).includes("Худжанд"));
+ok("regions cost the same as Dushanbe", /20\s*смн/.test(await p.locator('section button:has-text("Доставка"):visible').innerText()));
+await city.fill("район Шохмансур"); await leaveCity(); ok("Dushanbe district: town first, to the door", (await city.inputValue()) === "Душанбе, район Шохмансур" && (await where()).includes("двери"), await city.inputValue());
+await city.fill("Гиссарский район"); await leaveCity(); ok("district of another town: town first, to the taxi", (await city.inputValue()) === "Гиссар, Гиссарский район" && (await where()).includes("такси"));
 await p.locator('input[name="city"]').fill("Д"); await p.waitForSelector('[role="option"]');
 const towns = await p.locator('[role="option"]').allInnerTexts();
 ok("city: one letter shows Dushanbe and districts", towns[0].startsWith("Душанбе") && towns.some((x) => x.includes("Дангара")) && towns.some((x) => x.includes("Джайхун")), towns.join());
@@ -180,8 +190,8 @@ await p.locator('[role="option"]:has-text("ул. Бухоро")').click();
 ok("address: a street is suggested, house number is typed after", (await p.inputValue('input[name="address"]')) === "ул. Бухоро, ");
 await p.locator('input[name="address"]').pressSequentially("75");
 ok("address hint keeps the typed house", (await p.inputValue('input[name="address"]')) === "ул. Бухоро, 75" && (await p.locator('[role="option"]').count()) === 0);
-await p.locator('[data-testid="checkout-back"]:visible').click(); await p.waitForTimeout(400);
-ok("arrow goes one step back", await p.locator('input[name="name"]').isVisible()); await next();
+await next(); await p.locator('[data-testid="checkout-back"]:visible').click(); await p.waitForTimeout(400);
+ok("arrow goes one step back", await p.locator('input[name="address"]').isVisible());
 await p.fill('input[name="address"]', "ул. Рудаки 10, кв 5");
 await p.screenshot({ path: `${OUT}/m_checkout.png`, fullPage: true }); await next();
 await p.click('button:has-text("Подтвердить заказ")'); await p.waitForTimeout(500);
@@ -205,8 +215,7 @@ ok("cart cleared after order", (await p.content()).includes("Корзина пу
 await p.goto(BASE + "/ru/p/demo-treadmill-run-x", { waitUntil: "networkidle" });
 await p.locator('section button[aria-label="В корзину"]:visible').first().click(); await p.waitForTimeout(300);
 await p.goto(BASE + "/ru/checkout", { waitUntil: "networkidle" }); await p.waitForTimeout(800);
-await p.fill('input[name="name"]', "Регион Тест"); await p.fill('input[name="phone"]', "927001122"); await p.fill('input[name="phone2"]', "+992 93 555 44 33"); await next();
-await p.click('button:has-text("Доставка в другие города")');
+await p.click('[data-testid="who"]'); await p.fill('input[name="name"]', "Регион Тест"); await p.fill('input[name="phone"]', "927001122"); await p.fill('input[name="phone2"]', "+992 93 555 44 33"); await next();
 await p.fill('input[name="city"]', "Худжанд"); await p.fill('input[name="address"]', "мкр 12"); await next();
 ok("regions fee shows 'Уточняется'", (await p.locator("aside >> text=Уточняется").count()) >= 1);
 await p.check('input[name="consent"]');
@@ -214,7 +223,8 @@ await p.click('button:has-text("Подтвердить заказ")'); await p.w
 const regionOrderUrl = p.url();
 ok("regional order page shows pending fee", (await p.content()).includes("Уточняется"));
 
-// «My orders»: what was ordered on this device, without an account
+// «My orders»: what was ordered on this device, after signing out of nothing (the first account is left behind)
+await p.context().clearCookies();
 await p.goto(BASE + "/ru/orders", { waitUntil: "networkidle" }); await p.waitForSelector('[data-testid="my-orders"] li');
 ok("my orders lists both orders of this device", (await p.locator('[data-testid="my-orders"] li').count()) === 2 && !(await p.content()).includes("Тест Покупатель"));
 await p.goto(BASE + "/ru/account", { waitUntil: "networkidle" });
@@ -237,8 +247,8 @@ await p.click('[data-testid="profile"] button:has-text("Сохранить")'); 
 await p.goto(BASE + "/ru/p/demo-dumbbells-2x10", { waitUntil: "networkidle" }); await p.locator('section button[aria-label="В избранное"]:visible').first().click(); await p.waitForTimeout(1800);
 await p.screenshot({ path: `${OUT}/m_fav.png` });
 await p.locator('section button:has-text("Купить сейчас"):visible').first().click(); await p.waitForURL(/checkout/); await p.waitForTimeout(1000);
-ok("checkout is filled in from the account", (await p.inputValue('input[name="name"]')) === "Аккаунт Тест" && (await p.inputValue('input[name="phone"]')) === "933 777 001");
-await next(); ok("address is filled in too", (await p.inputValue('input[name="address"]')) === "ул. Айни, 5"); await next();
+ok("checkout is filled in from the account", (await p.innerText('[data-testid="who"]')).includes("Аккаунт Тест\n+992 933 777 001"));
+ok("address is filled in too", (await p.inputValue('input[name="address"]')) === "ул. Айни, 5"); await next();
 await p.check('input[name="consent"]'); await p.click('button:has-text("Подтвердить заказ")'); await p.waitForURL(/\/order\//, { timeout: 15000 });
 await p.goto(BASE + "/ru/account", { waitUntil: "networkidle" });
 ok("profile shows the order on its way", (await p.innerText('[data-testid="profile-active"]')).includes("Новый"));
@@ -295,7 +305,7 @@ await a.screenshot({ path: `${OUT}/a_dashboard.png`, fullPage: true });
 await a.goto(BASE + "/admin/products/new", { waitUntil: "networkidle" });
 const [chooser] = await Promise.all([a.waitForEvent("filechooser"), a.click("text=Перетащите фото сюда")]);
 await chooser.setFiles("public/demo/demo-treadmill-run-x-black-0.webp");
-await a.waitForSelector('text=ГЛАВНОЕ', { timeout: 15000 });
+await a.locator('button:has-text("Редактировать")').first().waitFor({ timeout: 15000 });
 ok("photo upload + compression", true);
 // Cmd+V: a screenshot from the clipboard becomes a photo; text typed in a field isn't touched
 const shots = a.locator('button:has-text("Редактировать")'); const had = await shots.count();
@@ -402,10 +412,15 @@ ok("draft not visible on the site", !draftSlugCheck.includes("фото от"));
 
 // orders: new (unseen) ones are marked
 await a.goto(BASE + "/admin/orders", { waitUntil: "networkidle" });
-ok("new orders marked «Новый» in the list", (await a.locator('tbody tr:has-text("Регион Тест") span.animate-pulse').count()) === 1);
+ok("new orders: own tab, opened first, marked «Новый»", (await a.locator('[data-tab="new"][aria-current]').count()) === 1 && (await a.locator('[data-testid="order-card"]:has-text("Регион Тест") [data-testid="unseen"]').count()) === 1);
+ok("orders are grouped by day", (await a.locator("#orders h2").first().innerText()).startsWith("Сегодня"));
+await a.locator('[data-testid="order-card"]:has-text("Регион Тест") button[aria-label="Подробнее"]').click(); ok("card unfolds: phone and goods", (await a.locator('[data-testid="order-card"]:has-text("Регион Тест")').innerText()).includes("+992927001122"));
+await a.screenshot({ path: `${OUT}/a_orders.png` });
+await a.fill('input[name="q"]', "Регион"); await a.waitForURL(/q=/); await a.waitForTimeout(800); ok("search works while typing", (await a.locator('[data-testid="order-card"]').count()) === (await a.locator('[data-testid="order-card"]:has-text("Регион")').count()));
 // orders: set fee & status
-await a.goto(BASE + "/admin/orders?fee=pending", { waitUntil: "networkidle" });
-await a.locator("tbody tr td:nth-child(5)").first().click(); await a.waitForURL(/\/admin\/orders\/\d+/); await a.waitForLoadState("networkidle");
+await a.goto(BASE + "/admin/orders?tab=solve", { waitUntil: "networkidle" });
+ok("needs a decision: says why", (await a.locator('[data-testid="order-card"]:has-text("Регион Тест") [data-testid="reason"]').innerText()).includes("Назначьте цену"));
+await a.locator('[data-testid="order-card"]:has-text("Регион Тест")').first().click({ position: { x: 200, y: 60 } }); await a.waitForURL(/\/admin\/orders\/\d+/); await a.waitForLoadState("networkidle");
 await a.fill('input[placeholder="например, 50"]', "80");
 await a.click('button:has-text("Есть, принять заказ")'); await a.waitForSelector('[data-testid="step-2"]');
 await a.click('button[aria-label="История заказа"]');
@@ -423,8 +438,8 @@ ok("customer sees final total after fee set", (await cust.content()).includes("8
 
 // couriers: create, assign with deadline, deliver → customer page updates live, finance splits delivery
 const orderAdminUrl = a.url();
-await a.goto(BASE + "/admin/orders", { waitUntil: "networkidle" });
-ok("«Новый» mark disappears after opening the order", (await a.locator('tbody tr:has-text("Регион Тест") span.animate-pulse').count()) === 0);
+await a.goto(BASE + "/admin/orders?tab=all", { waitUntil: "networkidle" });
+ok("«Новый» mark disappears after opening the order", (await a.locator('[data-testid="order-card"]:has-text("Регион Тест")').count()) === 1 && (await a.locator('[data-testid="order-card"]:has-text("Регион Тест") [data-testid="unseen"]').count()) === 0);
 await a.goto(BASE + "/admin/couriers", { waitUntil: "networkidle" });
 await a.fill('input[placeholder="Имя"]', "Курьер Тест"); await a.fill('input[placeholder="Телефон"]', "+992900000001");
 await a.click('button:has-text("Добавить")'); await a.waitForTimeout(1500);
@@ -535,14 +550,28 @@ const seen = await newPage(actx); await seen.goto(reviewUrl.split("?")[0] + "#re
 await seen.locator('[data-testid="verified"]:visible').first().click();
 ok("green tick explains the verified buyer", (await seen.locator("text=Этот человек купил товар в нашем магазине").count()) === 1);
 await seen.screenshot({ path: `${OUT}/verified.png` }); await seen.close();
+// the owner closes the shop for a while: customers see a break, the owner sees the shop
+{
+  await a.goto(BASE + "/admin", { waitUntil: "networkidle" }); a.once("dialog", (d) => d.accept());
+  await a.click('button:has-text("Закрыть на время")'); await a.waitForSelector('[data-testid="closed-strip"]'); await a.waitForTimeout(4500);
+  const gx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "ru-RU" }), g = await newPage(gx);
+  const r1 = await g.goto(BASE + "/ru/catalog"); ok("closed shop: customers see the break page (503)", r1.status() === 503 && (await g.innerText("main")).includes("Технический перерыв"));
+  await g.screenshot({ path: `${OUT}/m_closed.png` });
+  ok("closed shop: an order page still opens", (await g.goto(regionOrderUrl)).status() === 200);
+  ok("closed shop: admin sign-in still opens", (await g.goto(BASE + "/admin/login")).status() === 200);
+  const own = await newPage(actx); ok("closed shop: the owner sees it with a note", (await own.goto(BASE + "/ru/catalog")).status() === 200 && (await own.locator('[data-testid="closed-note"]').count()) === 1); await own.close();
+  await a.click('button:has-text("Открыть сайт")'); await a.waitForSelector('[data-testid="site-switch"]'); await a.waitForTimeout(4500);
+  ok("open again", (await g.goto(BASE + "/ru/catalog")).status() === 200); await gx.close();
+}
 // bulk delete orders
-await a.goto(BASE + "/admin/orders", { waitUntil: "networkidle" });
-await a.locator('tbody tr:has-text("Тест Покупатель") input[data-bulk]').first().check();
+await a.goto(BASE + "/admin/orders?tab=all", { waitUntil: "networkidle" });
+ok("checkboxes only in the select mode", !(await a.locator('input[data-bulk]').first().isVisible())); await a.click('button:has-text("Выбрать")');
+await a.locator('[data-testid="order-card"]:has-text("Тест Покупатель") input[data-bulk]').first().check();
 ok("bulk bar shows selection", (await a.locator("text=Выбрано: 1").count()) === 1);
 a.once("dialog", (d) => d.accept());
 await a.click('button:has-text("Удалить выбранные")'); await a.waitForTimeout(2000);
 await a.reload({ waitUntil: "networkidle" });
-ok("selected order deleted", (await a.locator('tbody tr:has-text("Тест Покупатель")').count()) === 0);
+ok("selected order deleted", (await a.locator('[data-testid="order-card"]:has-text("Тест Покупатель")').count()) === 0);
 await a.goto(BASE + "/admin/couriers", { waitUntil: "networkidle" });
 await a.locator('section:has-text("Курьер Тест") button:has-text("Подробнее")').click();
 ok("couriers page has workers/couriers tabs and courier rights", (await a.locator('a:has-text("Работники")').count()) >= 1 && (await a.locator("text=Права доставщика").count()) >= 1);

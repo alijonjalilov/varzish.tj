@@ -1,4 +1,5 @@
 "use client";
+import { isDushanbe } from "@/lib/town";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -64,7 +65,7 @@ export function Profile({ locale, t, labels, me, active, orders }: { locale: Loc
         {fold("data", UserRound, t.myData, me.address ? [me.city, me.address].filter(Boolean).join(", ") : t.myDataHint, <>
           <F label={t.name} wrong={name.trim().length < 2 ? t.errName : null}>{() => <input name="name" value={name} maxLength={80} autoComplete="name" onChange={(e) => setName(e.target.value)} className={box} />}</F>
           <F label={t.city}>{() => <HintInput name="city" maxLength={80} initial={me.city} find={(p, x) => p.townHints(x, locale)} onText={setCity} className={box} />}</F>
-          <F label={t.address}>{() => <HintInput name="address" maxLength={300} initial={me.address} find={(p, x) => p.isDushanbe(city || "Душанбе") ? p.streetHints(x, locale) : []} tail=", " onText={setAddress} className={box} />}</F>
+          <F label={t.address}>{() => <HintInput name="address" maxLength={300} initial={me.address} find={(p, x) => isDushanbe(city || "Душанбе") ? p.streetHints(x, locale) : []} tail=", " onText={setAddress} className={box} />}</F>
           <p className="text-[13px] text-muted">{t.addressHint}</p>
           <button type="button" disabled={pending} onClick={() => name.trim().length < 2 ? setErr(t.errName) : act(() => saveProfile({ name, city, address }), () => saved("data"))} className={mainBtn}>{spin}{t.save}</button>
         </>)}

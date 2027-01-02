@@ -306,7 +306,7 @@ export const orders = pgTable("orders", {
   customerReceivedAt: timestamp("customer_received_at", { withTimezone: true }),
   /** when the customer ticked "I agree to the processing of personal data" */
   consentAt: timestamp("consent_at", { withTimezone: true }),
-  /** COD = cash/transfer on delivery, ALIF / DC = online transfer to Alif or Dushanbe City */
+  /** COD = cash/transfer on delivery, ONLINE = transfer in the customer's bank app (ALIF / DC — the same, in older orders) */
   paymentMethod: varchar("payment_method", { length: 8 }).notNull().default("COD"),
   /** first time a staff member opened the order — null = new, not yet seen ("НОВЫЙ" mark in admin) */
   seenAt: timestamp("seen_at", { withTimezone: true }),
@@ -431,8 +431,11 @@ export const deliverySettings = pgTable("delivery_settings", {
   /** {tg,ru,en} */
   pickupAddress: jsonb("pickup_address").notNull().default({}),
   pickupHours: jsonb("pickup_hours").notNull().default({}),
-  /** online transfer: Alif / Dushanbe City numbers shown to the customer (empty = "we'll send it after confirmation") */
+  /** online transfer: one phone number and/or a QR code for any bank app (empty = "we'll send it after confirmation") */
   onlinePayEnabled: boolean("online_pay_enabled").notNull().default(true),
+  payNumber: varchar("pay_number", { length: 40 }).notNull().default(""),
+  payQr: text("pay_qr"),
+  /** no longer used: the two separate numbers were joined into payNumber */
   alifNumber: varchar("alif_number", { length: 40 }).notNull().default(""),
   dcNumber: varchar("dc_number", { length: 40 }).notNull().default(""),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

@@ -5,7 +5,7 @@ import { saveImage, saveVideo } from "@/lib/storage";
 export const dynamic = "force-dynamic";
 
 /** Multipart upload for admin media. Permission depends on the target scope. */
-const SCOPES = { product: "products.media", category: "categories.manage", banner: "homepage.manage", review: "reviews.manage" } as const;
+const SCOPES = { product: "products.media", category: "categories.manage", banner: "homepage.manage", review: "reviews.manage", delivery: "delivery.manage" } as const;
 
 export async function POST(req: Request) {
   const fd = await req.formData().catch(() => null);

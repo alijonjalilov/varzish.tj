@@ -40,7 +40,7 @@ export const ORDER_STATUS: Record<string, { label: string; tone: "zinc" | "green
 export const PRODUCT_STATUS: Record<string, { label: string; tone: "zinc" | "green" | "amber" | "red" }> = {
   PUBLISHED: { label: "Опубликован", tone: "green" }, DRAFT: { label: "Черновик", tone: "zinc" }, HIDDEN: { label: "Скрыт", tone: "amber" }, ARCHIVED: { label: "Архив", tone: "red" },
 };
-export const METHOD: Record<string, string> = { DUSHANBE: "Доставка по Душанбе", REGIONS: "Доставка в регионы", PICKUP: "Самовывоз" };
+export const METHOD: Record<string, string> = { DUSHANBE: "Доставка до двери", REGIONS: "Доставка до такси", PICKUP: "Самовывоз" };
 export function somoni(diram: number | null | undefined) {
   if (diram == null) return "—";
   return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(diram / 100) + " смн";

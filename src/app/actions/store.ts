@@ -1,4 +1,5 @@
 "use server";
+import { fixTown, isDushanbe } from "@/lib/town";
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { randomBytes, randomInt } from "crypto";
 import { headers } from "next/headers";
@@ -77,7 +78,7 @@ export async function getCartLines(input: LineIn[], locale: string) {
         dushanbeFee: d?.dushanbeFee ?? 2000, oversizedFromFee: d?.oversizedFromFee ?? 5000,
         dushanbeEnabled: d?.dushanbeEnabled ?? true, regionsEnabled: d?.regionsEnabled ?? true, pickupEnabled: d?.pickupEnabled ?? true,
         pickupAddress: pickup?.[loc] || "", pickupHours: (d?.pickupHours as Record<string, string> | undefined)?.[loc] || "",
-        onlinePayEnabled: d?.onlinePayEnabled ?? true, alifNumber: d?.alifNumber ?? "", dcNumber: d?.dcNumber ?? "",
+        onlinePayEnabled: d?.onlinePayEnabled ?? true, payNumber: d?.payNumber ?? "", payQr: d?.payQr ?? null,
       },
     };
   } catch {
@@ -93,8 +94,8 @@ const OrderSchema = z.object({
   city: z.string().trim().max(80).optional().default(""), // not asked for pickup
   address: z.string().trim().max(300).optional().default(""),
   comment: z.string().trim().max(1000).optional().default(""),
-  method: z.enum(["DUSHANBE", "REGIONS", "PICKUP"]),
-  payment: z.enum(["COD", "ALIF", "DC"]).default("COD"),
+  method: z.enum(["DELIVERY", "PICKUP"]),
+  payment: z.enum(["COD", "ONLINE"]).default("COD"),
   lines: z.array(LineSchema).min(1).max(100),
   consent: z.literal(true), // "I agree to the processing of personal data" — must be ticked by the customer
   website: z.string().max(0).optional(), // honeypot
@@ -117,7 +118,7 @@ async function pickOrderNumber(tx: Tx): Promise<string> {
 
 export type PlaceOrderResult =
   | { ok: true; token: string; number: string }
-  | { ok: false; error: "validation" | "unavailable" | "rate" | "server"; fields?: string[] };
+  | { ok: false; error: "validation" | "unavailable" | "rate" | "account" | "server"; fields?: string[] };
 
 export async function placeOrder(input: z.input<typeof OrderSchema>): Promise<PlaceOrderResult> {
   const parsed = OrderSchema.safeParse(input);
@@ -130,16 +131,21 @@ export async function placeOrder(input: z.input<typeof OrderSchema>): Promise<Pl
   if (o.phone2 && !phone2) return { ok: false, error: "validation", fields: ["phone2"] };
   if (o.method !== "PICKUP" && o.address.length < 3) return { ok: false, error: "validation", fields: ["address"] };
   if (o.method !== "PICKUP" && o.city.length < 2) return { ok: false, error: "validation", fields: ["city"] };
-  if (await limited("order", 8, 60 * 60_000)) return { ok: false, error: "rate" };
+  // ordering needs an account (made on the first step); many phones share one address, so the tight limit is per account
+  const me = await getAccount();
+  if (!me) return { ok: false, error: "account" };
+  if (hit(`order:acc:${me.id}`, 8, 60 * 60_000) || await limited("order", 40, 60 * 60_000)) return { ok: false, error: "rate" };
 
   const lines = await resolveLines(o.lines, locale);
   if (lines.length !== o.lines.length || lines.some((l) => !l.available)) return { ok: false, error: "unavailable" };
 
   const d = await db.query.deliverySettings.findFirst();
+  // Dushanbe and its districts — to the door, everywhere else — to the taxi going there
+  const city = o.method === "PICKUP" ? "" : fixTown(o.city, locale).slice(0, 80);
+  const method = o.method === "PICKUP" ? "PICKUP" as const : isDushanbe(city) ? "DUSHANBE" as const : "REGIONS" as const;
   const enabled = { DUSHANBE: d?.dushanbeEnabled ?? true, REGIONS: d?.regionsEnabled ?? true, PICKUP: d?.pickupEnabled ?? true };
-  if (!enabled[o.method]) return { ok: false, error: "validation", fields: ["method"] };
+  if (!enabled[method]) return { ok: false, error: "validation", fields: [method === "PICKUP" ? "method" : "city"] };
   if (o.payment !== "COD" && !(d?.onlinePayEnabled ?? true)) return { ok: false, error: "validation", fields: ["payment"] };
-  const city = o.method === "PICKUP" ? "" : o.city;
   const oversized = lines.some((l) => l.oversized);
   // Fee rules: Dushanbe and regions cost the same fixed fee (for regions we deliver to the taxi/carrier leaving Dushanbe),
   // oversized items = set by admin later, pickup = free
@@ -161,16 +167,15 @@ export async function placeOrder(input: z.input<typeof OrderSchema>): Promise<Pl
   }
   const srcOf = (i: number) => { const src = o.lines[i]?.src; return src ? srcMap.get(`${lines[i].productId}:${src}`) ?? null : null; };
 
-  const me = await getAccount();
   try {
     const result = await db.transaction(async (tx) => {
       const [cust] = await tx.insert(s.customers).values({ name: o.name, phone, city: city || null })
         .onConflictDoUpdate({ target: s.customers.phone, set: { name: o.name, ...(city ? { city } : {}) } }).returning();
       const token = randomBytes(18).toString("base64url");
       const [order] = await tx.insert(s.orders).values({
-        number: `TMP-${token.slice(0, 10)}`, publicToken: token, customerId: cust.id, accountId: me?.id ?? null, name: o.name, phone, phone2: phone2 && phone2 !== phone ? phone2 : null, city, paymentMethod: o.payment,
+        number: `TMP-${token.slice(0, 10)}`, publicToken: token, customerId: cust.id, accountId: me.id, name: o.name, phone, phone2: phone2 && phone2 !== phone ? phone2 : null, city, paymentMethod: o.payment,
         address: o.method === "PICKUP" ? null : o.address, comment: o.comment || null, locale,
-        deliveryMethod: o.method, deliveryFeeStatus: feeStatus, deliveryFee: fee, subtotal, consentAt: new Date(),
+        deliveryMethod: method, deliveryFeeStatus: feeStatus, deliveryFee: fee, subtotal, consentAt: new Date(),
       }).returning();
       const number = await pickOrderNumber(tx);
       await tx.update(s.orders).set({ number }).where(eq(s.orders.id, order.id));
@@ -180,7 +185,7 @@ export async function placeOrder(input: z.input<typeof OrderSchema>): Promise<Pl
       })));
       await tx.insert(s.orderEvents).values({ orderId: order.id, type: "CREATED", message: oversized ? "oversized" : null, toValue: "NEW" });
       // the first delivery address is remembered for the next time
-      if (me && !me.address && o.method !== "PICKUP") await tx.update(s.accounts).set({ city, address: o.address }).where(eq(s.accounts.id, me.id));
+      if (!me.address && o.method !== "PICKUP") await tx.update(s.accounts).set({ city, address: o.address }).where(eq(s.accounts.id, me.id));
       return { token, number };
     });
     return { ok: true, ...result };

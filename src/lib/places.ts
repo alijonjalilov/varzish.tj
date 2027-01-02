@@ -1,4 +1,6 @@
 import type { Locale } from "@/lib/i18n/config";
+import { DUSHANBE_DISTRICTS, districtName, latin, plain } from "@/lib/town";
+export { plain };
 
 /**
  * Hints for the checkout form: towns and districts of Tajikistan, streets of Dushanbe.
@@ -60,7 +62,6 @@ const TOWNS = `Душанбе|Душанбе||Дюшанбе,Сталинаба�
 Лахш|Лахш|r|Джиргаталь,Чиргатол
 Нурабад|Нуробод|r|Нуробод,Дарбанд,Комсомолабад
 Рашт|Рашт|r|Гарм,Ғарм
-район Рудаки|Рӯдакӣ|r|Сомониён,Ленинский район
 Сангвор|Сангвор|r|Тавильдара
 Таджикабад|Тоҷикобод|r|Точикобод,Тоджикобод
 Файзабад|Файзобод|r|Файзобод
@@ -505,11 +506,6 @@ const REGION: Record<string, Record<Locale, string>> = {
 const KIND: Record<Locale, [string, string, string]> = { ru: ["ул. ", "пр. ", "мкр. "], tg: ["кӯчаи ", "хиёбони ", "маҳаллаи "], en: ["", "", ""] };
 const KIND_EN = [" St", " Ave", " district"];
 
-const LAT: Record<string, string> = { а: "a", б: "b", в: "v", г: "g", ғ: "gh", д: "d", е: "e", ё: "yo", ж: "zh", з: "z", и: "i", ӣ: "i", й: "y", к: "k", қ: "q", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ӯ: "u", ф: "f", х: "kh", ҳ: "h", ц: "ts", ч: "ch", ҷ: "j", ш: "sh", щ: "sh", ъ: "", ы: "i", ь: "", э: "e", ю: "yu", я: "ya" };
-const latin = (x: string) => [...x].map((c) => { const l = LAT[c.toLowerCase()]; return l === undefined ? c : c === c.toLowerCase() ? l : l.charAt(0).toUpperCase() + l.slice(1); }).join("");
-/** one spelling for Russian, Tajik and Latin letters: «Ҳисор», «Хисор», «Hisor» are the same */
-export const plain = (x: string) => latin(x.toLowerCase().replace(/дж/g, "ҷ")).replace(/kh/g, "h").replace(/gh/g, "g").replace(/q/g, "k").replace(/dzh/g, "j").replace(/yo/g, "e").replace(/y(?![aeu])/g, "i").replace(/[^a-z0-9]+/g, " ").trim();
-
 const names = (ru: string, tg: string, l: Locale) => [plain(ru), plain(tg), ...(l === "en" ? [latin(tg.toLowerCase())] : [])];
 
 export type Hint = { value: string; note?: string };
@@ -534,15 +530,13 @@ const rowsOf = (key: string, make: () => Row[]) => { let r = cache.get(key); if 
 const split = (x: string) => x ? x.split(",") : [];
 
 export function townHints(text: string, locale: Locale): Hint[] {
-  const rows = rowsOf(`t${locale}`, () => TOWNS.split("\n").map((l) => {
+  const rows = rowsOf(`t${locale}`, () => [...TOWNS.split("\n").map((l) => {
     const [ru, tg, reg, old] = l.split("|");
     return { value: locale === "ru" ? ru : locale === "tg" ? tg : latin(tg), note: REGION[reg]?.[locale], names: names(ru, tg, locale), old: split(old) };
-  }));
+  }), ...DUSHANBE_DISTRICTS.map(([ru, tg, old], i) => ({ value: districtName(i, locale), names: [...names(ru, tg, locale), plain(districtName(i, locale))], old: split(old) }))]);
   const q = plain(text);
   return q ? find(rows, q) : [];
 }
-
-export const isDushanbe = (city: string) => /^(g |gorod |shahri )?(dushanbe|dushambe)$/.test(plain(city));
 
 const TYPE = /^(улица|ул|проспект|пр|просп|переулок|кӯчаи|кучаи|кӯча|куча|хиёбони|хиёбон|махалла|маҳаллаи|маҳалла|микрорайон|мкр|мкрн|street|st)(?=[\s.,]|$)[\s.,]*/i;
 export function streetHints(text: string, locale: Locale): Hint[] {

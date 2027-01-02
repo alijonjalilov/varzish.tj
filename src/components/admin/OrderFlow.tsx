@@ -8,17 +8,6 @@ import { WheelDate } from "./WheelDate";
 import { Status, useAct } from "./editors";
 import { Btn, Field, inputCls } from "./ui";
 
-/** Table row that opens the order wherever it is clicked (links, checkboxes and selected text keep working). */
-export function OrderRow({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
-  const router = useRouter();
-  const skip = (e: React.MouseEvent) => !!(e.target as Element).closest("a, button, input, label, [data-nolink]") || !!window.getSelection()?.toString();
-  return (
-    <tr className={clsx("cursor-pointer", className)} onMouseEnter={() => router.prefetch(href)}
-      onClick={(e) => { if (skip(e)) return; if (e.metaKey || e.ctrlKey) window.open(href, "_blank"); else router.push(href); }}
-      onAuxClick={(e) => { if (e.button === 1 && !skip(e)) window.open(href, "_blank"); }}>{children}</tr>
-  );
-}
-
 /** Small icon that opens the order's history and the staff-only notes. */
 export function HistoryButton({ id, children }: { id: number; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);

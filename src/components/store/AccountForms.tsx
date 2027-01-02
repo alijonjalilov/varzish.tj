@@ -39,7 +39,7 @@ export function PasswordInput({ t, value, onValue, bad, auto, name = "password" 
 }
 export const Fail = ({ text }: { text: string | null }) => text ? <p role="alert" className="anim-fold-in flex items-start gap-2 rounded-2xl bg-red-50 p-3 text-sm font-medium text-red-700"><AlertCircle className="mt-0.5 size-4 shrink-0" />{text}</p> : null;
 
-export function AccountForms({ locale, t, consent, privacy, left }: { locale: string; t: AccT; consent: string; privacy: string; /** «Не хватает ещё N цифр» for N = 1…9 */ left: string[] }) {
+export function AccountForms({ locale, t, consent, privacy, left, inOrder }: { /** first step of an order: sits in a white card */ inOrder?: boolean; locale: string; t: AccT; consent: string; privacy: string; /** «Не хватает ещё N цифр» for N = 1…9 */ left: string[] }) {
   const router = useRouter();
   const [view, setView] = useState<"in" | "up" | "forgot" | "code" | "new">("up");
   const [phone, setPhone] = useState("");
@@ -81,7 +81,7 @@ export function AccountForms({ locale, t, consent, privacy, left }: { locale: st
   const tabs = view === "in" || view === "up";
 
   return (
-    <form onSubmit={submit} noValidate data-testid={`account-${view}`} className="space-y-4 [&_.bg-sand]:bg-white">
+    <form onSubmit={submit} noValidate data-testid={`account-${view}`} className={clsx("space-y-4", !inOrder && "[&_.bg-sand]:bg-white")}>
       {tabs ? (
         <div role="tablist" className="relative grid grid-cols-2 rounded-full bg-ink/8 p-1">
           <span aria-hidden className={clsx("absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-white shadow transition-transform duration-300 ease-[var(--ease-out-expo)]", view === "in" && "translate-x-full")} />
@@ -109,7 +109,7 @@ export function AccountForms({ locale, t, consent, privacy, left }: { locale: st
       <button disabled={pending} className={mainBtn}>{spin || (view === "forgot" && <PhoneCall className="size-5" />)}{{ in: t.enter, up: t.create, forgot: t.callMe, code: t.checkCode, new: t.savePassword }[view]}</button>
       {view === "in" && <button type="button" onClick={() => go("forgot")} className="mx-auto block h-9 text-sm font-semibold text-muted underline-offset-4 hover:text-ink hover:underline">{t.forgot}</button>}
       {view === "forgot" && <button type="button" onClick={() => go("code")} className="mx-auto block h-9 text-sm font-semibold text-muted hover:text-ink">{t.haveCode}</button>}
-      {tabs && (
+      {tabs && !inOrder && (
         <>
           <p className="flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">{t.or}</p>
           {/* not connected yet: needs the store's Telegram bot */}

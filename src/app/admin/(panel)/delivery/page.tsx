@@ -9,6 +9,6 @@ export default async function Delivery() {
   await requirePage("delivery.manage");
   const d = await getDelivery();
   const l3 = (v: unknown): L3 => ({ tg: "", ru: "", en: "", ...(v as Partial<L3>) });
-  return (<><PageHead title="Доставка и оплата" subtitle="Доставка по Душанбе и в регионы (до такси/перевозчика) стоит одинаково. Для крупногабаритных товаров цена устанавливается в каждом заказе." />
-    <DeliveryForm initial={{ dushanbeFee: d.dushanbeFee, oversizedFromFee: d.oversizedFromFee, dushanbeEnabled: d.dushanbeEnabled, regionsEnabled: d.regionsEnabled, pickupEnabled: d.pickupEnabled, pickupAddress: l3(d.pickupAddress), pickupHours: l3(d.pickupHours), onlinePayEnabled: d.onlinePayEnabled, alifNumber: d.alifNumber, dcNumber: d.dcNumber }} /></>);
+  return (<><PageHead title="Доставка и оплата" subtitle="Покупатель пишет город: в Душанбе курьер везёт до двери, в другие города — до такси. Цена одинаковая. Для крупногабаритных товаров цена устанавливается в каждом заказе." />
+    <DeliveryForm initial={{ dushanbeFee: d.dushanbeFee, oversizedFromFee: d.oversizedFromFee, dushanbeEnabled: d.dushanbeEnabled, regionsEnabled: d.regionsEnabled, pickupEnabled: d.pickupEnabled, pickupAddress: l3(d.pickupAddress), pickupHours: l3(d.pickupHours), onlinePayEnabled: d.onlinePayEnabled, payNumber: d.payNumber, payQr: d.payQr }} /></>);
 }
