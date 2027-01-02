@@ -7,6 +7,8 @@ import { Wand2, Plus, Trash2, ChevronLeft, ChevronRight, Upload, Loader2, Check,
 import { saveProduct, deleteProduct, type ProductPayload } from "@/app/admin/actions/products";
 import { suggestForName, TEMPLATES, ATTRS } from "@/lib/templates";
 import { sortSizes } from "@/lib/sizes";
+import { COLOR_PRESETS, nearestColor } from "@/data/colors";
+import { categoryForName } from "@/lib/glossary";
 import { stageColors, autoStage, BG_PRESETS } from "@/lib/color";
 import { Btn, Field, inputCls } from "./ui";
 import PhotoEditor from "./PhotoEditor";
@@ -22,15 +24,6 @@ type Cat = { id: number; name: string; slug: string };
 type Brand = { id: number; name: string };
 
 const LANGS = [["ru", "RU"], ["tg", "TJ"], ["en", "EN"]] as const;
-const COLOR_PRESETS: Omit<Color, "key" | "bgFrom" | "bgTo">[] = [
-  { nameTg: "Сиёҳ", nameRu: "Чёрный", nameEn: "Black", hex: "#1D1D1F" }, { nameTg: "Сафед", nameRu: "Белый", nameEn: "White", hex: "#F2F2F0" },
-  { nameTg: "Норанҷӣ", nameRu: "Оранжевый", nameEn: "Orange", hex: "#FF5A1F" }, { nameTg: "Сурх", nameRu: "Красный", nameEn: "Red", hex: "#D62828" },
-  { nameTg: "Кабуд", nameRu: "Синий", nameEn: "Blue", hex: "#1C64F2" }, { nameTg: "Осмонӣ", nameRu: "Голубой", nameEn: "Light blue", hex: "#74C0FC" },
-  { nameTg: "Сабз", nameRu: "Зелёный", nameEn: "Green", hex: "#2F9E44" }, { nameTg: "Зард", nameRu: "Жёлтый", nameEn: "Yellow", hex: "#FAB005" },
-  { nameTg: "Хокистарӣ", nameRu: "Серый", nameEn: "Grey", hex: "#868E96" }, { nameTg: "Гулобӣ", nameRu: "Розовый", nameEn: "Pink", hex: "#E64980" },
-  { nameTg: "Бунафш", nameRu: "Фиолетовый", nameEn: "Purple", hex: "#7B2CBF" }, { nameTg: "Қаҳваранг", nameRu: "Коричневый", nameEn: "Brown", hex: "#7A4B2A" },
-  { nameTg: "Биринҷӣ", nameRu: "Бронзовый", nameEn: "Bronze", hex: "#8A5A2B" }, { nameTg: "Нуқрагӣ", nameRu: "Серебристый", nameEn: "Silver", hex: "#B8BCC2" },
-];
 const SIZE_PRESETS = { "Обувь 36–46": ["36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46"], "Детская обувь": ["28", "29", "30", "31", "32", "33", "34", "35"], "Одежда XS–XXL": ["XS", "S", "M", "L", "XL", "XXL"], "Перчатки (oz)": ["8 oz", "10 oz", "12 oz", "14 oz", "16 oz"] };
 const uid = () => Math.random().toString(36).slice(2, 9);
 const toDiram = (s: string) => { const n = Number(s.replace(",", ".").replace(/\s/g, "")); return s.trim() === "" ? null : Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : NaN; };
@@ -62,18 +55,36 @@ async function photoColor(url: string): Promise<string | null> {
   });
 }
 
-export default function ProductForm({ initial, categories, brands, canDelete, canMedia, translationReady }: { initial: ProductFormState; categories: Cat[]; brands: Brand[]; canDelete: boolean; canMedia: boolean; translationReady: boolean }) {
+/** Photo shrunk in the browser for the "what is this?" check. */
+function smallCopy(url: string): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const img = new window.Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const k = Math.min(1, 512 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      const g = c.getContext("2d")!; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      try { c.toBlob((b) => (b ? resolve(b) : reject(new Error("no blob"))), "image/jpeg", 0.9); } catch (e) { reject(e); }
+    };
+    img.onerror = reject; img.src = url;
+  });
+}
+
+export default function ProductForm({ initial, categories, brands, canDelete, canMedia }: { initial: ProductFormState; categories: Cat[]; brands: Brand[]; canDelete: boolean; canMedia: boolean }) {
   const [f, setF] = useState<ProductFormState>(initial);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; warn?: string } | null>(null);
   const [more, setMore] = useState(false);
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    if (q.get("saved")) setMsg({ ok: true, text: q.get("saved") === "published" ? "Опубликовано на сайте" : "Сохранено", warn: q.get("warn") ? (translationReady ? "Перевод не удался, сохранено на русском. Нажмите «Сохранить» ещё раз позже." : "Автоперевод не настроен: таджикская и английская версии пока показывают русский текст.") : undefined });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const [pending, start] = useTransition();
   const router = useRouter();
   const set = <K extends keyof ProductFormState>(k: K, v: ProductFormState[K]) => setF((x) => ({ ...x, [k]: v }));
+  // the section follows the name until the staff pick one by hand
+  const autoCat = useRef<number | null>(null);
+  const setName = (v: string) => setF((x) => {
+    const mine = x.categoryIds.length === 0 || (x.categoryIds.length === 1 && x.categoryIds[0] === autoCat.current);
+    const slug = mine ? categoryForName(v) : null, cat = slug ? categories.find((c) => c.slug === slug) : undefined;
+    if (mine && (cat || autoCat.current)) { autoCat.current = cat?.id ?? null; return { ...x, name: { ...x.name, ru: v }, categoryIds: cat ? [cat.id] : [] }; }
+    return { ...x, name: { ...x.name, ru: v } };
+  });
   const setRu = (k: "name" | "description" | "seoTitle" | "seoDescription", v: string) => setF((x) => ({ ...x, [k]: { ...x[k], ru: v } }));
 
   // smart suggestions from the Russian name — applied only on click
@@ -87,6 +98,20 @@ export default function ProductForm({ initial, categories, brands, canDelete, ca
   const [autoHex, setAutoHex] = useState<string | null>(initial.bgAuto ?? null);
   const mainImg = f.images[0]?.url;
   useEffect(() => { if (mainImg) photoColor(mainImg).then((c) => c && setAutoHex(c)); else setAutoHex(null); }, [mainImg]);
+  // "what is this?" — the site looks at the main photo and offers names
+  const [guess, setGuess] = useState<{ url: string; names: string[] | null } | null>(null);
+  useEffect(() => {
+    if (!mainImg || !canMedia || (initial.id && mainImg === initial.images[0]?.url)) { setGuess(null); return; }
+    const stop = new AbortController();
+    setGuess({ url: mainImg, names: null });
+    smallCopy(mainImg).then(async (b) => {
+      const fd = new FormData(); fd.set("file", b, "photo.jpg");
+      const r = await fetch("/api/admin/recognize", { method: "POST", body: fd, signal: stop.signal });
+      setGuess({ url: mainImg, names: r.ok ? (await r.json()).names : [] });
+    }).catch(() => { if (!stop.signal.aborted) setGuess({ url: mainImg, names: [] }); });
+    return () => stop.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mainImg]);
   const autoPair = autoHex ? autoStage(autoHex) : f.colors.length === 1 ? stageColors(f.colors[0].hex) : [BG_PRESETS.brand.from, BG_PRESETS.brand.to];
 
   const price = toDiram(f.price); const old = toDiram(f.oldPrice); const cost = toDiram(f.costPrice);
@@ -103,8 +128,10 @@ export default function ProductForm({ initial, categories, brands, canDelete, ca
     start(async () => {
       const r = await saveProduct(payload);
       if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
-      setMsg({ ok: true, text: statusOverride === "PUBLISHED" ? "Опубликовано на сайте" : "Сохранено", warn: r.warning });
-      if (!f.id) router.replace(`/admin/products/${r.id}?saved=${statusOverride === "PUBLISHED" ? "published" : "1"}${r.warning ? "&warn=1" : ""}`); else { set("slug", r.slug); if (statusOverride) set("status", statusOverride); router.refresh(); }
+      // after publishing (or saving a new product) go back to the list, ready for the next one
+      if (!f.id || statusOverride === "PUBLISHED") { router.push(`/admin/products?done=${statusOverride === "PUBLISHED" ? "published" : "saved"}&id=${r.id}${r.warning ? "&warn=1" : ""}`); return; }
+      setMsg({ ok: true, text: "Сохранено", warn: r.warning });
+      set("slug", r.slug); if (statusOverride) set("status", statusOverride); router.refresh();
     });
   };
 
@@ -116,9 +143,25 @@ export default function ProductForm({ initial, categories, brands, canDelete, ca
           <MediaEditor images={f.images} colors={f.colors} disabled={!canMedia} onImages={(v) => set("images", v)} />
         </Step>
 
-        <Step n={2} title="Название и описание" hint={translationReady ? "Пишите только на русском — таджикский и английский переводятся автоматически при сохранении." : "Пишите на русском. Автоперевод включится, когда в Railway будет добавлен ключ перевода."}>
+        <Step n={2} title="Название и описание" hint="Пишите только на русском — таджикский и английский переводятся автоматически при сохранении.">
+          {guess && (guess.names === null || guess.names.length > 0) && (
+            <div data-testid="guess" aria-live="polite" className="mb-4 rounded-2xl bg-zinc-50 p-4">
+              {guess.names === null ? <p className="flex items-center gap-2 text-sm text-zinc-600"><Loader2 className="size-4 animate-spin text-brand" />Смотрю на фото, что это за товар…</p> : (
+                <>
+                  <p className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-brand" />Скорее всего, это:</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {guess.names.map((n, i) => {
+                      const on = f.name.ru.trim() === n;
+                      return <button type="button" key={n} aria-pressed={on} onClick={() => setName(n)} className={clsx("flex min-h-11 items-center gap-1.5 rounded-xl border px-4 text-sm font-semibold transition", on ? "border-zinc-900 bg-zinc-900 text-white" : i === 0 ? "border-brand bg-white text-brand-700 hover:bg-brand-50" : "border-zinc-200 bg-white hover:border-zinc-400")}>{on && <Check className="size-4" />}{n}</button>;
+                    })}
+                  </div>
+                  <p className="mt-2 text-xs text-zinc-500">Нажмите, и название с категорией заполнятся сами. Потом можно дописать бренд или модель.</p>
+                </>
+              )}
+            </div>
+          )}
           <Field label="Название *">
-            <input value={f.name.ru} onChange={(e) => setRu("name", e.target.value)} className={inputCls + " h-12 text-base"} placeholder="Например: Беговая дорожка Home Pro или Боксёрские перчатки 12 oz" />
+            <input value={f.name.ru} onChange={(e) => setName(e.target.value)} className={inputCls + " h-12 text-base"} placeholder="Например: Беговая дорожка Home Pro или Боксёрские перчатки 12 oz" />
           </Field>
           {sug && (typeChanged || sugCats.length || sugAttrs.length || sugSizes.length || (sug.oversized && !f.isOversized)) ? (
             <div className="mt-3 rounded-2xl border border-brand/20 bg-gradient-to-br from-brand-50 to-white p-4">
@@ -148,39 +191,24 @@ export default function ProductForm({ initial, categories, brands, canDelete, ca
         </Step>
 
         <Step n={4} title="Категория *" hint="Можно выбрать несколько — товар появится в каждой.">
-          <div className="flex flex-wrap gap-1.5">
+          <div data-testid="cats" className="grid grid-cols-2 gap-2 lg:grid-flow-col lg:grid-cols-none lg:[grid-auto-columns:minmax(0,1fr)] lg:[grid-template-rows:repeat(var(--rows),auto)]" style={{ "--rows": Math.ceil(categories.length / 4) } as React.CSSProperties}>
             {categories.map((c) => {
               const on = f.categoryIds.includes(c.id);
-              return <button type="button" key={c.id} onClick={() => set("categoryIds", on ? f.categoryIds.filter((x) => x !== c.id) : [...f.categoryIds, c.id])} className={clsx("rounded-full border px-3 py-1.5 text-sm font-semibold transition", on ? "border-brand bg-brand text-white" : "border-zinc-200 bg-white hover:border-zinc-400")}>{on && "✓ "}{c.name}</button>;
+              return (
+                <button type="button" key={c.id} aria-pressed={on} onClick={() => { autoCat.current = null; set("categoryIds", on ? f.categoryIds.filter((x) => x !== c.id) : [...f.categoryIds, c.id]); }}
+                  className={clsx("flex min-h-12 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-[13px] font-medium sm:px-3 sm:text-sm leading-tight transition", on ? "border-brand bg-brand-50 font-semibold text-brand-700" : "border-zinc-200 bg-white hover:border-zinc-400")}>
+                  <span className={clsx("grid size-5 shrink-0 place-items-center rounded-md border", on ? "border-brand bg-brand text-white" : "border-zinc-300")}>{on && <Check className="size-3.5" strokeWidth={3} />}</span>
+                  <span lang="ru" className="min-w-0 hyphens-auto break-words">{c.name}</span>
+                </button>
+              );
             })}
           </div>
         </Step>
 
         <Step n={5} title="Цвета и размеры" hint="Если у товара один цвет и нет размеров — шаг можно пропустить.">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">Цвета</p>
-          <div className="space-y-2">
-            {f.colors.map((c, i) => (
-              <div key={c.key} className="flex flex-wrap items-center gap-2 rounded-2xl border border-zinc-200 p-2">
-                <label className="relative size-10 cursor-pointer overflow-hidden rounded-xl ring-1 ring-black/10" style={{ background: c.hex }} title="Изменить оттенок">
-                  <input type="color" value={c.hex} onChange={(e) => set("colors", f.colors.map((x) => x.key === c.key ? { ...x, hex: e.target.value } : x))} className="absolute inset-0 opacity-0" />
-                </label>
-                <input value={c.nameRu} onChange={(e) => set("colors", f.colors.map((x) => x.key === c.key ? { ...x, nameRu: e.target.value, nameTg: "", nameEn: "" } : x))} className={inputCls + " w-48"} placeholder="Название цвета" />
-                <span className="ml-auto flex gap-1">
-                  <IconBtn disabled={i === 0} onClick={() => set("colors", move(f.colors, i, -1))}><ChevronLeft className="size-4" /></IconBtn>
-                  <IconBtn onClick={() => { set("colors", f.colors.filter((x) => x.key !== c.key)); set("images", f.images.map((im) => im.colorKey === c.key ? { ...im, colorKey: null } : im)); }}><Trash2 className="size-4 text-red-600" /></IconBtn>
-                </span>
-              </div>
-            ))}
-          </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {COLOR_PRESETS.filter((p) => !f.colors.some((c) => c.nameRu === p.nameRu)).map((p) => (
-              <button type="button" key={p.hex} onClick={() => set("colors", [...f.colors, { ...p, key: uid(), bgFrom: null, bgTo: null }])} className="flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white py-1 pl-1 pr-3 text-xs font-medium hover:border-zinc-400">
-                <span className="size-5 rounded-full ring-1 ring-black/10" style={{ background: p.hex }} />{p.nameRu}
-              </button>
-            ))}
-            <button type="button" onClick={() => set("colors", [...f.colors, { key: uid(), nameTg: "", nameRu: "", nameEn: "", hex: "#888888", bgFrom: null, bgTo: null }])} className="flex items-center gap-1 rounded-full bg-zinc-900 px-3 py-1 text-xs font-semibold text-white"><Plus className="size-3.5" />Другой цвет</button>
-          </div>
-          {f.colors.length > 1 && <p className="mt-2 text-xs text-zinc-500">На сайте появится переключатель цветов. Привяжите фото к цветам в шаге 1 (поле под каждым фото).</p>}
+          <ColorPicker colors={f.colors} onAdd={(c) => set("colors", [...f.colors, c])} onRemove={(k) => { set("colors", f.colors.filter((x) => x.key !== k)); set("images", f.images.map((im) => im.colorKey === k ? { ...im, colorKey: null } : im)); }} />
+          {f.colors.length > 1 && <p className="mt-2 text-xs text-zinc-500">На сайте появится переключатель цветов. Под каждым фото в шаге 1 отметьте, какого цвета товар на нём.</p>}
 
           <p className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wide text-zinc-500">Размеры</p>
           <SizeEditor sizes={f.sizes} onChange={(v) => set("sizes", v)} />
@@ -348,6 +376,36 @@ export function Toggle({ on, onChange, label, hint, className }: { on: boolean; 
   );
 }
 
+/** Only swatches: tap to add, tap again to remove. Names for the site are filled in by themselves. */
+function ColorPicker({ colors, onAdd, onRemove }: { colors: Color[]; onAdd: (c: Color) => void; onRemove: (key: string) => void }) {
+  const [own, setOwn] = useState("#888888");
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const all = [...COLOR_PRESETS.map((p) => ({ ...p, sel: colors.find((c) => same(c.hex, p.hex)) })), ...colors.filter((c) => !COLOR_PRESETS.some((p) => same(p.hex, c.hex))).map((c) => ({ nameTg: c.nameTg, nameRu: c.nameRu, nameEn: c.nameEn, hex: c.hex, sel: c as Color | undefined }))];
+  const light = (h: string) => parseInt(h.slice(1, 3), 16) * 0.3 + parseInt(h.slice(3, 5), 16) * 0.59 + parseInt(h.slice(5, 7), 16) * 0.11 > 150;
+  const input = useRef<HTMLInputElement>(null);
+  const add = useRef(onAdd); add.current = onAdd;
+  // native "change" fires once, when the system colour window is closed (React's onChange fires on every move)
+  useEffect(() => {
+    const el = input.current; if (!el) return;
+    const done = () => { const n = nearestColor(el.value); add.current({ nameTg: n.nameTg, nameRu: n.nameRu, nameEn: n.nameEn, hex: el.value, key: uid(), bgFrom: null, bgTo: null }); };
+    el.addEventListener("change", done); return () => el.removeEventListener("change", done);
+  }, []);
+  return (
+    <div data-testid="colors" className="flex flex-wrap gap-2.5">
+      {all.map((c) => (
+        <button type="button" key={c.sel?.key ?? c.hex} aria-pressed={!!c.sel} aria-label={c.nameRu} title={c.nameRu}
+          onClick={() => c.sel ? onRemove(c.sel.key) : onAdd({ nameTg: c.nameTg, nameRu: c.nameRu, nameEn: c.nameEn, hex: c.hex, key: uid(), bgFrom: null, bgTo: null })}
+          className={clsx("grid size-10 place-items-center rounded-full ring-1 ring-black/15 transition hover:scale-105", c.sel && "outline-2 outline-offset-2 outline-zinc-900")} style={{ background: c.hex }}>
+          {c.sel && <Check className={clsx("size-5", light(c.hex) ? "text-zinc-900" : "text-white")} strokeWidth={3} />}
+        </button>
+      ))}
+      <label title="Другой оттенок" className="relative grid size-10 cursor-pointer place-items-center rounded-full border-2 border-dashed border-zinc-300 text-zinc-500 hover:border-zinc-500">
+        <Plus className="size-5" /><input ref={input} type="color" aria-label="Другой оттенок" value={own} onChange={(e) => setOwn(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
+      </label>
+    </div>
+  );
+}
+
 function SizeEditor({ sizes, onChange }: { sizes: string[]; onChange: (v: string[]) => void }) {
   const [v, setV] = useState("");
   const add = () => { const parts = v.split(/[,;]+/).map((x) => x.trim()).filter(Boolean); if (parts.length) onChange(sortSizes([...sizes, ...parts])); setV(""); };
@@ -445,9 +503,10 @@ function MediaEditor({ images, colors, onImages, disabled }: { images: Img[]; co
               </div>
               <button type="button" onClick={() => setEdit({ src: im.url, url: im.url, auto: false })} className="mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-zinc-100 text-xs font-semibold hover:bg-zinc-200"><Scissors className="size-3.5" /> Редактировать</button>
               {colors.length > 1 && (
-                <select value={im.colorKey ?? ""} onChange={(e) => onImages(images.map((x, j) => j === i ? { ...x, colorKey: e.target.value || null } : x))} className={inputCls + " mt-2 h-8 text-xs"}>
-                  <option value="">Для всех цветов</option>{colors.map((c) => <option key={c.key} value={c.key}>{c.nameRu || c.hex}</option>)}
-                </select>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Цвет на фото">
+                  <button type="button" aria-pressed={!im.colorKey} onClick={() => onImages(images.map((x, j) => j === i ? { ...x, colorKey: null } : x))} className={clsx("h-7 rounded-full border px-2.5 text-xs font-semibold", im.colorKey ? "border-zinc-200 text-zinc-500" : "border-zinc-900 bg-zinc-900 text-white")}>Все</button>
+                  {colors.map((c) => <button type="button" key={c.key} aria-pressed={im.colorKey === c.key} aria-label={c.nameRu} title={c.nameRu} onClick={() => onImages(images.map((x, j) => j === i ? { ...x, colorKey: c.key } : x))} className={clsx("size-7 rounded-full ring-1 ring-black/15", im.colorKey === c.key && "outline-2 outline-offset-2 outline-zinc-900")} style={{ background: c.hex }} />)}
+                </div>
               )}
               <div className="mt-2 flex justify-between">
                 <div className="flex gap-1"><IconBtn disabled={i === 0} onClick={() => onImages(move(images, i, -1))}><ChevronLeft className="size-4" /></IconBtn><IconBtn disabled={i === images.length - 1} onClick={() => onImages(move(images, i, 1))}><ChevronRight className="size-4" /></IconBtn></div>

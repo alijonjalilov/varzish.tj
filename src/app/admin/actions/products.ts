@@ -6,7 +6,7 @@ import { db, schema as s } from "@/db";
 import { requireAction, can, audit, ForbiddenError } from "@/lib/auth";
 import { deleteObject } from "@/lib/storage";
 import { slugify } from "@/lib/format";
-import { translateBatch, translationProvider } from "@/lib/translate";
+import { translateBatch } from "@/lib/translate";
 import { dominantColor } from "@/lib/image-color";
 import { BG_PRESETS } from "@/lib/color";
 
@@ -87,20 +87,19 @@ export async function saveProduct(payload: ProductPayload): Promise<SaveResult> 
     items.push({ ru: a.labelRu, oldRu: o?.labelRu ?? "", tg: a.labelTg, en: a.labelEn, set: (tg, en) => { a.labelTg = tg; a.labelEn = en; } });
     items.push({ ru: a.valueRu, oldRu: o?.valueRu ?? "", tg: a.valueTg, en: a.valueEn, set: (tg, en) => { a.valueTg = tg; a.valueEn = en; } });
   }
-  const todo = items.filter((i) => i.ru && (i.ru !== i.oldRu || !i.tg || !i.en));
+  // a translation equal to the Russian text means an earlier attempt failed: try again
+  const cyr = /[а-яё]/i;
+  const need = (i: Item, v: string) => !v || (i.oldRu !== "" && i.ru !== i.oldRu) || (v === i.ru && cyr.test(i.ru));
+  const todo = items.filter((i) => i.ru && (need(i, i.tg) || need(i, i.en)));
   if (todo.length) {
-    try {
-      const [tg, en] = await Promise.all([translateBatch(todo.map((i) => i.ru), "tg"), translateBatch(todo.map((i) => i.ru), "en")]);
-      if (tg && en) todo.forEach((i, k) => i.set(tg[k] || i.ru, en[k] || i.ru));
-      else {
-        todo.forEach((i) => i.set(i.tg || i.ru, i.en || i.ru));
-        warning = "Автоперевод не настроен: таджикская и английская версии пока показывают русский текст. Добавьте ключ перевода в Railway (см. README).";
-      }
-    } catch (e) {
-      console.error("translate", e);
-      todo.forEach((i) => i.set(i.tg || i.ru, i.en || i.ru));
-      warning = "Не удалось перевести автоматически, сохранено на русском. Попробуйте сохранить ещё раз позже.";
-    }
+    const ask = async (l: "tg" | "en") => {
+      // one failed text must not spoil the rest (names usually come from our own dictionary)
+      const r = await translateBatch(todo.map((i) => i.ru), l).catch(async () => Promise.all(todo.map((i) => translateBatch([i.ru], l).then((x) => x[0], () => ""))));
+      if (r.some((x) => !x)) warning = "Часть текста пока не переведена. Сайт попробует перевести ещё раз сам.";
+      return r;
+    };
+    const [tg, en] = await Promise.all([ask("tg"), ask("en")]);
+    todo.forEach((i, k) => i.set(need(i, i.tg) ? tg[k] || i.ru : i.tg, need(i, i.en) ? en[k] || i.ru : i.en));
   }
   items.filter((i) => !i.ru).forEach((i) => i.set("", ""));
 

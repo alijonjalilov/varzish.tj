@@ -331,15 +331,31 @@ ok("smart suggestion appears for treadmill", (await a.locator("text=Подска
 ok("suggests treadmill attributes", (await a.content()).includes("Мощность двигателя"));
 await a.screenshot({ path: `${OUT}/a_product_new.png`, fullPage: false });
 await a.locator('button:has-text("+ Характеристики")').click();
-await a.locator('button:has-text("+ Фитнес и тренажёры")').click();
+ok("section follows the typed name", (await a.locator('[data-testid="cats"] button[aria-pressed="true"]').allInnerTexts()).join() === "Фитнес и тренажёры");
 await a.locator('button:has-text("Крупногабаритный")').first().click();
 ok("only Russian name field (no TJ/EN tabs in step 2)", (await a.locator('button:has-text("TJ")').count()) === 0);
 await a.locator('input[inputmode="decimal"]').first().fill("5999");
 ok("automatic background option selected by default", (await a.locator('button:has-text("Авто")').count()) === 1);
 await a.locator('button:has-text("Опубликовать")').first().click();
-await a.waitForURL(/\/admin\/products\/\d+(\?.*)?$/, { timeout: 15000 });
-ok("product created & published", /\/admin\/products\/\d+/.test(a.url()));
-const newId = a.url().split("/").pop().split("?")[0];
+await a.waitForURL(/\/admin\/products\?done=published/, { timeout: 30000 });
+ok("published: back to the product list with a note", (await a.locator('[data-testid="done"]').innerText()).includes("Опубликовано на сайте: Беговая дорожка Home Pro"));
+const newId = new URL(a.url()).searchParams.get("id");
+// "what is this?": a photo of a ball → its name is offered → one tap fills the name and the section
+{
+  const g = await newPage(actx);
+  await g.goto(BASE + "/admin/products/new", { waitUntil: "networkidle" });
+  await g.setInputFiles('input[type="file"][multiple]', "tests/fixtures/ball-on-floor.jpg");
+  const b = g.locator('[data-testid="guess"] button').first(); await b.waitFor({ timeout: 40000 });
+  ok("photo: product name suggested", /мяч/i.test(await b.innerText()), await b.innerText());
+  await b.click();
+  ok("photo: tap fills name and section", /мяч/i.test(await g.inputValue('input[placeholder^="Например: Беговая"]')) && (await g.locator('[data-testid="cats"] button[aria-pressed="true"]').count()) === 1);
+  const col = g.locator('[data-testid="colors"]');
+  await col.locator('[aria-label="Чёрный"]').click(); await col.locator('[aria-label="Красный"]').click();
+  ok("colours are plain swatches with a tick", (await col.locator('[aria-pressed="true"]').count()) === 2 && (await col.innerText()).trim() === "" && (await g.locator('[aria-label="Цвет на фото"] button').count()) === 3);
+  await col.locator('[aria-label="Красный"]').click();
+  ok("second tap removes the colour", (await col.locator('[aria-pressed="true"]').count()) === 1);
+  await g.close();
+}
 const page2 = await newPage(actx);
 await page2.goto(BASE + "/en/catalog?q=Home%20Pro", { waitUntil: "networkidle" });
 ok("new product visible on site (EN)", (await page2.content()).includes("Home Pro"));

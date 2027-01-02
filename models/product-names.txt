@@ -1,0 +1,174 @@
+# Названия товаров, которые сайт узнаёт по фото и переводит без ключей.
+# русский | таджикский | английский | категории | как описать товар модели (англ.)
+Футбольный мяч | Тӯби футбол | Football | football | a soccer ball
+Футзальный мяч | Тӯби футзал | Futsal ball | football | -
+Футбольные бутсы | Бутсҳои футбол | Football boots | football,apparel | soccer cleats, football boots with studs
+Сороконожки | Бутсҳои садпоя | Turf football shoes | football,apparel | turf soccer shoes with small rubber studs
+Вратарские перчатки | Дастпӯшаки дарвозабон | Goalkeeper gloves | football | soccer goalkeeper gloves
+Футбольные щитки | Ҳимояи соқи пой | Shin guards | football | soccer shin guards
+Футбольные ворота | Дарвозаи футбол | Football goal | football,playgrounds | a soccer goal with a net
+Футбольная форма | Либоси футбол | Football kit | football,apparel | a soccer uniform, jersey and shorts
+Футбольные гетры | Ҷӯроби футбол | Football socks | football,apparel | long soccer socks
+Тренировочные конусы | Конусҳои машқ | Training cones | football,fitness | sports training cones, agility marker discs
+Баскетбольный мяч | Тӯби баскетбол | Basketball | basketball | an orange basketball ball
+Баскетбольное кольцо | Ҳалқаи баскетбол | Basketball hoop | basketball,playgrounds | a basketball hoop ring with a net
+Баскетбольная стойка | Пояи баскетбол | Basketball stand | basketball,playgrounds | a portable basketball stand with backboard
+Баскетбольные кроссовки | Кроссовкаи баскетбол | Basketball shoes | basketball,apparel | high top basketball shoes
+Волейбольный мяч | Тӯби волейбол | Volleyball | volleyball | a volleyball ball
+Волейбольная сетка | Тӯри волейбол | Volleyball net | volleyball | a volleyball net
+Наколенники | Зонубандҳои варзишӣ | Knee pads | volleyball,fitness | sports knee pads
+Гандбольный мяч | Тӯби гандбол | Handball | volleyball | -
+Мяч для регби | Тӯби регби | Rugby ball | football | an oval rugby ball, american football ball
+Бейсбольная бита | Чӯби бейсбол | Baseball bat | fitness | a baseball bat
+Теннисная ракетка | Ракеткаи теннис | Tennis racket | tennis | a tennis racket
+Теннисные мячи | Тӯбҳои теннис | Tennis balls | tennis | yellow green tennis balls
+Теннисная сетка | Тӯри теннис | Tennis net | tennis | a tennis court net
+Ракетка для бадминтона | Ракеткаи бадминтон | Badminton racket | badminton | a thin badminton racket
+Набор для бадминтона | Маҷмӯи бадминтон | Badminton set | badminton | a badminton set with rackets and shuttlecocks
+Воланы | Воланҳо | Shuttlecocks | badminton | badminton shuttlecocks
+Теннисный стол | Мизи тенниси рӯи миз | Table tennis table | table-tennis | a ping pong table
+Ракетка для настольного тенниса | Ракеткаи тенниси рӯи миз | Table tennis bat | table-tennis | a ping pong paddle
+Мячи для настольного тенниса | Тӯбҳои тенниси рӯи миз | Table tennis balls | table-tennis | small ping pong balls
+Очки для плавания | Айнаки шиноварӣ | Swimming goggles | swimming | swimming goggles
+Шапочка для плавания | Кулоҳи шиноварӣ | Swimming cap | swimming | a silicone swimming cap
+Купальник | Либоси оббозии занона | Swimsuit | swimming | a women's one-piece swimsuit product photo
+Плавки | Либоси оббозии мардона | Swim trunks | swimming | men's swim trunks briefs
+Ласты | Ластҳо | Swim fins | swimming | diving swim fins flippers
+Маска для плавания | Ниқоби ғаввосӣ | Diving mask | swimming | a diving mask with snorkel
+Спасательный жилет | Ҷилети наҷот | Life jacket | swimming,pools | a life jacket vest
+Нарукавники для плавания | Дастпӯшаки шиноварии кӯдакона | Arm floats | swimming,kids | inflatable children's arm floaties
+Надувной круг | Ҳалқаи бодӣ | Swim ring | swimming,kids,pools | an inflatable swim ring
+Доска для плавания | Тахтаи шиноварӣ | Kickboard | swimming | a foam swimming kickboard
+Каркасный бассейн | Ҳавзи чаҳорчӯбадор | Frame pool | pools | an above ground metal frame swimming pool
+Надувной бассейн | Ҳавзи бодӣ | Inflatable pool | pools,kids | an inflatable swimming pool
+Насос для бассейна | Насоси ҳавз | Pool pump | pools | a swimming pool filter pump
+Беговая дорожка | Роҳчаи давидан | Treadmill | fitness | a treadmill running machine
+Велотренажёр | Велотренажёр | Exercise bike | fitness | a stationary exercise bike
+Эллиптический тренажёр | Тренажёри эллиптикӣ | Elliptical trainer | fitness | an elliptical cross trainer machine
+Гребной тренажёр | Тренажёри заврақронӣ | Rowing machine | fitness | an indoor rowing machine
+Степпер | Степпер | Stepper | fitness | a mini stepper exercise machine
+Силовой тренажёр | Тренажёри қувва | Strength machine | fitness | a multi gym strength training machine with weight stack
+Скамья для жима | Скамейкаи машқ | Weight bench | fitness | a weight lifting bench
+Силовая рама | Чорчӯбаи қувва | Power rack | fitness | a power rack squat rack
+Гантели | Гантелҳо | Dumbbells | fitness | a pair of dumbbells
+Разборные гантели | Гантелҳои ҷудошаванда | Adjustable dumbbells | fitness | adjustable dumbbells with removable plates
+Гиря | Гиря | Kettlebell | fitness | a kettlebell
+Штанга | Штанга | Barbell | fitness | a barbell with weight plates
+Диски для штанги | Гирдаҳои штанга | Weight plates | fitness | round barbell weight plates
+Гриф для штанги | Меҳвари штанга | Barbell bar | fitness | an empty steel barbell bar
+Утяжелители | Вазнинкунандаҳо | Ankle weights | fitness,running | ankle and wrist weights with straps
+Турник | Турник | Pull-up bar | fitness,playgrounds | a pull-up bar
+Брусья | Брусҳо | Dip bars | fitness,playgrounds | parallel dip bars
+Шведская стенка | Девори шведӣ | Wall bars | fitness,playgrounds,kids | wooden gymnastics wall bars ladder
+Ролик для пресса | Ғилдираки пресс | Ab roller | fitness | an ab roller wheel
+Скакалка | Ресмони ҷаҳидан | Skipping rope | fitness,martial-arts | a jump rope
+Эспандер | Эспандер | Resistance band | fitness | resistance bands with handles
+Фитнес-резинки | Резинаҳои фитнес | Fitness loop bands | fitness,yoga | colorful fitness loop bands
+Кистевой эспандер | Эспандери даст | Hand grip | fitness | a hand grip strengthener
+Упоры для отжиманий | Такягоҳи отжимание | Push-up stands | fitness | push-up stands handles
+Медбол | Тӯби вазнин | Medicine ball | fitness | a heavy medicine ball
+Перчатки для фитнеса | Дастпӯшаки фитнес | Gym gloves | fitness | fingerless weight lifting gym gloves
+Пояс для тяжёлой атлетики | Камари вазнбардорӣ | Weightlifting belt | fitness | a weightlifting leather belt
+Хулахуп | Ҳулаҳуп | Hula hoop | fitness,kids | a hula hoop
+Батут | Батут | Trampoline | kids,fitness,playgrounds | a trampoline
+Массажный пистолет | Массажёри дастӣ | Massage gun | fitness | a percussion massage gun
+Напольные весы | Тарозуи фаршӣ | Body scale | fitness | a bathroom body scale
+Коврик для йоги | Гилемчаи йога | Yoga mat | yoga,fitness | a rolled yoga mat
+Блок для йоги | Блоки йога | Yoga block | yoga | a foam yoga block brick
+Фитбол | Фитбол | Gym ball | yoga,fitness | a large inflatable exercise ball, swiss ball
+Массажный ролик | Ғилдираки массаж | Foam roller | yoga,fitness | a cylindrical foam roller
+Боксёрские перчатки | Дастпӯшаки бокс | Boxing gloves | martial-arts | boxing gloves
+Перчатки для ММА | Дастпӯшаки ММА | MMA gloves | martial-arts | open finger MMA gloves
+Боксёрский мешок | Халтаи бокс | Punching bag | martial-arts | a hanging cylindrical heavy punching bag
+Боксёрская груша | Груши бокс | Speed bag | martial-arts | a small boxing speed bag
+Боксёрский шлем | Кулоҳи бокс | Boxing headgear | martial-arts | boxing headgear helmet
+Боксёрские лапы | Панҷаҳои бокс | Focus mitts | martial-arts | boxing focus mitts pads
+Боксёрские бинты | Бинтҳои бокс | Hand wraps | martial-arts | boxing hand wraps
+Капа | Капа | Mouthguard | martial-arts | a sports mouthguard
+Кимоно | Кимоно | Kimono | martial-arts,apparel | a white judo karate gi kimono uniform
+Пояс для единоборств | Камари санъати ҳарбӣ | Martial arts belt | martial-arts | a folded karate belt
+Борцовки | Пойафзоли гӯштин | Wrestling shoes | martial-arts,apparel | wrestling boxing shoes high ankle
+Татами | Татами | Tatami mats | martial-arts,fitness | interlocking foam puzzle tatami floor mats
+Велосипед | Велосипед | Bicycle | cycling | a bicycle
+Горный велосипед | Велосипеди кӯҳӣ | Mountain bike | cycling | a mountain bike with thick tires
+Шоссейный велосипед | Велосипеди шоссегӣ | Road bike | cycling | a road racing bike with drop handlebars
+Детский велосипед | Велосипеди кӯдакона | Kids bike | cycling,kids | a small children's bicycle with training wheels
+Беговел | Велосипеди бепедал | Balance bike | cycling,kids | a toddler balance bike without pedals
+Самокат | Самокат | Kick scooter | cycling,kids | a kick scooter
+Электросамокат | Самокати барқӣ | Electric scooter | cycling | an electric scooter
+Велосипедный шлем | Кулоҳи велосипед | Bike helmet | cycling | a bicycle helmet
+Велосипедный замок | Қулфи велосипед | Bike lock | cycling | a bicycle lock
+Насос | Насос | Pump | cycling,football | a hand air pump for balls and bicycle tires
+Велоперчатки | Дастпӯшаки велосипедронӣ | Cycling gloves | cycling | cycling gloves
+Ролики | Роликҳо | Inline skates | kids,winter | inline roller skates
+Скейтборд | Скейтборд | Skateboard | kids | a skateboard
+Комплект защиты | Маҷмӯи ҳимоя | Protective pads set | kids,cycling | a set of knee and elbow protective pads for skating
+Кроссовки для бега | Кроссовкаи давидан | Running shoes | running,apparel | running shoes
+Кроссовки | Кроссовка | Sneakers | apparel | casual sneakers
+Кеды | Кед | Canvas sneakers | apparel | canvas sneakers
+Шлёпанцы | Шиппак | Slides | apparel,swimming | slides sandals, rubber slippers
+Спортивный костюм | Костюми варзишӣ | Tracksuit | apparel | a tracksuit jacket and pants
+Спортивная футболка | Футболкаи варзишӣ | Sports T-shirt | apparel | a sports t-shirt
+Майка | Майка | Tank top | apparel | a sleeveless sports tank top
+Спортивные шорты | Шорти варзишӣ | Sports shorts | apparel | sports shorts
+Спортивные штаны | Шими варзишӣ | Sports pants | apparel | jogger sweatpants
+Легинсы | Легинс | Leggings | apparel,yoga | women's sports leggings
+Спортивный топ | Топи варзишӣ | Sports top | apparel,yoga | a women's athletic crop top product photo
+Худи | Худи | Hoodie | apparel | a hoodie sweatshirt
+Спортивная куртка | Куртаи варзишӣ | Sports jacket | apparel | a sports windbreaker jacket
+Зимняя куртка | Куртаи зимистона | Winter jacket | apparel,winter | a warm puffer winter jacket
+Термобельё | Либоси таги гарм | Thermal underwear | apparel,winter | a long sleeve compression base layer shirt
+Носки | Ҷӯроб | Socks | apparel | a pair of short sports socks
+Кепка | Кепка | Cap | apparel | a baseball cap
+Шапка | Кулоҳ | Beanie | apparel,winter | a knitted winter beanie hat
+Зимние перчатки | Дастпӯшаки зимистона | Winter gloves | apparel,winter | warm winter ski gloves
+Повязка на голову | Сарбанди варзишӣ | Headband | apparel,running | a sports sweat headband
+Секундомер | Сониясанҷ | Stopwatch | running | a digital sports stopwatch
+Фитнес-браслет | Дастпонаи фитнес | Fitness tracker | running,fitness | a fitness tracker smart watch band
+Барьер легкоатлетический | Монеаи варзиши сабук | Hurdle | running | a track and field hurdle
+Спортивная сумка | Сумкаи варзишӣ | Sports bag | apparel,fitness | a sports duffel gym bag
+Рюкзак | Борхалта | Backpack | hiking,apparel | a backpack
+Туристический рюкзак | Борхалтаи сайёҳӣ | Hiking backpack | hiking | a large hiking trekking backpack with straps
+Бутылка для воды | Зарфи об | Water bottle | fitness,running,hiking | a sports water bottle
+Шейкер | Шейкер | Shaker | fitness | a protein shaker bottle
+Термос | Термос | Thermos | hiking | a steel thermos flask
+Палатка | Хайма | Tent | hiking | a camping tent
+Спальный мешок | Халтаи хоб | Sleeping bag | hiking | a sleeping bag
+Туристический коврик | Гилемчаи сайёҳӣ | Camping mat | hiking | a camping sleeping pad mat
+Складной стул | Курсии қатшаванда | Folding chair | hiking | a folding camping chair
+Складной стол | Мизи қатшаванда | Folding table | hiking | a folding camping table
+Треккинговые палки | Асоҳои сайёҳӣ | Trekking poles | hiking | trekking poles
+Треккинговые ботинки | Мӯзаи кӯҳӣ | Hiking boots | hiking,apparel | hiking boots
+Фонарь | Чароғи дастӣ | Flashlight | hiking | a camping lantern flashlight headlamp
+Газовая горелка | Газпази сайёҳӣ | Camping stove | hiking | a portable camping gas stove
+Бинокль | Дурбин | Binoculars | hiking | binoculars
+Компас | Қутбнамо | Compass | hiking | a compass
+Мангал | Мангал | Barbecue grill | hiking | a barbecue charcoal grill
+Удочка | Шасти моҳигирӣ | Fishing rod | hiking | a fishing rod with reel
+Надувная лодка | Қаиқи бодӣ | Inflatable boat | hiking,swimming | an inflatable boat
+Лыжи | Лижа | Skis | winter | a pair of skis
+Сноуборд | Сноуборд | Snowboard | winter | a snowboard
+Лыжные ботинки | Мӯзаи лижа | Ski boots | winter | ski boots
+Лыжный шлем | Кулоҳи лижа | Ski helmet | winter | a ski snowboard helmet
+Лыжная маска | Айнаки лижа | Ski goggles | winter | ski snowboard goggles
+Коньки | Конки | Ice skates | winter | ice skates
+Санки | Чана | Sled | winter,kids | a snow sled
+Тюбинг | Тюбинг | Snow tube | winter,kids | a round inflatable snow tube
+Хоккейная клюшка | Чавгони хоккей | Hockey stick | winter | an ice hockey stick
+Хоккейная шайба | Шайбаи хоккей | Hockey puck | winter | a black hockey puck
+Бильярдный стол | Мизи билярд | Billiard table | billiards | a pool billiard table
+Бильярдный кий | Кийи билярд | Billiard cue | billiards | a wooden billiard cue stick
+Бильярдные шары | Тӯбҳои билярд | Billiard balls | billiards | a set of billiard pool balls
+Мел для бильярда | Бӯри билярд | Billiard chalk | billiards | a cube of billiard chalk
+Настольный футбол | Футболи рӯи миз | Table football | kids,billiards | a foosball table
+Шахматы | Шоҳмот | Chess | kids | a chess set with board
+Нарды | Нард | Backgammon | kids | a backgammon board game
+Дартс | Дартс | Darts | kids | a dartboard with darts
+Детские качели | Алвонҷаки кӯдакона | Kids swing | playgrounds,kids | a children's swing set
+Детская горка | Лағжонаки кӯдакона | Kids slide | playgrounds,kids | a children's playground slide
+Детская площадка | Майдончаи кӯдакона | Playground | playgrounds,kids | a children's outdoor playground structure
+Уличный тренажёр | Тренажёри кӯчагӣ | Outdoor gym machine | playgrounds | an outdoor street workout gym machine
+Искусственный газон | Алафи сунъӣ | Artificial grass | playgrounds,football | artificial grass turf roll
+Судейский свисток | Ҳуштаки довар | Whistle | football,basketball | a referee whistle
+Кубок | Ҷом | Trophy cup | football | a golden trophy cup
+Медаль | Медал | Medal | running | a sports medal with ribbon

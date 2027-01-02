@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { after } from "next/server";
 import Image from "next/image";
 import { and, asc, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
-import { Plus, Search } from "lucide-react";
+import { CircleCheck, Plus, Search } from "lucide-react";
 import { db, schema as s } from "@/db";
 import { requirePage, can } from "@/lib/auth";
+import { translateLeftovers } from "@/lib/translate-leftovers";
 import { PageHead, BtnLink, Badge, PRODUCT_STATUS, inputCls } from "@/components/admin/ui";
 import ProductRowActions from "@/components/admin/ProductRowActions";
 
@@ -21,6 +23,7 @@ const FLAGS: Record<string, { title: string; where: SQL; hint?: string }> = {
 export default async function Products({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const u = await requirePage("products.view");
   const sp = await searchParams;
+  after(translateLeftovers);
   const flag = sp.flag && FLAGS[sp.flag] ? sp.flag : undefined;
   const where: SQL[] = [];
   if (flag) where.push(FLAGS[flag].where);
@@ -52,6 +55,16 @@ export default async function Products({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHead title={flag ? FLAGS[flag].title : "Товары"} subtitle={flag && FLAGS[flag].hint ? FLAGS[flag].hint : `${rows.length} товаров`} actions={can(u, "products.create") && <BtnLink href="/admin/products/new"><Plus className="size-4" />Добавить товар</BtnLink>} />
+      {sp.done && (() => {
+        const r = rows.find((x) => x.p.id === Number(sp.id));
+        return (
+          <div role="status" data-testid="done" className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+            <span className="flex items-center gap-2 font-semibold"><CircleCheck className="size-5 text-emerald-600" />{sp.done === "published" ? "Опубликовано на сайте" : "Сохранено"}{r?.name ? `: ${r.name}` : ""}</span>
+            {sp.done === "published" && r && <a href={`/ru/p/${r.p.slug}`} target="_blank" rel="noreferrer" className="font-semibold underline">Посмотреть на сайте</a>}
+            {sp.warn && <span className="w-full text-xs text-emerald-800">Часть текста пока не переведена. Сайт попробует перевести ещё раз сам.</span>}
+          </div>
+        );
+      })()}
       <form className="mb-4 grid gap-2 rounded-2xl border border-zinc-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]">
         {flag && <input type="hidden" name="flag" value={flag} />}
         <label className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" /><input name="q" defaultValue={sp.q} placeholder="Название, артикул…" className={inputCls + " pl-9"} /></label>
@@ -64,7 +77,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
       <div className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
         <table className="w-full min-w-[980px] text-sm">
           <thead className="bg-zinc-50 text-left text-xs uppercase tracking-wide text-zinc-500">
-            <tr><th className="px-4 py-3">Товар</th><th>Категории</th><th>Цена</th><th>Статус</th><th className="text-center">Хит</th><th className="text-center">Новинка</th><th className="text-center">Попул.</th><th className="text-center">Скидка</th><th className="text-center">Главная</th><th className="text-center">Наличие</th><th className="pr-4" /></tr>
+            <tr><th className="px-4 py-3">Товар</th><th>Категории</th><th>Цена</th><th>Статус</th><th className="text-center">Хит</th><th className="text-center">Новинка</th><th className="text-center">Скидка</th><th className="text-center">Главная</th><th className="pr-4" /></tr>
           </thead>
           <tbody>
             {rows.map(({ p, name, brand, image, cats, imgCount, variants }) => (
@@ -82,7 +95,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
                 <td className="pr-4 text-right"><Link href={`/admin/products/${p.id}`} className="text-sm font-semibold text-brand">Открыть</Link></td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={11} className="py-16 text-center text-zinc-400">Товары не найдены</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={9} className="py-16 text-center text-zinc-400">Товары не найдены</td></tr>}
           </tbody>
         </table>
       </div>
