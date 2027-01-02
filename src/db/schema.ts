@@ -314,6 +314,18 @@ export const orders = pgTable("orders", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("orders_created_idx").on(t.createdAt), index("orders_status_idx").on(t.status), index("orders_account_idx").on(t.accountId)]);
 
+/** What changed in a courier's deliveries: stays on his page until he taps it. */
+export const courierNotices = pgTable("courier_notices", {
+  id: serial("id").primaryKey(),
+  courierId: integer("courier_id").notNull().references(() => couriers.id, { onDelete: "cascade" }),
+  /** null when the order is not his any more (or was deleted) */
+  orderId: integer("order_id").references(() => orders.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  text: text("text"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  seenAt: timestamp("seen_at", { withTimezone: true }),
+}, (t) => [index("courier_notices_courier").on(t.courierId, t.seenAt)]);
+
 export const orderItems = pgTable("order_items", {
   id: serial("id").primaryKey(),
   orderId: integer("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),

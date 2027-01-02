@@ -5,6 +5,7 @@ import { db, schema as s } from "@/db";
 import { requirePage } from "@/lib/auth";
 import { PageHead, somoni, dt, inputCls } from "@/components/admin/ui";
 import { ResetRequest } from "@/components/admin/ResetRequest";
+import { ClickRow } from "@/components/admin/ClickRow";
 import { ActBtn } from "@/components/admin/editors";
 import { eraseCustomerData } from "@/app/admin/actions/manage";
 
@@ -23,7 +24,7 @@ export default async function Customers({ searchParams }: { searchParams: Promis
   const resets = await db.select({ id: s.accounts.id, name: s.accounts.name, phone: s.accounts.phone, at: s.accounts.resetAskedAt }).from(s.accounts).where(isNotNull(s.accounts.resetAskedAt)).orderBy(asc(s.accounts.resetAskedAt)).limit(50);
   return (
     <>
-      <PageHead title="Покупатели" subtitle="Создаются автоматически при оформлении заказа (по номеру телефона)." />
+      <PageHead title="Покупатели" subtitle="Нажмите на покупателя, чтобы увидеть его заказы и оплаты." />
       {resets.length > 0 && (
         <section className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4">
           <h2 className="font-display text-lg font-bold">Забыли пароль: {resets.length}</h2>
@@ -37,11 +38,11 @@ export default async function Customers({ searchParams }: { searchParams: Promis
           <thead className="bg-zinc-50 text-left text-xs uppercase tracking-wide text-zinc-500"><tr><th className="px-4 py-3">Покупатель</th><th>Город</th><th>Заказов</th><th>Сумма покупок</th><th>Последний заказ</th><th>Первый визит</th><th /></tr></thead>
           <tbody>
             {rows.map(({ c, acc, orders, spent, last }) => (
-              <tr key={c.id} className="border-t border-zinc-100">
-                <td className="px-4 py-3"><b>{c.name}</b>{acc && <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">есть аккаунт</span>}<div className="text-xs text-zinc-500"><Link href={`/admin/orders?q=${encodeURIComponent(c.phone)}`} className="hover:text-brand">{c.phone}</Link></div></td>
+              <ClickRow key={c.id} href={`/admin/customers/${c.id}`} className="border-t border-zinc-100">
+                <td className="px-4 py-3"><Link href={`/admin/customers/${c.id}`} className="font-bold hover:text-brand">{c.name}</Link>{acc && <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">есть аккаунт</span>}<div className="text-xs text-zinc-500">{c.phone}</div></td>
                 <td>{c.city}</td><td>{orders}</td><td className="font-semibold">{somoni(Number(spent))}</td><td className="text-xs">{last ? dt(last) : "—"}</td><td className="text-xs">{dt(c.createdAt)}</td>
                 <td className="pr-4 text-right">{u.isOwner && <ActBtn fn={eraseCustomerData.bind(null, c.id)} variant="ghost" confirmText={`Удалить личные данные покупателя ${c.name} (${c.phone})? Имя, телефон и адрес будут стёрты из всех его заказов. Суммы заказов останутся для учёта. Отменить нельзя.`}>Удалить данные</ActBtn>}</td>
-              </tr>
+              </ClickRow>
             ))}
             {rows.length === 0 && <tr><td colSpan={7} className="py-16 text-center text-zinc-400">Покупателей пока нет</td></tr>}
           </tbody>

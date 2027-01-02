@@ -1,5 +1,5 @@
 import "server-only";
-import { sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 
 export type LedgerEntry = {
@@ -43,3 +43,13 @@ export async function courierFeed(courierId: number) {
   }));
 }
 export type FeedItem = Awaited<ReturnType<typeof courierFeed>>[number];
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+const T = { timeZone: "Asia/Dushanbe" } as const;
+export const whenText = (d: Date | null) => (d ? `${d.toLocaleDateString("ru-RU", { ...T, day: "numeric", month: "long" })}, ${d.toLocaleTimeString("ru-RU", { ...T, hour: "2-digit", minute: "2-digit" })}` : "без срока");
+/** Tells the courier what changed. Never call it for what he did himself. */
+export async function tellCourier(tx: Tx, courierId: number | null, orderId: number | null, title: string, text?: string | null) {
+  if (courierId) await tx.insert(s.courierNotices).values({ courierId, orderId, title, text: text || null });
+}
+/** Changes he has not tapped yet, oldest first. */
+export const unseenNotices = (courierId: number) => db.select().from(s.courierNotices).where(and(eq(s.courierNotices.courierId, courierId), isNull(s.courierNotices.seenAt))).orderBy(asc(s.courierNotices.id)).limit(50);

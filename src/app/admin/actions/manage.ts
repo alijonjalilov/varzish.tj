@@ -1,7 +1,10 @@
 "use server";
+import { normalizePhone } from "@/lib/format";
+import { tellCourier, whenText } from "@/lib/couriers";
+import { fixTown, isDushanbe } from "@/lib/town";
 import { autoTranslate, type Tri } from "@/lib/translate";
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema as s } from "@/db";
 import { requireAction, audit, hashPassword, normLogin, LOGIN_RE, MIN_PASSWORD } from "@/lib/auth";
@@ -94,6 +97,7 @@ export async function deleteBrand(id: number): Promise<R> {
 }
 
 /* ============================== Orders ============================== */
+const STATUS_RU: Record<string, string> = { NEW: "Новый", CONFIRMED: "Подтверждён", PREPARING: "Подтверждён", SHIPPED: "Доставляется", DELIVERED: "Доставлен", CANCELLED: "Отменён" };
 const STATUSES = ["NEW", "CONFIRMED", "PREPARING", "SHIPPED", "DELIVERED", "CANCELLED"] as const;
 export async function setOrderStatus(id: number, status: (typeof STATUSES)[number]): Promise<R> {
   try {
@@ -111,6 +115,7 @@ export async function setOrderStatus(id: number, status: (typeof STATUSES)[numbe
     await db.transaction(async (tx) => {
       await tx.update(s.orders).set({ status: st, updatedAt: new Date(), deliveredAt: st === "DELIVERED" ? new Date() : o.status === "DELIVERED" ? null : o.deliveredAt }).where(eq(s.orders.id, id));
       await tx.insert(s.orderEvents).values({ orderId: id, userId: u.id, type: "STATUS", fromValue: o.status, toValue: st });
+      if (o.deliveryMethod !== "PICKUP") await tellCourier(tx, o.courierId, id, st === "CANCELLED" ? `Заказ №${o.number} отменён` : `Заказ №${o.number}: статус «${STATUS_RU[st]}»`, st === "CANCELLED" ? "Везти его не нужно." : st === "CONFIRMED" ? "Пока не везите, менеджер вернул заказ на шаг назад." : null);
     });
     await audit(u.id, "order.status", "order", id, { from: o.status, to: st });
     revalidatePath(`/admin/orders/${id}`); return { ok: true };
@@ -125,6 +130,7 @@ export async function setDeliveryFee(id: number, fee: number): Promise<R> {
     await db.transaction(async (tx) => {
       await tx.update(s.orders).set({ deliveryFee: f, deliveryFeeStatus: "FIXED", updatedAt: new Date() }).where(eq(s.orders.id, id));
       await tx.insert(s.orderEvents).values({ orderId: id, userId: u.id, type: "FEE", fromValue: o.deliveryFeeStatus === "PENDING" ? "Уточняется" : String((o.deliveryFee ?? 0) / 100), toValue: String(f / 100) });
+      if (o.deliveryFee !== f) await tellCourier(tx, o.courierId, id, `Заказ №${o.number}: ваша оплата ${f / 100} смн`);
     });
     await audit(u.id, "order.fee", "order", id, { fee: f });
     revalidatePath(`/admin/orders/${id}`); return { ok: true };
@@ -500,8 +506,45 @@ export async function handToCourier(orderId: number, input: { courierId: number;
       if (wasPending || o.deliveryFee !== d.fee) await tx.insert(s.orderEvents).values({ orderId, userId: u.id, type: "FEE", fromValue: wasPending ? "Уточняется" : String((o.deliveryFee ?? 0) / 100), toValue: String(d.fee / 100) });
       if (o.courierId !== c.id) await tx.insert(s.orderEvents).values({ orderId, userId: u.id, type: "COURIER", toValue: c.name });
       if (o.status !== "SHIPPED") await tx.insert(s.orderEvents).values({ orderId, userId: u.id, type: "STATUS", fromValue: o.status, toValue: "SHIPPED" });
+      const n = `Заказ №${o.number}`, place = [o.city, o.address].filter(Boolean).join(", ");
+      if (o.courierId !== c.id) {
+        await tellCourier(tx, c.id, orderId, `${n}: вам новая доставка`, [deadline && `До ${whenText(deadline)}`, place].filter(Boolean).join(" · "));
+        await tellCourier(tx, o.courierId, null, `${n} больше не ваш`, "Его повезёт другой доставщик.");
+      } else {
+        if (o.status !== "SHIPPED") await tellCourier(tx, c.id, orderId, `${n}: можно везти`, place);
+        if ((o.deliveryDeadline?.getTime() ?? 0) !== (deadline?.getTime() ?? 0)) await tellCourier(tx, c.id, orderId, `${n}: изменилось время`, `Было: ${whenText(o.deliveryDeadline)}. Стало: ${whenText(deadline)}.`);
+        if ((o.courierNote ?? "") !== d.note) await tellCourier(tx, c.id, orderId, `${n}: ${d.note ? "новый комментарий" : "комментарий убран"}`, d.note);
+        if (!wasPending && o.deliveryFee !== d.fee) await tellCourier(tx, c.id, orderId, `${n}: изменилась ваша оплата`, `Было ${(o.deliveryFee ?? 0) / 100} смн, стало ${d.fee / 100} смн.`);
+      }
     });
     await audit(u.id, "order.courier", "order", orderId, { courierId: c.id, deadline: d.deadline, fee: d.fee });
+    revalidatePath(`/admin/orders/${orderId}`); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/** The customer called and changed something: name, phones, address or comment. The courier sees what exactly. */
+const DetailsIn = z.object({ name: z.string().trim().min(2, "Напишите имя").max(80), phone: z.string().max(25), phone2: z.string().max(25), city: z.string().trim().max(80), address: z.string().trim().max(300), comment: z.string().trim().max(1000) });
+export async function saveOrderDetails(orderId: number, input: z.input<typeof DetailsIn>): Promise<R> {
+  try {
+    const u = await requireAction("orders.manage");
+    const d = DetailsIn.parse(input);
+    const o = await db.query.orders.findFirst({ where: eq(s.orders.id, z.number().int().positive().parse(orderId)) });
+    if (!o) return { ok: false, error: "Заказ не найден" };
+    if (["DELIVERED", "CANCELLED"].includes(o.status)) return { ok: false, error: "Заказ уже завершён, менять нельзя" };
+    const phone = normalizePhone(d.phone), phone2 = d.phone2.trim() ? normalizePhone(d.phone2) : null;
+    if (!phone || (d.phone2.trim() && !phone2)) return { ok: false, error: "Проверьте номер телефона" };
+    const pickup = o.deliveryMethod === "PICKUP", city = pickup ? "" : fixTown(d.city, "ru"), address = pickup ? null : d.address;
+    if (!pickup && (city.length < 2 || d.address.length < 3)) return { ok: false, error: "Напишите город и адрес" };
+    const place = (c: string, a: string | null) => [c, a].filter(Boolean).join(", ");
+    const diff = ([["Адрес", place(o.city, o.address), place(city, address)], ["Телефон", [o.phone, o.phone2].filter(Boolean).join(", "), [phone, phone2].filter(Boolean).join(", ")], ["Имя", o.name, d.name], ["Комментарий покупателя", o.comment ?? "", d.comment]] as const).filter(([, a, b]) => a !== b);
+    if (!diff.length) return { ok: true };
+    await db.transaction(async (tx) => {
+      await tx.update(s.orders).set({ name: d.name, phone, phone2, city, address, comment: d.comment || null, ...(pickup ? {} : { deliveryMethod: isDushanbe(city) ? "DUSHANBE" as const : "REGIONS" as const }), updatedAt: new Date() }).where(eq(s.orders.id, orderId));
+      // the history keeps what was changed, not the old personal data
+      await tx.insert(s.orderEvents).values({ orderId, userId: u.id, type: "EDIT", message: diff.map(([k]) => k).join(", ") });
+      for (const [k, , b] of diff) await tellCourier(tx, o.courierId, orderId, `Заказ №${o.number}: ${{ Адрес: "изменился адрес", Телефон: "изменился телефон", Имя: "изменилось имя", "Комментарий покупателя": "новый комментарий покупателя" }[k]}`, b ? `Теперь: ${b}` : "Комментарий убран.");
+    });
+    await audit(u.id, "order.details", "order", orderId, { changed: diff.map(([k]) => k) });
     revalidatePath(`/admin/orders/${orderId}`); return { ok: true };
   } catch (e) { return fail(e); }
 }
@@ -523,6 +566,8 @@ export async function deleteOrders(ids: number[]): Promise<R & { deleted?: numbe
   try {
     const u = await requireAction("owner");
     const list = z.array(z.number().int().positive()).min(1).max(500).parse(ids);
+    const his = await db.select({ n: s.orders.number, c: s.orders.courierId }).from(s.orders).where(and(inArray(s.orders.id, list), isNotNull(s.orders.courierId), notInArray(s.orders.status, ["DELIVERED", "CANCELLED"])));
+    if (his.length) await db.transaction(async (tx) => { for (const o of his) await tellCourier(tx, o.c, null, `Заказ №${o.n} удалён`, "Везти его не нужно."); });
     const gone = await db.delete(s.orders).where(inArray(s.orders.id, list)).returning({ id: s.orders.id, number: s.orders.number });
     await audit(u.id, "order.bulk_delete", "order", undefined, { count: gone.length, numbers: gone.map((g) => g.number) });
     revalidatePath("/admin/orders"); revalidatePath("/admin");

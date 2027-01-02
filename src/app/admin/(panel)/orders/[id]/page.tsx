@@ -4,17 +4,18 @@ import { notFound } from "next/navigation";
 import { desc, eq, sql } from "drizzle-orm";
 import { Phone, MapPin, MessageSquare, ExternalLink } from "lucide-react";
 import { db, schema as s } from "@/db";
-import { requirePage } from "@/lib/auth";
+import { requirePage, can } from "@/lib/auth";
+import { OrderDetails } from "@/components/admin/OrderDetails";
 import { Card, PageHead, Badge, ORDER_STATUS, METHOD, somoni, dt } from "@/components/admin/ui";
 import { AutoRefresh } from "@/components/admin/AutoRefresh";
 import { HistoryButton, OrderSteps } from "@/components/admin/OrderFlow";
 
 export const metadata = { title: "Заказ" };
 const TONE = { zinc: "bg-zinc-100 text-zinc-800", green: "bg-emerald-100 text-emerald-800", amber: "bg-amber-100 text-amber-900", red: "bg-red-100 text-red-800", blue: "bg-sky-100 text-sky-800", brand: "bg-brand text-white" };
-const EV: Record<string, string> = { CREATED: "Заказ создан", STATUS: "Статус", FEE: "Стоимость доставки", NOTE: "Комментарий", COURIER: "Доставщик", RECEIVED: "Ответ покупателя «Получили заказ?»" };
+const EV: Record<string, string> = { CREATED: "Заказ создан", STATUS: "Статус", FEE: "Стоимость доставки", NOTE: "Комментарий", COURIER: "Доставщик", EDIT: "Изменили", RECEIVED: "Ответ покупателя «Получили заказ?»" };
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
-  await requirePage("orders.manage");
+  const me = await requirePage("orders.manage");
   const id = Number((await params).id);
   if (!Number.isInteger(id)) notFound();
   const o = await db.query.orders.findFirst({ where: eq(s.orders.id, id), with: { items: true, events: { with: { user: true }, orderBy: [desc(s.orderEvents.createdAt)] } } });
@@ -40,6 +41,18 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   ].filter(Boolean).join("\n");
   const st = ORDER_STATUS[o.status];
   const pickup = o.deliveryMethod === "PICKUP";
+  const canCustomers = can(me, "customers.view");
+  const customerBlock = <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                {o.customerId && canCustomers ? <Link href={`/admin/customers/${o.customerId}`} className="font-semibold hover:text-brand">{o.name}</Link> : <p className="font-semibold">{o.name}</p>}
+                <a href={`tel:${o.phone}`} className="mt-1 flex items-center gap-2 text-sm text-brand"><Phone className="size-4" />{o.phone}</a>
+                {o.phone2 && <a href={`tel:${o.phone2}`} className="mt-1 flex items-center gap-2 text-sm text-brand"><Phone className="size-4" />{o.phone2} <span className="text-xs text-zinc-500">доп.</span></a>}
+              </div>
+              <div className="flex items-start gap-2 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-zinc-400" /><p>{METHOD[o.deliveryMethod]}{!pickup && <><br /><b className="font-semibold">{[o.city, o.address].filter(Boolean).join(", ")}</b></>}</p></div>
+            </div>
+            {o.comment && <p className="mt-3 flex items-start gap-2 rounded-lg bg-zinc-50 p-2.5 text-sm"><MessageSquare className="mt-0.5 size-4 shrink-0 text-zinc-400" /><span><span className="text-zinc-500">Покупатель пишет: </span>{o.comment}</span></p>}
+          </>;
   const late = !!o.deliveryDeadline && o.deliveryDeadline < new Date() && o.status === "SHIPPED";
   return (
     <>
@@ -52,7 +65,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                 <li key={e.id} className="flex gap-3 text-sm">
                   <span className={`mt-1.5 size-2 shrink-0 rounded-full ${e.type === "NOTE" ? "bg-sky-500" : e.type === "FEE" ? "bg-amber-500" : "bg-brand"}`} />
                   <div className="flex-1">
-                    <p><b>{EV[e.type] ?? e.type}</b>{e.type === "STATUS" && <>: {ORDER_STATUS[e.fromValue ?? ""]?.label ?? e.fromValue} → {ORDER_STATUS[e.toValue ?? ""]?.label ?? e.toValue}</>}{e.type === "FEE" && <>: {e.fromValue} → {e.toValue} смн</>}{e.type === "COURIER" && <>: {e.toValue}</>}{e.type === "RECEIVED" && <>: {e.toValue === "yes" ? "да" : "нет"}</>}{e.type === "CREATED" && e.message === "oversized" && <> · есть крупногабаритный товар</>}</p>
+                    <p><b>{EV[e.type] ?? e.type}</b>{e.type === "STATUS" && <>: {ORDER_STATUS[e.fromValue ?? ""]?.label ?? e.fromValue} → {ORDER_STATUS[e.toValue ?? ""]?.label ?? e.toValue}</>}{e.type === "FEE" && <>: {e.fromValue} → {e.toValue} смн</>}{e.type === "COURIER" && <>: {e.toValue}</>}{e.type === "EDIT" && <>: {e.message?.toLowerCase()}</>}{e.type === "RECEIVED" && <>: {e.toValue === "yes" ? "да" : "нет"}</>}{e.type === "CREATED" && e.message === "oversized" && <> · есть крупногабаритный товар</>}</p>
                     {e.type === "NOTE" && <p className="mt-1 whitespace-pre-line rounded-lg bg-sky-50 p-2">{e.message}</p>}
                     <p className="text-xs text-zinc-400">{dt(e.createdAt)} · {e.user?.name ?? "покупатель"}</p>
                   </div>
@@ -82,15 +95,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             </div>
           </Card>
           <Card title={pickup ? "Покупатель" : "Покупатель и доставка"}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <p className="font-semibold">{o.name}</p>
-                <a href={`tel:${o.phone}`} className="mt-1 flex items-center gap-2 text-sm text-brand"><Phone className="size-4" />{o.phone}</a>
-                {o.phone2 && <a href={`tel:${o.phone2}`} className="mt-1 flex items-center gap-2 text-sm text-brand"><Phone className="size-4" />{o.phone2} <span className="text-xs text-zinc-500">доп.</span></a>}
-              </div>
-              <div className="flex items-start gap-2 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-zinc-400" /><p>{METHOD[o.deliveryMethod]}{!pickup && <><br /><b className="font-semibold">{[o.city, o.address].filter(Boolean).join(", ")}</b></>}</p></div>
-            </div>
-            {o.comment && <p className="mt-3 flex items-start gap-2 rounded-lg bg-zinc-50 p-2.5 text-sm"><MessageSquare className="mt-0.5 size-4 shrink-0 text-zinc-400" /><span><span className="text-zinc-500">Покупатель пишет: </span>{o.comment}</span></p>}
+            {["DELIVERED", "CANCELLED"].includes(o.status) ? customerBlock : (
+              <OrderDetails id={o.id} pickup={pickup} hasCourier={!!o.courierId} initial={{ name: o.name, phone: o.phone, phone2: o.phone2 ?? "", city: o.city, address: o.address ?? "", comment: o.comment ?? "" }}>{customerBlock}</OrderDetails>
+            )}
             {o.customerReceived != null && <p className={`mt-3 rounded-lg p-2.5 text-sm font-medium ${o.customerReceived ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>Покупатель ответил, что {o.customerReceived ? "получил заказ" : "НЕ получил заказ"} · {dt(o.customerReceivedAt!)}</p>}
             <p className="mt-3 text-xs text-zinc-500">Заказов с этого номера: {prev}{o.consentAt && <> · согласие на обработку данных: {dt(o.consentAt)}</>}</p>
           </Card>

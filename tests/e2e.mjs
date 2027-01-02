@@ -479,12 +479,29 @@ const kctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
 const k = await newPage(kctx); k.on("dialog", (d) => d.accept());
 await k.goto(BASE + "/admin/login"); await k.fill('input[name="login"]', "Kuryer1"); await k.fill('input[name="password"]', "12345");
 await k.click('button:has-text("Войти")'); await k.waitForURL(/\/admin\/courier/, { timeout: 15000 });
-const kt = await k.innerText("main");
+ok("courier: notice about the new delivery, tap opens its day", /вам новая доставка/.test(await k.innerText('[data-testid="notice"]')));
+await k.screenshot({ path: `${OUT}/m_courier_day.png` });
+await k.locator('[data-testid="notice"] button').first().click(); await k.waitForURL(/day=.*#o\d+/); await k.waitForTimeout(700);
+ok("courier: a tapped notice goes away for good", (await k.locator('[data-testid="notice"]').count()) === 0);
+const kt = await k.innerText("main"); const dayUrl = k.url().split("#")[0];
 ok("courier sees second phone", kt.includes("+992935554433"));
 ok("courier sees own order with phone, address and note", kt.includes("Регион Тест") && kt.includes("Худжанд") && kt.includes("Позвонить за 30 минут"));
 await k.goto(BASE + "/admin/orders", { waitUntil: "networkidle" });
 ok("courier cannot open admin orders", k.url().includes("/admin/courier"));
-await k.goto(BASE + "/admin/courier", { waitUntil: "networkidle" });
+await k.goto(dayUrl, { waitUntil: "networkidle" });
+// the customer calls: another address → the courier is told what exactly changed
+await a.goto(orderAdminUrl, { waitUntil: "networkidle" }); await a.click('button:has-text("Изменить данные")');
+await a.fill('input[name="o-city"]', "район Сино"); await a.fill('input[name="o-address"]', "ул. Айни, 5, кв 12"); await a.click('[data-testid="order-details"] button:has-text("Сохранить")'); await a.waitForSelector('[data-testid="order-details"]', { state: "detached" });
+await k.waitForSelector('[data-testid="notice"]:has-text("изменился адрес")', { timeout: 9000 }).catch(() => null);
+ok("courier: address change comes by itself", (await k.locator('[data-testid="notice"]:has-text("Теперь: Душанбе, район Сино, ул. Айни, 5")').count()) === 1);
+await k.screenshot({ path: `${OUT}/m_courier_notice.png`, fullPage: true });
+await k.click('[data-testid="notice"] button:has-text("Понятно")'); await k.waitForTimeout(900); ok("courier: «Понятно» puts the notice away", (await k.locator('[data-testid="notice"]').count()) === 0);
+await k.click('[data-testid="route"]'); const gm = decodeURIComponent(await k.getAttribute('[data-map="google"]', "href")); await k.waitForTimeout(400); await k.screenshot({ path: `${OUT}/m_maps.png` });
+ok("route: asks which map, address without the flat", (await k.locator("[data-map]").count()) >= 5 && gm.includes("ул. Айни, 5, Душанбе, район Сино, Таджикистан") && !gm.includes("кв"), gm); await k.keyboard.press("Escape");
+// another time
+await a.locator('[data-testid="order-steps"] button:has-text("Изменить")').click(); await a.locator('[data-testid="deadline"]').click(); await a.locator('[role="spinbutton"][aria-label="Часы"]').evaluate((e) => { e.scrollTop = 18 * 40; }); await a.waitForTimeout(500); await a.locator('[data-testid="step-2"] button:has-text("Готово")').click(); await a.locator('[data-testid="step-2"] button:has-text("Сохранить")').click();
+await k.waitForSelector('[data-testid="notice"]:has-text("изменилось время")', { timeout: 9000 }).catch(() => null);
+ok("courier: time change says what it was and what it is", /Было: .*17:00\. Стало: .*18:00/.test(await k.innerText('[data-testid="notice"]').catch(() => "")));
 await a.goto(orderAdminUrl, { waitUntil: "networkidle" });
 await a.click('button:has-text("Шаг назад")'); await a.waitForSelector('[data-testid="step-2"]');
 await k.waitForSelector('text=статус «Подтверждён»', { timeout: 9000 }).catch(() => null);
@@ -493,6 +510,9 @@ await a.click('button:has-text("Передать доставщику")'); await
 await k.waitForSelector('button:has-text("Доставлен")', { timeout: 9000 });
 await k.screenshot({ path: `${OUT}/m_courier.png`, fullPage: true });
 await k.click('button:has-text("Доставлен")'); await k.waitForTimeout(2000);
+await k.goto(BASE + "/admin/courier?tab=history", { waitUntil: "networkidle" }); ok("courier history: delivery and money", /Вам должны/.test(await k.innerText("main")) && /Регион Тест/.test(await k.innerText("main"))); await k.screenshot({ path: `${OUT}/m_courier_history.png` });
+await k.goto(BASE + "/admin/courier?tab=changes", { waitUntil: "networkidle" }); ok("courier changes: read ones are kept", (await k.locator('[data-testid="notice"][data-read]').count()) >= 2 && (await k.locator('[data-testid="notice"]').count()) >= 4); await k.screenshot({ path: `${OUT}/m_courier_changes.png` });
+await k.setViewportSize({ width: 1400, height: 900 }); await k.goto(dayUrl, { waitUntil: "networkidle" }); await k.screenshot({ path: `${OUT}/a_courier.png` });
 ok("courier marks order delivered", !(await k.innerText("main")).includes("Позвонить за 30 минут"));
 await kctx.close();
 await cust.waitForSelector("text=Вы получили заказ?", { timeout: 6000 }).catch(() => null);
@@ -593,6 +613,11 @@ await seen.screenshot({ path: `${OUT}/verified.png` }); await seen.close();
   await v.goto(BASE + "/ru/info/privacy", { waitUntil: "networkidle" }); await v.click('button:has-text("Только нужные")'); sent.length = 0; await v.goto(BASE + "/ru", { waitUntil: "networkidle" }); await v.waitForTimeout(1600); ok("answer changed on the privacy page: not counted any more", sent.length === 0);
   await vx.close();
 }
+// one customer: everything about him opens on tap
+await a.goto(BASE + "/admin/customers", { waitUntil: "networkidle" }); await a.locator('tr:has-text("Регион Тест") td').nth(2).click(); await a.waitForURL(/\/admin\/customers\/\d+$/); await a.waitForLoadState("networkidle");
+ok("customer page: history is folded", !(await a.innerText("main")).includes("Беговая дорожка")); await a.screenshot({ path: `${OUT}/a_customer.png` });
+await a.click('button:has-text("История заказов")'); await a.waitForTimeout(300); ok("customer: history opens with goods", (await a.innerText('[role="dialog"]')).includes("Беговая дорожка")); await a.screenshot({ path: `${OUT}/a_customer_history.png` }); await a.keyboard.press("Escape");
+await a.click('button:has-text("Оплаты")'); ok("customer: payments", /Оплачен/.test(await a.innerText('[role="dialog"]'))); await a.keyboard.press("Escape");
 // bulk delete orders
 await a.goto(BASE + "/admin/orders?tab=all", { waitUntil: "networkidle" });
 ok("checkboxes only in the select mode", !(await a.locator('input[data-bulk]').first().isVisible())); await a.click('button:has-text("Выбрать")');

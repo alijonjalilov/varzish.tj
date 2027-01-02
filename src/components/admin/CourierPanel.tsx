@@ -1,15 +1,12 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, BellRing, X, Loader2, PackageCheck, Truck } from "lucide-react";
-import { courierSetStatus } from "@/app/admin/actions/courier";
+import { Bell, BellRing, Loader2, PackageCheck, Truck } from "lucide-react";
+import clsx from "clsx";
+import { courierSeen, courierSetStatus } from "@/app/admin/actions/courier";
 
-type Item = { id: number; number: string; status: string; v: string };
-const ST: Record<string, string> = { NEW: "Новый", CONFIRMED: "Подтверждён", PREPARING: "Подтверждён", SHIPPED: "Доставляется", DELIVERED: "Доставлен", CANCELLED: "Отменён" };
-type Toast = { key: number; text: string; orderId: number };
-
-// Orders this courier changed himself — don't notify about his own actions
-const selfChanged = new Map<number, number>();
+type Item = { id: number; v: string };
+type Note = { id: number; title: string; text: string | null };
 
 function beep() {
   try {
@@ -21,15 +18,14 @@ function beep() {
   } catch { /* audio blocked until first tap */ }
 }
 
-/** Polls the courier's orders every 4 s and raises a visible + audible notification on any change. */
-export function CourierFeed({ initial }: { initial: Item[] }) {
+/** Asks the server every 4 s: new changes ring and appear on the page, anything else just refreshes it. */
+export function CourierFeed({ items, notices }: { items: Item[]; notices: number[] }) {
   const router = useRouter();
-  const known = useRef(new Map(initial.map((i) => [i.id, i])));
-  const [toasts, setToasts] = useState<Toast[]>([]);
+  const known = useRef({ v: "", ids: new Set<number>() });
   const [perm, setPerm] = useState<string>("unsupported");
+  const print = (x: Item[]) => x.map((i) => `${i.id}:${i.v}`).join(";");
   useEffect(() => { if ("Notification" in window) setPerm(Notification.permission); }, []);
-  useEffect(() => { known.current = new Map(initial.map((i) => [i.id, i])); }, [initial]);
-
+  useEffect(() => { known.current = { v: print(items), ids: new Set([...known.current.ids, ...notices]) }; }, [items, notices]);
   useEffect(() => {
     let busy = false;
     const tick = async () => {
@@ -38,51 +34,50 @@ export function CourierFeed({ initial }: { initial: Item[] }) {
         const r = await fetch("/api/courier/feed", { cache: "no-store" });
         if (r.status === 403) { router.refresh(); return; }
         if (!r.ok) return;
-        const { items } = (await r.json()) as { items: Item[] };
-        const next = new Map(items.map((i) => [i.id, i]));
-        const msgs: Toast[] = [];
-        for (const it of items) {
-          const old = known.current.get(it.id);
-          const mine = (selfChanged.get(it.id) ?? 0) > Date.now();
-          if (!old) msgs.push({ key: Math.random(), orderId: it.id, text: `Новый заказ №${it.number} назначен вам` });
-          else if (old.v !== it.v && !mine) msgs.push({ key: Math.random(), orderId: it.id, text: old.status !== it.status ? `Заказ №${it.number}: статус «${ST[it.status] ?? it.status}»` : `Заказ №${it.number} изменён (срок, комментарий или сумма)` });
-        }
-        for (const [id, old] of known.current) if (!next.has(id) && old.status !== "DELIVERED" && old.status !== "CANCELLED") msgs.push({ key: Math.random(), orderId: id, text: `Заказ №${old.number} снят с вас` });
-        known.current = next;
-        if (msgs.length) {
-          setToasts((t) => [...msgs, ...t].slice(0, 6));
+        const j = (await r.json()) as { items: Item[]; notices: Note[] };
+        const fresh = j.notices.filter((n) => !known.current.ids.has(n.id));
+        if (!fresh.length && print(j.items) === known.current.v) return;
+        known.current = { v: print(j.items), ids: new Set([...known.current.ids, ...fresh.map((n) => n.id)]) };
+        if (fresh.length) {
           beep(); navigator.vibrate?.([120, 60, 120]);
-          if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") {
-            for (const m of msgs) new Notification("Varzish — доставка", { body: m.text, tag: `o${m.orderId}` });
-          }
-          router.refresh();
+          if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") for (const n of fresh) { try { new Notification(n.title, { body: n.text ?? "", tag: `n${n.id}` }); } catch { /* not allowed on this phone */ } }
         }
+        router.refresh();
       } catch { /* offline: retry next tick */ } finally { busy = false; }
     };
     const id = setInterval(tick, 4000);
     document.addEventListener("visibilitychange", tick);
     return () => { clearInterval(id); document.removeEventListener("visibilitychange", tick); };
   }, [router]);
-
+  if (perm !== "default" && perm !== "denied") return null;
   return (
-    <>
-      {(perm === "default" || perm === "denied") && (
-        <button type="button" onClick={async () => { const p = await Notification.requestPermission(); setPerm(p); beep(); }} className="flex h-10 items-center gap-2 rounded-xl bg-zinc-900 px-4 text-sm font-semibold text-white">
-          <Bell className="size-4" />{perm === "denied" ? "Уведомления запрещены в браузере" : "Включить уведомления"}
-        </button>
-      )}
-      {perm === "granted" && <span className="flex items-center gap-1.5 text-sm text-emerald-700"><BellRing className="size-4" />Уведомления включены</span>}
-      <div className="fixed inset-x-3 top-16 z-50 space-y-2 sm:left-auto sm:right-4 sm:w-96" aria-live="assertive">
-        {toasts.map((t) => (
-          <div key={t.key} className="flex items-start gap-3 rounded-2xl bg-zinc-900 p-4 text-white shadow-2xl ring-2 ring-brand">
-            <BellRing className="mt-0.5 size-5 shrink-0 text-brand" />
-            <a href={`#o${t.orderId}`} className="flex-1 text-sm font-semibold">{t.text}</a>
-            <button type="button" onClick={() => setToasts((x) => x.filter((y) => y.key !== t.key))} aria-label="Закрыть"><X className="size-4 opacity-70" /></button>
-          </div>
-        ))}
-      </div>
-    </>
+    <button type="button" disabled={perm === "denied"} onClick={async () => { setPerm(await Notification.requestPermission()); beep(); }} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-white px-5 text-sm font-semibold disabled:text-zinc-500">
+      <Bell className="size-4" />{perm === "denied" ? "Уведомления запрещены в настройках браузера" : "Включить звук и уведомления"}
+    </button>
   );
+}
+
+/** A change he has to notice: tap opens the delivery, «Понятно» just puts it away. */
+export function NoticeCard({ id, title, text, at, href, plain }: Note & { at: string; href: string | null; /** already read: in the list of changes */ plain?: boolean }) {
+  const [gone, setGone] = useState(false);
+  const [pending, start] = useTransition();
+  const router = useRouter();
+  if (gone && !plain) return null;
+  const read = (then?: () => void) => start(async () => { const r = plain ? { ok: true } : await courierSeen(id); if (r.ok) { setGone(true); then?.(); router.refresh(); } });
+  return (
+    <div data-testid="notice" data-read={plain || undefined} className={clsx("relative rounded-[26px] p-5", plain ? "bg-white" : "anim-fade-up bg-[#EFA94A] text-zinc-950")}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+        {href ? <button type="button" disabled={pending} onClick={() => read(() => router.push(href))} className="text-left text-lg font-bold after:absolute after:inset-0 after:rounded-[26px]">{title}</button> : <b className="text-lg">{title}</b>}
+        <span className={clsx("text-sm", plain ? "text-zinc-500" : "text-zinc-900")}>{at}</span>
+      </div>
+      {text && <p className="mt-1.5 break-words leading-snug">{text}</p>}
+      {!plain && <button type="button" disabled={pending} onClick={() => read()} className="relative mt-4 flex h-12 items-center gap-2 rounded-full bg-white px-6 font-semibold">{pending && <Loader2 className="size-4 animate-spin" />}Понятно</button>}
+    </div>
+  );
+}
+export function AllSeen() {
+  const [pending, start] = useTransition(); const router = useRouter();
+  return <button type="button" disabled={pending} onClick={() => start(async () => { if ((await courierSeen("all")).ok) router.refresh(); })} className="flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-zinc-900 px-5 text-sm font-semibold text-white">{pending ? <Loader2 className="size-4 animate-spin" /> : <BellRing className="size-4 max-sm:hidden" />}Всё понятно</button>;
 }
 
 export function CourierOrderButtons({ id, status }: { id: number; status: string }) {
@@ -91,20 +86,16 @@ export function CourierOrderButtons({ id, status }: { id: number; status: string
   const router = useRouter();
   const go = (to: "SHIPPED" | "DELIVERED") => start(async () => {
     setErr(null);
-    selfChanged.set(id, Date.now() + 15000);
     const r = await courierSetStatus(id, to);
     if (!r.ok) setErr(r.error ?? "Ошибка"); else router.refresh();
   });
+  const btn = "flex h-14 w-full items-center justify-center gap-2 rounded-full font-bold text-white transition active:scale-[.99] disabled:opacity-60";
   return (
-    <div className="mt-4">
-      {(status === "CONFIRMED" || status === "PREPARING") && (
-        <button type="button" disabled={pending} onClick={() => go("SHIPPED")} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 font-bold text-white disabled:opacity-60">{pending ? <Loader2 className="size-4 animate-spin" /> : <Truck className="size-5" />}Забрал заказ, везу</button>
-      )}
-      {status === "SHIPPED" && (
-        <button type="button" disabled={pending} onClick={() => { if (confirm("Заказ передан покупателю?")) go("DELIVERED"); }} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 font-bold text-white disabled:opacity-60">{pending ? <Loader2 className="size-4 animate-spin" /> : <PackageCheck className="size-5" />}Доставлен</button>
-      )}
-      {status === "NEW" && <p className="text-center text-sm text-zinc-500">Ждём подтверждения заказа владельцем</p>}
-      {err && <p className="mt-2 rounded-lg bg-red-50 p-2 text-sm text-red-700">{err}</p>}
+    <div className="mt-2.5">
+      {(status === "CONFIRMED" || status === "PREPARING") && <button type="button" disabled={pending} onClick={() => go("SHIPPED")} className={clsx(btn, "bg-zinc-900")}>{pending ? <Loader2 className="size-4 animate-spin" /> : <Truck className="size-5" />}Забрал заказ, везу</button>}
+      {status === "SHIPPED" && <button type="button" disabled={pending} onClick={() => { if (confirm("Заказ передан покупателю?")) go("DELIVERED"); }} className={clsx(btn, "bg-emerald-700")}>{pending ? <Loader2 className="size-4 animate-spin" /> : <PackageCheck className="size-5" />}Доставлен</button>}
+      {status === "NEW" && <p className="text-center text-sm text-zinc-600">Ждём подтверждения заказа владельцем</p>}
+      {err && <p role="alert" className="mt-2 rounded-2xl bg-red-50 p-3 text-sm text-red-700">{err}</p>}
     </div>
   );
 }

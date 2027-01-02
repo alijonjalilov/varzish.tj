@@ -12,8 +12,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   if (u.role === "COURIER") {
     return (
       <div className="min-h-screen">
-        <Suspense><Sidebar items={[{ href: "/admin/courier", label: "Мои доставки", icon: "Truck", group: "Доставка" }]} user={{ name: u.name, email: u.login, isOwner: false, isCourier: true }} /></Suspense>
-        <main className="px-4 py-6 transition-[margin] lg:px-8 lg:py-8" style={{ marginLeft: "var(--admin-nav, 0px)" }}><div className="mx-auto max-w-[1280px]">{children}</div></main>
+        {children}
       </div>
     );
   }

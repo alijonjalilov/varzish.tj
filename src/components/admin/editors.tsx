@@ -34,11 +34,12 @@ export function Status({ err, ok }: { err: string | null; ok: boolean }) {
   if (ok) return <p className="flex items-center gap-1 text-sm font-medium text-emerald-700"><Check className="size-4" />Сохранено</p>;
   return null;
 }
-export function ActBtn({ fn, children, variant = "ghost", confirmText, className, title }: { fn: () => Promise<Res>; children: React.ReactNode; variant?: "primary" | "dark" | "ghost" | "danger"; confirmText?: string; className?: string; title?: string }) {
+export function ActBtn({ fn, children, variant = "ghost", confirmText, className, title, to }: { /** where to go when it worked */ to?: string; fn: () => Promise<Res>; children: React.ReactNode; variant?: "primary" | "dark" | "ghost" | "danger"; confirmText?: string; className?: string; title?: string }) {
   const { pending, err, run } = useAct();
+  const router = useRouter();
   return (
     <span className="inline-flex flex-col">
-      <Btn type="button" title={title} variant={variant} className={className} disabled={pending} onClick={() => { if (!confirmText || confirm(confirmText)) run(fn); }}>{pending ? <Loader2 className="size-4 animate-spin" /> : children}</Btn>
+      <Btn type="button" title={title} variant={variant} className={className} disabled={pending} onClick={() => { if (!confirmText || confirm(confirmText)) run(fn, to ? () => router.replace(to) : undefined); }}>{pending ? <Loader2 className="size-4 animate-spin" /> : children}</Btn>
       {err && <span className="mt-1 max-w-xs text-xs text-red-600">{err}</span>}
     </span>
   );

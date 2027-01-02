@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema as s } from "@/db";
 import { requireCourierAction, audit, ForbiddenError } from "@/lib/auth";
@@ -29,5 +29,19 @@ export async function courierSetStatus(orderId: number, to: "SHIPPED" | "DELIVER
   } catch (e) {
     if (e instanceof ForbiddenError) return { ok: false, error: "Нет доступа" };
     console.error(e); return { ok: false, error: "Ошибка" };
+  }
+}
+
+/** «Понятно»: the courier has read a change (or all of them). */
+export async function courierSeen(id: number | "all"): Promise<R> {
+  try {
+    const me = await requireCourierAction();
+    const one = id === "all" ? undefined : eq(s.courierNotices.id, z.number().int().positive().parse(id));
+    await db.update(s.courierNotices).set({ seenAt: new Date() }).where(and(eq(s.courierNotices.courierId, me.courierId), isNull(s.courierNotices.seenAt), one));
+    revalidatePath("/admin/courier");
+    return { ok: true };
+  } catch (e) {
+    if (!(e instanceof ForbiddenError)) console.error(e);
+    return { ok: false, error: "Не получилось, попробуйте ещё раз" };
   }
 }

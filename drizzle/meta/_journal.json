@@ -127,6 +127,13 @@
       "when": 1798897363614,
       "tag": "0017_visits",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798899295175,
+      "tag": "0018_courier_notices",
+      "breakpoints": true
     }
   ]
 }

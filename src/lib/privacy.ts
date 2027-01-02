@@ -11,6 +11,7 @@ export async function eraseCustomer(customerId: number): Promise<{ ok: boolean; 
     .where(and(eq(s.orders.customerId, customerId), notInArray(s.orders.status, ["DELIVERED", "CANCELLED"]))).limit(1);
   if (active.length) return { ok: false, error: "У покупателя есть незавершённые заказы. Сначала завершите или отмените их." };
   const done = await db.update(s.orders).set({ ...scrub, customerId: null }).where(eq(s.orders.customerId, customerId)).returning({ id: s.orders.id });
+  if (done.length) await db.delete(s.courierNotices).where(inArray(s.courierNotices.orderId, done.map((o) => o.id))); // they may hold the address
   const [gone] = await db.delete(s.customers).where(eq(s.customers.id, customerId)).returning({ phone: s.customers.phone });
   if (gone) await db.delete(s.accounts).where(eq(s.accounts.phone, gone.phone)); // the account goes too
   return { ok: true, orders: done.length };
@@ -22,6 +23,7 @@ export async function eraseCustomer(customerId: number): Promise<{ ok: boolean; 
  */
 export async function runRetention() {
   await db.delete(s.loginAttempts).where(lt(s.loginAttempts.createdAt, new Date(Date.now() - 90 * 864e5)));
+  await db.delete(s.courierNotices).where(lt(s.courierNotices.createdAt, new Date(Date.now() - 90 * 864e5)));
   await db.delete(s.visits).where(lt(s.visits.lastAt, new Date(Date.now() - 400 * 864e5)));
   await db.delete(s.sessions).where(lt(s.sessions.expiresAt, new Date()));
   await db.delete(s.accountSessions).where(lt(s.accountSessions.expiresAt, new Date()));
