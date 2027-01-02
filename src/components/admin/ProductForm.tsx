@@ -3,7 +3,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import clsx from "clsx";
-import { Wand2, Plus, Trash2, ChevronLeft, ChevronRight, Upload, Loader2, Check, X, Video, Save, ExternalLink, Sparkles, Scissors, ChevronDown, Languages, AlertTriangle } from "lucide-react";
+import { Wand2, Plus, Trash2, ChevronLeft, ChevronRight, Upload, Loader2, Check, X, Video, Save, ExternalLink, Sparkles, ClipboardPaste, Scissors, ChevronDown, Languages, AlertTriangle } from "lucide-react";
 import { saveProduct, deleteProduct, type ProductPayload } from "@/app/admin/actions/products";
 import { suggestForName, TEMPLATES, ATTRS } from "@/lib/templates";
 import { sortSizes } from "@/lib/sizes";
@@ -391,16 +391,43 @@ function MediaEditor({ images, colors, onImages, disabled }: { images: Img[]; co
       onImages([...images, ...j.files.filter((x: { kind: string }) => x.kind === "image").map((x: { url: string; key: string; width: number; height: number }) => ({ url: x.url, storageKey: x.key, width: x.width, height: x.height, colorKey: null }))]);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
+  // Cmd+V / Ctrl+V anywhere on this step: a screenshot or a copied picture goes straight to the photos
+  const pasteRef = useRef<(f: File[]) => void>(() => {});
+  useEffect(() => { pasteRef.current = (f) => {
+    if (edit) return;
+    if (busy) setTimeout(() => pasteRef.current(f), 250); // another photo is still uploading: wait for it
+    else upload(f);
+  }; });
+  useEffect(() => {
+    if (disabled) return;
+    const on = (e: ClipboardEvent) => {
+      const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith("image/"));
+      if (!files.length) return;
+      // text copied together with a picture (Word, Excel) still goes into the text field
+      if ((e.target as Element | null)?.closest?.("input, textarea") && e.clipboardData?.getData("text/plain")) return;
+      e.preventDefault(); pasteRef.current(files);
+    };
+    document.addEventListener("paste", on); return () => document.removeEventListener("paste", on);
+  }, [disabled]);
+  const pasteByButton = async () => {
+    setErr(null);
+    try {
+      const files: File[] = [];
+      for (const it of await navigator.clipboard.read()) { const t = it.types.find((x) => x.startsWith("image/")); if (t) files.push(new File([await it.getType(t)], `paste.${t.split("/")[1]}`, { type: t })); }
+      if (files.length) upload(files); else setErr("В буфере нет картинки. Сначала скопируйте фото или сделайте скриншот.");
+    } catch { setErr("Браузер не дал доступ к буферу. Нажмите Cmd+V (Mac) или Ctrl+V (Windows)."); }
+  };
   return (
     <div className={clsx(disabled && "pointer-events-none opacity-60")}>
       <div onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); upload(e.dataTransfer.files); }}
         onClick={() => input.current?.click()} className={clsx("grid cursor-pointer place-items-center rounded-2xl border-2 border-dashed p-8 text-center transition", drag ? "border-brand bg-brand-50" : "border-zinc-200 hover:border-zinc-400")}>
         {busy ? <Loader2 className="size-7 animate-spin text-brand" /> : <Upload className="size-7 text-zinc-400" />}
-        <p className="mt-2 font-medium">Перетащите фото сюда или нажмите</p>
-        <p className="text-xs text-zinc-400">JPG, PNG, WebP до 15 МБ · можно сразу несколько</p>
+        <p className="mt-2 font-medium">Перетащите фото сюда, нажмите или вставьте <kbd className="rounded-md bg-zinc-100 px-1.5 py-0.5 font-sans text-sm">Cmd+V</kbd></p>
+        <p className="text-xs text-zinc-400">JPG, PNG, WebP до 15 МБ · можно сразу несколько · на Windows Ctrl+V</p>
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden onChange={(e) => e.target.files && upload(e.target.files)} />
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Btn type="button" variant="ghost" disabled={busy} onClick={pasteByButton}><ClipboardPaste className="size-4" /> Вставить скопированное</Btn>
         <Btn type="button" variant="dark" onClick={() => editInput.current?.click()}><Scissors className="size-4" /> Добавить фото и убрать фон</Btn>
         <span className="text-xs text-zinc-500">Откроется редактор: фон уберётся сам, результат можно поправить вручную</span>
         <input ref={editInput} type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden data-testid="edit-file"

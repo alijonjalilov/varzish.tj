@@ -260,6 +260,16 @@ const [chooser] = await Promise.all([a.waitForEvent("filechooser"), a.click("tex
 await chooser.setFiles("public/demo/demo-treadmill-run-x-black-0.webp");
 await a.waitForSelector('text=ГЛАВНОЕ', { timeout: 15000 });
 ok("photo upload + compression", true);
+// Cmd+V: a screenshot from the clipboard becomes a photo; text typed in a field isn't touched
+const shots = a.locator('button:has-text("Редактировать")'); const had = await shots.count();
+await a.evaluate(async () => {
+  const c = document.createElement("canvas"); c.width = c.height = 300; c.getContext("2d").fillRect(0, 0, 200, 200);
+  const d = new DataTransfer(); d.items.add(new File([await new Promise((r) => c.toBlob(r, "image/png"))], "image.png", { type: "image/png" }));
+  document.body.dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true }));
+});
+await shots.nth(had).waitFor({ timeout: 15000 }).catch(() => null);
+ok("pasted screenshot is added to the photos", (await shots.count()) === had + 1);
+await shots.nth(had).locator("xpath=..").locator("button").last().click(); await a.waitForTimeout(300);
 // photo editor: background removed, another variant, erase + undo, accept → replaces the photo in the list
 const px = (fx, fy) => a.evaluate(([fx, fy]) => { const c = document.querySelector('[data-testid="photo-canvas"]'); return c.getContext("2d").getImageData(c.width * fx | 0, c.height * fy | 0, 1, 1).data[3]; }, [fx, fy]);
 const dlg = a.locator('[role="dialog"][aria-label="Редактор фото"]');
