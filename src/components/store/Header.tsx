@@ -10,6 +10,7 @@ import { useCart, useFavorites, favorites, cart } from "@/lib/client-store";
 import { existingProductIds } from "@/app/actions/store";
 import { SportIcon } from "@/components/icons";
 import Logo from "@/components/Logo";
+import { LogoMark } from "./LogoMark";
 import type { Locale } from "@/lib/i18n/config";
 import { locales, localeNames, localeShort } from "@/lib/i18n/config";
 import type { Dict } from "@/lib/i18n";
@@ -78,7 +79,7 @@ export default function Header({ locale, t, categories, visual }: Props) {
           <Link href={`/${locale}`} className="flex shrink-0 items-center" aria-label="VARZISH.TJ">
             <span data-ui="logo-hdr" className="hidden sm:block"><Logo locale={locale} size={38} priority /></span>
             <span data-ui="logo-hdr-white" className="hidden"><Logo locale={locale} white size={38} /></span>
-            <Image src="/brand/mark.png" alt="VARZISH.TJ" width={400} height={485} priority className="h-8 w-auto sm:hidden" />
+            <LogoMark />
           </Link>
 
           {/* desktop pill nav (from the reference) */}

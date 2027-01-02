@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { Heart, Star } from "lucide-react";
+import { Heart } from "lucide-react";
 import clsx from "clsx";
 import { favorites, useFavorites } from "@/lib/client-store";
 import { formatPrice, discountPercent } from "@/lib/format";
@@ -88,9 +88,6 @@ export default function ProductCard({ p, locale, t, view = "grid", priority, fro
           )}
         </div>
         <h3 data-ui="p-name" className="mt-1 line-clamp-2 text-[15px] font-semibold leading-snug">{p.name}</h3>
-        {p.rating != null && (
-          <p className="mt-1 flex items-center gap-1 text-xs text-muted"><Star className="size-3.5 fill-amber-400 text-amber-400" /> {p.rating} · {p.reviewsCount}</p>
-        )}
         <div className="mt-auto pt-2"><Price p={p} locale={locale} /></div>
       </div>
     </Link>

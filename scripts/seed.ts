@@ -69,7 +69,6 @@ async function main() {
       { type: "COLLECTION", slug: "tennis", t: { tg: ["Ҳама чиз барои теннис", "Ракеткаҳо, тӯбҳо ва лавозимот"], ru: ["Всё для тенниса", "Ракетки, мячи и аксессуары"], en: ["Everything for tennis", "Rackets, balls and accessories"] } },
       { type: "ADVANTAGES" },
       { type: "REVIEWS" },
-      { type: "CONTACTS" },
     ];
     for (const [i, l] of layout.entries()) {
       const [sec] = await db.insert(s.homepageSections).values({ type: l.type, sortOrder: i, categoryId: l.slug ? await cat(l.slug) : null }).returning();

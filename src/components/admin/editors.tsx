@@ -617,7 +617,7 @@ function CourierCard({ r, canPay, canLogin, som }: { r: CourierRow; canPay: bool
       <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
         <Stat label="В работе" value={String(r.active)} />
         <Stat label="Доставлено" value={String(r.delivered)} />
-        <Stat label="Начислено за доставку" value={som(r.earned)} />
+        <Stat label="Заработал" value={som(r.earned)} />
         <Stat label="Выплачено" value={som(r.paid)} />
         <Stat label="К выплате" value={som(balance)} accent={balance > 0} />
       </div>

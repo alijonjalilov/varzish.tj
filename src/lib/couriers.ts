@@ -32,13 +32,13 @@ export async function courierLedger(courierId: number): Promise<{ entries: Ledge
 /** Fingerprint of a courier's current orders — the courier panel polls this to notify about changes. */
 export async function courierFeed(courierId: number) {
   const rows = (await db.execute(sql`
-    select o.id, o.number, o.status, o.delivery_deadline, o.courier_note, o.delivery_fee, o.updated_at
+    select o.id, o.status, o.delivery_deadline, o.courier_note, o.delivery_fee, o.updated_at
     from ${s.orders} o
     where o.courier_id = ${courierId}
       and (o.status not in ('DELIVERED','CANCELLED') or o.updated_at > now() - interval '2 days')
-    order by o.id`)).rows as { id: number; number: string; status: string; delivery_deadline: Date | null; courier_note: string | null; delivery_fee: number | null; updated_at: Date }[];
+    order by o.id`)).rows as { id: number; status: string; delivery_deadline: Date | null; courier_note: string | null; delivery_fee: number | null; updated_at: Date }[];
   return rows.map((r) => ({
-    id: r.id, number: r.number, status: r.status,
+    id: r.id, status: r.status,
     v: [r.status, r.delivery_deadline ? new Date(r.delivery_deadline).getTime() : "", r.courier_note ?? "", r.delivery_fee ?? "", new Date(r.updated_at).getTime()].join("|"),
   }));
 }
@@ -47,6 +47,11 @@ export type FeedItem = Awaited<ReturnType<typeof courierFeed>>[number];
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 const T = { timeZone: "Asia/Dushanbe" } as const;
 export const whenText = (d: Date | null) => (d ? `${d.toLocaleDateString("ru-RU", { ...T, day: "numeric", month: "long" })}, ${d.toLocaleTimeString("ru-RU", { ...T, hour: "2-digit", minute: "2-digit" })}` : "без срока");
+/**
+ * How an order is called for a courier. Its number is the customer's receipt code: he says it when he has the goods, and the courier types it in.
+ * So the number must not reach the courier before that: not in titles, texts, the feed or the page.
+ */
+export const forCourier = (o: { name: string; recipientName: string | null }) => `Заказ для ${o.recipientName ?? o.name}`;
 /** Tells the courier what changed. Never call it for what he did himself. */
 export async function tellCourier(tx: Tx, courierId: number | null, orderId: number | null, title: string, text?: string | null) {
   if (courierId) await tx.insert(s.courierNotices).values({ courierId, orderId, title, text: text || null });

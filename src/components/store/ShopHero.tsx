@@ -42,19 +42,22 @@ export default function ShopHero({ banners, locale, cta, allLabel }: { banners: 
         {photo ? (
           <>
             <Image key={`p${b.id}`} src={b.imageUrl!} alt={b.title} fill priority sizes="(max-width:1400px) 100vw, 1400px" className="anim-swap object-cover object-[55%_30%] md:object-[60%_45%]" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/0 md:bg-gradient-to-r md:from-black/90 md:via-black/60 md:to-black/0" />
+            {/* computers: the words stand on the right, so the rider on the left is in full view */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/0 md:bg-gradient-to-r md:from-black/90 md:via-black/60 md:to-black/0 lg:bg-gradient-to-l lg:from-black/85 lg:via-black/55 lg:to-black/10" />
           </>
         ) : img ? (
           <div className="absolute inset-y-6 right-4 w-[55%] md:inset-y-8 md:right-12 md:w-[42%]">
             <Image key={`i${b.id}`} src={img} alt={b.product?.name ?? b.title} fill priority sizes="(max-width:768px) 55vw, 40vw" className="anim-swap object-contain object-right drop-shadow-[0_30px_30px_rgb(0_0_0/0.35)] max-md:object-top" />
           </div>
         ) : null}
-        <div className="relative flex h-full max-w-[640px] flex-col justify-end gap-4 p-6 pb-16 md:justify-center md:gap-5 md:px-14 md:pb-24">
-          <h1 key={`t${b.id}`} className="anim-fade-up font-display text-[2rem] font-black uppercase italic leading-[0.98] tracking-tight text-balance md:text-[3.6rem]">
+        <div className={clsx("relative flex h-full flex-col justify-end gap-4 p-6 pb-16 md:justify-center md:gap-5 md:px-14 md:pb-24", photo ? "max-lg:max-w-[640px]" : "max-w-[640px]")}>
+          <div className={clsx("flex flex-col gap-4 md:gap-5", photo && "lg:absolute lg:right-8 lg:top-14 lg:w-[390px] xl:right-16 xl:top-12 xl:w-[500px] 2xl:w-[520px]")}>
+          <h1 key={`t${b.id}`} className={clsx("anim-fade-up font-display text-[2rem] font-black uppercase italic leading-[0.98] tracking-tight text-balance md:text-[3.6rem]", photo && "lg:text-[2.9rem] xl:text-[3.6rem]")}>
             {head}{tail > 0 && <> <span className="text-[#FF5A2A]">{accent}</span></>}
           </h1>
-          {b.subtitle && <p key={`s${b.id}`} className="anim-fade-up max-w-md text-[15px] leading-relaxed text-white/85 md:text-base">{b.subtitle}</p>}
-          <div className="flex flex-wrap gap-3">
+          {b.subtitle && <p key={`s${b.id}`} className={clsx("anim-fade-up max-w-md text-[15px] leading-relaxed text-white/85 md:text-base", photo && "lg:font-display lg:text-[18px] lg:font-bold lg:italic lg:leading-snug lg:text-white/90 xl:text-[21px]")}>{b.subtitle}</p>}
+          </div>
+          <div className={clsx("flex flex-wrap gap-3", photo && "lg:absolute lg:bottom-[120px] lg:left-14")}>
             <Link data-ui="hero-cta" href={link} className="inline-flex h-12 items-center rounded-full bg-brand px-6 font-display text-sm font-bold text-white transition hover:bg-brand-600">{b.buttonText || cta} →</Link>
             <Link href={`/${locale}/catalog`} className="hidden h-12 items-center rounded-full border-[1.5px] border-white/55 px-6 font-display text-sm font-semibold text-white transition hover:bg-white/10 sm:inline-flex">{allLabel}</Link>
           </div>

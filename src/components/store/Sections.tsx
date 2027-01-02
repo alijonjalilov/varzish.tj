@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LangSwitch } from "./Header";
 import Image from "next/image";
-import { ArrowUpRight, ArrowRight, Star, Phone, Mail, MapPin, Clock } from "lucide-react";
+import { ArrowUpRight, ArrowRight, Star } from "lucide-react";
 import { SportIcon, AdvIcon, Social } from "@/components/icons";
 import Logo from "@/components/Logo";
 import ProductCard, { type CardT } from "./ProductCard";
@@ -118,36 +118,6 @@ export function SocialLinks({ socials, className = "" }: { socials: Record<strin
         const href = k === "whatsapp" && !v.startsWith("http") ? `https://wa.me/${v.replace(/\D/g, "")}` : k === "telegram" && !v.startsWith("http") ? `https://t.me/${v.replace("@", "")}` : v;
         return <a key={k} href={href} target="_blank" rel="noopener noreferrer" aria-label={k} className="grid size-10 place-items-center rounded-full bg-white/10 transition hover:bg-brand"><I className="size-[18px]" /></a>;
       })}
-    </div>
-  );
-}
-
-export function ContactsBlock({ s, locale, t }: { s: StoreSettings; locale: Locale; t: Dict }) {
-  const rows = [
-    s.showPhones && s.phone && { I: Phone, v: s.phone, href: `tel:${s.phone.replace(/\s/g, "")}` },
-    s.showPhones && s.phone2 && { I: Phone, v: s.phone2, href: `tel:${s.phone2.replace(/\s/g, "")}` },
-    s.email && { I: Mail, v: s.email, href: `mailto:${s.email}` },
-    pick(s.address, locale) && { I: MapPin, v: pick(s.address, locale) },
-    pick(s.workingHours, locale) && { I: Clock, v: pick(s.workingHours, locale) },
-  ].filter(Boolean) as { I: typeof Phone; v: string; href?: string }[];
-  return (
-    <div data-ui="contact" className="stage stage-noise relative mx-4 overflow-hidden rounded-[var(--radius-panel)] p-6 text-white md:mx-0 md:p-12" style={{ ["--g-from" as string]: "#FF5A1F", ["--g-to" as string]: "#A82300" }}>
-      <Image data-ui="watermark" src="/brand/mark-white.png" alt="" width={400} height={485} className="pointer-events-none absolute -bottom-16 -right-10 w-72 opacity-10" />
-      <div className="relative grid gap-8 md:grid-cols-2">
-        <div>
-          <h2 className="font-display text-3xl font-extrabold md:text-5xl">{t.home.contactsTitle}</h2>
-          <p className="mt-3 max-w-md opacity-85">{pick(s.about, locale).split(".")[0]}.</p>
-          <SocialLinks socials={s.showPhones ? s.socials : { ...s.socials, whatsapp: "" }} className="mt-6" />
-        </div>
-        <div className="space-y-3">
-          {rows.map((r, i) => {
-            const inner = <><span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/15"><r.I className="size-5" /></span><span className="font-semibold">{r.v}</span></>;
-            return r.href ? <a key={i} href={r.href} className="flex items-center gap-3 rounded-2xl bg-black/10 p-2 pr-4 transition hover:bg-black/20">{inner}</a>
-              : <div key={i} className="flex items-center gap-3 rounded-2xl bg-black/10 p-2 pr-4">{inner}</div>;
-          })}
-          <Link href={`/${locale}/info/delivery`} className="inline-flex items-center gap-2 pt-2 text-sm font-semibold underline-offset-4 hover:underline">{t.footer.delivery} <ArrowRight className="size-4" /></Link>
-        </div>
-      </div>
     </div>
   );
 }

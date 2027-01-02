@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import HeroSlider from "@/components/store/HeroSlider";
 import ShopHero from "@/components/store/ShopHero";
 import { ShopCategoryStrip, ShopHead, ShopGrid, ShopPromos, ShopAdvantages, PhoneFeed } from "@/components/store/ShopHome";
-import { SectionHead, CategoryGrid, ProductRail, Advantages, ReviewsRail, ContactsBlock, SocialLinks } from "@/components/store/Sections";
+import { SectionHead, CategoryGrid, ProductRail, Advantages, ReviewsRail, SocialLinks } from "@/components/store/Sections";
 import { getCategories, getFlagged, getHomepage, getSettings, getByCategory, getPhoneRows, getSectionProducts } from "@/lib/queries";
 import { getDict, isLocale, locales, fmt, type Locale } from "@/lib/i18n";
 import { discountPercent } from "@/lib/format";
@@ -148,8 +148,6 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           </section>
         );
       }
-      case "CONTACTS":
-        return <section key={sec.id} className="mx-auto max-w-[1400px] md:px-6"><ContactsBlock s={settings} locale={locale} t={t} /></section>;
     }
   }));
 
@@ -161,7 +159,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         ...(settings.showPhones && settings.phone ? { telephone: settings.phone } : {}),
       }).replace(/</g, "\\u003c") }} />
       {sections.map((sec, i) => blocks[i] && (
-        // phones have their own product rows, and no "why us" / contacts panels
+        // phones have their own product rows, and no "why us" panel
         <div key={sec.id} className={["HERO", "CATEGORIES", "REVIEWS"].includes(sec.type) ? undefined : "max-lg:hidden"}>{blocks[i]}</div>
       )).toSpliced(sections.findIndex((x) => x.type === (sections.some((y) => y.type === "CATEGORIES") ? "CATEGORIES" : "HERO")) + 1, 0,
         <PhoneFeed key="phone" rows={phoneRows} locale={locale} t={t.product} viewAll={t.home.viewAll} />)}

@@ -12,7 +12,7 @@ import { HistoryButton, OrderSteps } from "@/components/admin/OrderFlow";
 
 export const metadata = { title: "Заказ" };
 const TONE = { zinc: "bg-zinc-100 text-zinc-800", green: "bg-emerald-100 text-emerald-800", amber: "bg-amber-100 text-amber-900", red: "bg-red-100 text-red-800", blue: "bg-sky-100 text-sky-800", brand: "bg-brand text-white" };
-const EV: Record<string, string> = { CREATED: "Заказ создан", STATUS: "Статус", FEE: "Стоимость доставки", NOTE: "Комментарий", COURIER: "Доставщик", EDIT: "Изменили", RECEIVED: "Ответ покупателя «Получили заказ?»" };
+const EV: Record<string, string> = { CREATED: "Заказ создан", CODE_FAIL: "Доставщик ввёл неверный номер заказа", STATUS: "Статус", FEE: "Стоимость доставки", NOTE: "Комментарий", COURIER: "Доставщик", EDIT: "Изменили", RECEIVED: "Ответ покупателя «Получили заказ?»" };
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requirePage("orders.manage");
@@ -30,7 +30,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     if (c) couriers.push({ id: c.id, name: `${c.name} (отключён)`, phone: c.phone });
   }
   const task = [
-    `Заказ ${o.number}`,
+    // no order number here: this text goes to the courier, and the number is what the customer tells him on receipt
+    "Доставка",
     ...o.items.map((it) => `• ${it.name}${it.colorName ? `, ${it.colorName}` : ""}${it.size ? `, р. ${it.size}` : ""} × ${it.quantity}`),
     `Покупатель: ${o.name}, ${o.phone}${o.phone2 && !o.recipientName ? `, доп. ${o.phone2}` : ""}`,
     o.recipientName ? `Получатель (звонить первым): ${o.recipientName}, ${o.phone2 ?? ""}` : "",

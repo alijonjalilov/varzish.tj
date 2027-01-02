@@ -92,6 +92,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       </section>
       )}
 
+      {/* the order number is the receipt: the courier can't finish the delivery without it, and he doesn't see it */}
+      {!pickup && ["CONFIRMED", "PREPARING", "SHIPPED"].includes(o.status) && (
+        <section className={clsx(card, "flex items-center gap-4")} data-testid="say-code">
+          <b className="font-display text-4xl font-black tracking-wider">{o.number}</b>
+          <p className="text-sm font-medium leading-snug">{o.deliveryMethod === "REGIONS" ? t.order.sayCodeTaxi : t.order.sayCode}</p>
+        </section>
+      )}
+
       {/* until the parcel leaves: where to transfer and what to write in the comment */}
       {o.paymentMethod !== "COD" && ["NEW", "CONFIRMED", "PREPARING"].includes(o.status) && (
         <section className={card} data-testid="order-pay">

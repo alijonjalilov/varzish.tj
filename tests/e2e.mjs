@@ -4,6 +4,8 @@
  *   TEST_OWNER_EMAIL=<login> TEST_OWNER_PASSWORD=... npm run test:e2e
  * NOTE: creates test orders, a staff user and a test product — run only against a local/dev database.
  */
+import { execFileSync } from "child_process";
+const forgetFails = () => execFileSync("psql", [process.env.DATABASE_URL, "-qc", "delete from order_events where type='CODE_FAIL'"]);
 import fs from "fs";
 import { chromium } from "playwright";
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
@@ -39,6 +41,11 @@ ok("language switch to EN", p.url().endsWith("/en") && (await p.content()).inclu
 await p.goto(BASE + "/", { waitUntil: "networkidle" });
 ok("language remembered between visits", p.url().endsWith("/en"), p.url());
 
+// phones: the logo comes out of its first letter and goes back
+{ const q = await newPage(p.context()); await q.goto(BASE + "/ru/catalog"); await q.waitForSelector('[data-testid="logo-word"]', { timeout: 8000 }); await q.waitForTimeout(2600); await q.screenshot({ path: `${OUT}/m_logo.png`, clip: { x: 0, y: 0, width: 390, height: 64 } });
+  const w = await q.locator('[data-testid="logo-word"]').boundingBox(), i = await q.locator('header button:visible, header a[href$="/favorites"]:visible').first().boundingBox();
+  ok("logo word appears and doesn't touch the icons", w.width > 110 && w.x + w.width <= i.x + 2, `${Math.round(w.x + w.width)} / ${Math.round(i.x)}`);
+  await q.waitForSelector('[data-testid="logo-word"]', { state: "detached", timeout: 8000 }); ok("logo word goes back", true); await q.close(); }
 // catalog filters
 await p.goto(BASE + "/ru/c/football", { waitUntil: "networkidle" });
 const before = await p.locator("main a[href*='/p/']").count();
@@ -503,6 +510,10 @@ ok("courier: notice about the new delivery, tap opens its day", /вам нова
 await k.screenshot({ path: `${OUT}/m_courier_day.png` });
 await k.locator('[data-testid="notice"] button').first().click(); await k.waitForURL(/day=.*#o\d+/); await k.waitForTimeout(700);
 ok("courier: a tapped notice goes away for good", (await k.locator('[data-testid="notice"]').count()) === 0);
+const num = (await cust.innerText('[data-testid="say-code"] b')).trim(); // the customer's receipt code
+ok("customer: told to say the number on receipt", /^\d{4}$/.test(num) && (await cust.innerText('[data-testid="say-code"]')).includes("назовите"));
+{ const html = await k.content(), feed = await k.evaluate(() => fetch("/api/courier/feed").then((r) => r.text())); ok("courier never gets the order number: page, notices, feed", !html.includes(num) && !feed.includes(num), html.includes(num) ? html.slice(html.indexOf(num) - 80, html.indexOf(num) + 20) : ""); }
+ok("courier: how much is to do", /1 доставка/.test(await k.innerText('[data-testid="todo"]')));
 const kt = await k.innerText("main"); const dayUrl = k.url().split("#")[0];
 ok("courier sees second phone", kt.includes("+992935554433") && kt.includes("Сначала звоните получателю"));
 ok("courier sees own order with phone, address and note", kt.includes("Регион Тест") && kt.includes("Худжанд") && kt.includes("Позвонить за 30 минут"));
@@ -529,15 +540,22 @@ ok("courier gets notification when owner changes status", (await k.locator('text
 await a.click('button:has-text("Передать доставщику")'); await a.waitForSelector('[data-testid="step-3"]');
 await k.waitForSelector('button:has-text("Доставлен")', { timeout: 9000 });
 await k.screenshot({ path: `${OUT}/m_courier.png`, fullPage: true });
-await k.click('button:has-text("Доставлен")'); await k.waitForTimeout(2000);
-await k.goto(BASE + "/admin/courier?tab=history", { waitUntil: "networkidle" }); ok("courier history: delivery and money", /Вам должны/.test(await k.innerText("main")) && /Регион Тест/.test(await k.innerText("main"))); await k.screenshot({ path: `${OUT}/m_courier_history.png` });
+await k.click('button:has-text("Доставлен")'); await k.fill('input[name="code"]', num === "1111" ? "2222" : "1111"); await k.screenshot({ path: `${OUT}/m_courier_code.png` }); await k.click('button:has-text("Завершить заказ")');
+await k.waitForSelector('[data-testid="delivery"] [role="alert"]'); ok("wrong number: the order is not finished", (await k.innerText('[data-testid="delivery"] [role="alert"]')).includes("не подходит") && (await k.locator('[data-testid="finish"]').count()) === 1);
+for (let i = 0; i < 4; i++) { await k.fill('input[name="code"]', "111" + (i + 2)); await k.click('button:has-text("Завершить заказ")'); await k.waitForTimeout(900); }
+await k.fill('input[name="code"]', num); await k.click('button:has-text("Завершить заказ")'); await k.waitForTimeout(900);
+ok("five wrong numbers: even the right one has to wait", (await k.innerText('[data-testid="delivery"] [role="alert"]')).includes("Слишком много"));
+forgetFails(); await k.fill('input[name="code"]', num); await k.click('button:has-text("Завершить заказ")'); await k.waitForSelector('[data-testid="finished-order"]', { timeout: 9000 });
+ok("right number finishes it: grey card, nothing to press", /Всё доставлено/.test(await k.innerText('[data-testid="todo"]')) && (await k.locator('[data-testid="delivery"]').count()) === 0);
+await k.click('[data-testid="finished-order"] summary'); { const x = await k.innerText('[data-testid="finished-order"]'); ok("finished delivery opens: where, when, what; no phones", x.includes("ул. Айни, 5") && x.includes("Что везли") && x.includes("Доставлено") && !/\+992/.test(x) && (await k.locator('[data-testid="finished-order"] button, [data-testid="finished-order"] a').count()) === 0); }
+await k.screenshot({ path: `${OUT}/m_courier_done.png`, fullPage: true });
+await k.goto(BASE + "/admin/courier?tab=history", { waitUntil: "networkidle" }); ok("courier history: delivery and money", /Вы заработали[\s\S]*Оплачено[\s\S]*Вам должны/.test(await k.innerText("main")) && /Саид Получатель/.test(await k.innerText("main"))); await k.screenshot({ path: `${OUT}/m_courier_history.png` });
 await k.goto(BASE + "/admin/courier?tab=changes", { waitUntil: "networkidle" }); ok("courier changes: read ones are kept", (await k.locator('[data-testid="notice"][data-read]').count()) >= 2 && (await k.locator('[data-testid="notice"]').count()) >= 4); await k.screenshot({ path: `${OUT}/m_courier_changes.png` });
 await k.setViewportSize({ width: 1400, height: 900 }); await k.goto(dayUrl, { waitUntil: "networkidle" }); await k.screenshot({ path: `${OUT}/a_courier.png` });
 ok("courier marks order delivered", !(await k.innerText("main")).includes("Позвонить за 30 минут"));
 await kctx.close();
-await cust.waitForSelector("text=Вы получили заказ?", { timeout: 6000 }).catch(() => null);
-ok("customer page updated without reload (received question)", (await cust.locator("text=Вы получили заказ?").count()) === 1);
-await cust.click('button:has-text("Да, получил")'); await cust.waitForTimeout(1200);
+await cust.waitForSelector('a:has-text("Оставить отзыв")', { timeout: 6000 }).catch(() => null);
+ok("the number was said: no «did you get it?», page updated by itself", (await cust.locator("text=Вы получили заказ?").count()) === 0);
 ok("review prompt after answer", (await cust.locator('a:has-text("Оставить отзыв")').count()) >= 1);
 ok("delivered: one green block, no stages", (await cust.locator('[data-testid="order-delivered"]').count()) === 1 && (await cust.locator('[data-testid="order-stages"]').count()) === 0);
 await cust.screenshot({ path: `${OUT}/delivered.png` });
