@@ -8,6 +8,7 @@ import clsx from "clsx";
 import { cart, useCart, buyNow, type CartLine } from "@/lib/client-store";
 import { getCartLines, placeOrder, type ResolvedLine } from "@/app/actions/store";
 import { formatPrice } from "@/lib/format";
+import { digitsLeft } from "@/lib/digits-left";
 import { PhoneInput } from "@/components/store/PhoneInput";
 import { HintInput } from "@/components/store/HintInput";
 import { consentBox } from "@/lib/consent-box";
@@ -114,27 +115,21 @@ export function CartView({ locale, t }: { locale: Locale; t: Dict }) {
   );
 }
 
-/** «Не хватает ещё 2 цифр» */
-function digitsLeft(n: number, l: Locale) {
-  if (l === "tg") return `Боз ${n} рақам намерасад`;
-  if (l === "en") return `${n} more digit${n === 1 ? "" : "s"} needed`;
-  return n === 1 ? "Не хватает ещё 1 цифры" : `Не хватает ещё ${n} цифр`;
-}
 const STEP_OF: Record<string, number> = { name: 1, phone: 1, phone2: 1, city: 2, address: 2, consent: 3 };
 
 type Method = "DUSHANBE" | "REGIONS" | "PICKUP";
 
-export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Dict; now?: boolean }) {
+export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Locale; t: Dict; now?: boolean; /** signed-in customer: the form is filled in already */ me?: { name: string; phone: string; city: string; address: string } | null }) {
   const { raw, data, loading, isNow } = useResolved(locale, now);
   const router = useRouter();
-  const [method, setMethod] = useState<Method>("DUSHANBE");
+  const [method, setMethod] = useState<Method>(me?.city && !/душанбе|dushanbe/i.test(me.city) ? "REGIONS" : "DUSHANBE");
   const [pay, setPay] = useState<"COD" | "ALIF" | "DC">("COD");
   const [copied, setCopied] = useState(false);
   const [step, setStepState] = useState(1);
-  const [phoneFilled, setPhoneFilled] = useState(false);
+  const [phoneFilled, setPhoneFilled] = useState(!!me);
   const [commentOpen, setCommentOpen] = useState(false);
   const home = locale === "en" ? "Dushanbe" : "Душанбе";
-  const [city, setCity] = useState(home);
+  const [city, setCity] = useState(me?.city || home);
   const form = useRef<HTMLFormElement>(null);
   // every step is a history entry, so swiping back returns to the previous step, not out of the order
   useEffect(() => {
@@ -148,7 +143,7 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
     setStepState(n); window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   };
   const [errors, setErrors] = useState<string[]>([]);
-  const [vals, setVals] = useState<Record<string, string>>({});
+  const [vals, setVals] = useState<Record<string, string>>(me ? { name: me.name, phone: me.phone, address: me.address } : {});
   const [left, setLeft] = useState<string[]>([]); // fields the person has already filled in and left
   const [general, setGeneral] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -227,7 +222,7 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
     <label className="block" onBlur={() => { if (value.trim()) setLeft((x) => x.includes(name) ? x : [...x, name]); }}>
       <span className="mb-1.5 block text-sm font-semibold">{label}{props.required && <span className="text-brand"> *</span>}</span>
       <span className="relative block">
-        {name.startsWith("phone") ? <PhoneInput name={name} required={props.required} invalid={bad} aria-describedby={`err-${name}`} onText={(d) => { if (name === "phone" && d.length === 9) setPhoneFilled(true); }} className={clsx(look.className, !bad && "focus-within:border-brand focus-within:bg-white")} />
+        {name.startsWith("phone") ? <PhoneInput name={name} initial={name === "phone" ? me?.phone : undefined} required={props.required} invalid={bad} aria-describedby={`err-${name}`} onText={(d) => { if (name === "phone" && d.length === 9) setPhoneFilled(true); }} className={clsx(look.className, !bad && "focus-within:border-brand focus-within:bg-white")} />
         : places ? <HintInput key={k} {...look} {...places} /> : <input key={k} {...look} />}
         {good && <CheckCircle2 data-testid={`ok-${name}`} aria-hidden className="anim-fold-in pointer-events-none absolute right-3.5 top-4 size-5 text-emerald-600" />}
         {bad && <AlertCircle aria-hidden className="pointer-events-none absolute right-3.5 top-4 size-5 text-red-500" />}
@@ -257,7 +252,7 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
         <section className={clsx("rounded-[28px] bg-white p-5 shadow-soft lg:p-6", on(1))}>
           <h2 className="mb-4 font-display text-xl font-bold">{tc.contact}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            {field("name", tc.name, { required: true, autoComplete: "name", maxLength: 80 })}
+            {field("name", tc.name, { required: true, autoComplete: "name", maxLength: 80, defaultValue: me?.name })}
             {field("phone", tc.phone, { required: true })}
             <div className={phoneFilled ? undefined : "hidden"}>{field("phone2", `${tc.phone2} (${tc.optional.toLowerCase()})`, {}, tc.phone2Hint)}</div>
           </div>
@@ -275,8 +270,8 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
             ))}
           </div>
           {method !== "PICKUP" && <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            {field("city", tc.city, { required: true, maxLength: 80 }, undefined, method, { initial: method === "DUSHANBE" ? home : "", find: (p, x) => p.townHints(x, locale), onText: (x) => { setCity(x); typed("city", x); } })}
-            {field("address", tc.address, { required: true, maxLength: 300 }, tc.addressHint, undefined, { find: (p, x) => p.isDushanbe(city) ? p.streetHints(x, locale) : [], tail: ", ", onText: (x) => typed("address", x) })}
+            {field("city", tc.city, { required: true, maxLength: 80 }, undefined, method, { initial: city, find: (p, x) => p.townHints(x, locale), onText: (x) => { setCity(x); typed("city", x); } })}
+            {field("address", tc.address, { required: true, maxLength: 300 }, tc.addressHint, undefined, { initial: vals.address, find: (p, x) => p.isDushanbe(city) ? p.streetHints(x, locale) : [], tail: ", ", onText: (x) => typed("address", x) })}
           </div>}
           {commentBtn("mt-4 inline-flex lg:hidden")}
           <label className={clsx("mt-4 block", !commentOpen && "hidden")}>

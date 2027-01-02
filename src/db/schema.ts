@@ -221,6 +221,32 @@ export const customers = pgTable("customers", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** Customer accounts (phone + password). Separate from `customers`, which is filled in by any order, signed in or not. */
+export const accounts = pgTable("accounts", {
+  id: serial("id").primaryKey(),
+  phone: varchar("phone", { length: 32 }).notNull().unique(),
+  name: text("name").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  /** filled into the checkout form */
+  city: text("city"),
+  address: text("address"),
+  favorites: jsonb("favorites").$type<number[]>().notNull().default([]),
+  consentAt: timestamp("consent_at", { withTimezone: true }).notNull(),
+  /** "forgot password": the store calls this phone and reads out a one-time code */
+  resetAskedAt: timestamp("reset_asked_at", { withTimezone: true }),
+  resetCodeHash: varchar("reset_code_hash", { length: 64 }),
+  resetExpiresAt: timestamp("reset_expires_at", { withTimezone: true }),
+  resetTries: integer("reset_tries").notNull().default(0),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const accountSessions = pgTable("account_sessions", {
+  id: varchar("id", { length: 64 }).primaryKey(), // sha256 of the cookie token
+  accountId: integer("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 /** Couriers / drivers. They have no admin login; later they can be linked to Telegram. */
 export const couriers = pgTable("couriers", {
   id: serial("id").primaryKey(),
@@ -255,6 +281,8 @@ export const orders = pgTable("orders", {
   /** unguessable token for the public order status page */
   publicToken: varchar("public_token", { length: 48 }).notNull().unique(),
   customerId: integer("customer_id").references(() => customers.id, { onDelete: "set null" }),
+  /** placed while signed in (or linked from the same device at registration) */
+  accountId: integer("account_id").references(() => accounts.id, { onDelete: "set null" }),
   name: text("name").notNull(),
   phone: varchar("phone", { length: 32 }).notNull(),
   /** optional second contact number */
@@ -284,7 +312,7 @@ export const orders = pgTable("orders", {
   seenAt: timestamp("seen_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [index("orders_created_idx").on(t.createdAt), index("orders_status_idx").on(t.status)]);
+}, (t) => [index("orders_created_idx").on(t.createdAt), index("orders_status_idx").on(t.status), index("orders_account_idx").on(t.accountId)]);
 
 export const orderItems = pgTable("order_items", {
   id: serial("id").primaryKey(),

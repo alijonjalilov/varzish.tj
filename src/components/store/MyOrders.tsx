@@ -20,7 +20,7 @@ export function MyOrders({ locale, t }: { locale: Locale; t: Dict }) {
     let alive = true;
     const load = () => { if (document.visibilityState === "visible") getMyOrders(key ? key.split(",") : []).then((r) => { if (alive && r) setRows(r); }).catch(() => {}); };
     load();
-    const id = key ? setInterval(load, 10_000) : undefined; // statuses change while the page is open
+    const id = setInterval(load, 10_000); // statuses change while the page is open
     return () => { alive = false; clearInterval(id); };
   }, [key]);
 

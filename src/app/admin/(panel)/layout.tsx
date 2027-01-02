@@ -14,14 +14,15 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       </div>
     );
   }
-  const [[{ newOrders }], [{ pending }]] = await Promise.all([
+  const [[{ newOrders }], [{ pending }], [{ resets }]] = await Promise.all([
     db.select({ newOrders: sql<number>`count(*)::int` }).from(s.orders).where(sql`${s.orders.seenAt} is null`),
     db.select({ pending: sql<number>`count(*)::int` }).from(s.reviews).where(eq(s.reviews.status, "PENDING")),
+    db.select({ resets: sql<number>`count(*)::int` }).from(s.accounts).where(sql`${s.accounts.resetAskedAt} is not null`),
   ]);
   const all: (NavItem & { perm?: Parameters<typeof can>[1] })[] = [
     { href: "/admin", label: "Dashboard", icon: "LayoutDashboard", group: "Обзор" },
     { href: "/admin/orders", label: "Заказы", icon: "ClipboardList", group: "Продажи", perm: "orders.manage", badge: newOrders },
-    { href: "/admin/customers", label: "Покупатели", icon: "Users", group: "Продажи", perm: "customers.view" },
+    { href: "/admin/customers", label: "Покупатели", icon: "Users", group: "Продажи", perm: "customers.view", badge: resets },
     { href: "/admin/reviews", label: "Отзывы", icon: "MessageSquare", group: "Продажи", perm: "reviews.manage", badge: pending },
     { href: "/admin/finance", label: "Финансы", icon: "Wallet", group: "Продажи", perm: "finance.view" },
     { href: "/admin/products", label: "Товары", icon: "Package", group: "Каталог", perm: "products.view" },

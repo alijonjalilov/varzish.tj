@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, ClipboardList, Heart, UserRound } from "lucide-react";
+import { and, desc, eq, notInArray, sql } from "drizzle-orm";
+import { AccountForms } from "@/components/store/AccountForms";
+import { Profile } from "@/components/store/Profile";
+import { db, schema as s } from "@/db";
+import { getAccount } from "@/lib/account";
+import { digitsLeft } from "@/lib/digits-left";
 import { getDict, isLocale } from "@/lib/i18n";
 
 type P = { params: Promise<{ locale: string }> };
@@ -9,23 +13,24 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { locale } = await params;
   return isLocale(locale) ? { title: getDict(locale).nav.account, robots: { index: false } } : {};
 }
-/** Customer accounts aren't built yet: the page says so and leads to what already works. */
+export const dynamic = "force-dynamic";
+
 export default async function AccountPage({ params }: P) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const t = getDict(locale).nav;
-  return (
-    <div data-plain className="mx-auto max-w-2xl px-4 pb-24 pt-3 md:px-6 lg:pb-10">
-      <h1 className="mb-4 font-display text-2xl font-extrabold lg:text-3xl">{t.account}</h1>
-      <div className="flex items-center gap-4 rounded-[24px] bg-white p-5 shadow-soft">
-        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-sand text-muted"><UserRound className="size-6" /></span>
-        <p className="text-[15px] leading-snug">{t.accountSoon}</p>
-      </div>
-      <ul className="mt-3 divide-y divide-line rounded-[24px] bg-white px-5 shadow-soft">
-        {[{ href: "orders", I: ClipboardList, l: t.myOrders }, { href: "favorites", I: Heart, l: t.favorites }].map((x) => (
-          <li key={x.href}><Link href={`/${locale}/${x.href}`} className="flex h-14 items-center gap-3 font-semibold"><x.I className="size-5 text-muted" /><span className="flex-1">{x.l}</span><ChevronRight className="size-5 text-muted" /></Link></li>
-        ))}
-      </ul>
-    </div>
+  const t = getDict(locale);
+  const a = await getAccount();
+  const wrap = (x: React.ReactNode) => <div data-plain className="mx-auto max-w-lg px-4 pb-24 pt-3 md:px-6 lg:pb-12 lg:pt-8"><h1 className="mb-4 font-display text-2xl font-extrabold lg:text-3xl">{t.nav.account}</h1>{x}</div>;
+  if (!a) return wrap(<AccountForms locale={locale} t={t.account} consent={t.checkout.consent} privacy={t.checkout.privacyLink} left={Array.from({ length: 9 }, (_, i) => digitsLeft(i + 1, locale))} />);
+
+  const [[{ n }], now] = await Promise.all([
+    db.select({ n: sql<number>`count(*)::int` }).from(s.orders).where(eq(s.orders.accountId, a.id)),
+    db.query.orders.findFirst({ where: and(eq(s.orders.accountId, a.id), notInArray(s.orders.status, ["DELIVERED", "CANCELLED"])), orderBy: desc(s.orders.createdAt), with: { items: { limit: 1 } } }),
+  ]);
+  const label = now && (now.deliveryMethod === "PICKUP" && now.status === "SHIPPED" ? t.order.pickupReady : t.order.statuses[now.status === "PREPARING" ? "CONFIRMED" : now.status]);
+  return wrap(
+    <Profile locale={locale} t={t.account} labels={{ orders: t.nav.myOrders, favorites: t.nav.favorites, number: t.order.number }} orders={n}
+      me={{ name: a.name, phone: a.phone, city: a.city ?? "", address: a.address ?? "" }}
+      active={now && label ? { token: now.publicToken, number: now.number, label, image: now.items[0]?.imageUrl ?? null } : null} />,
   );
 }

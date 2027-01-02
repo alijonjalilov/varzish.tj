@@ -53,6 +53,8 @@ export function useMyOrders() {
 }
 export const myOrders = {
   add(token: string) { const cur = read<string[]>("orders", []); if (!cur.includes(token)) write("orders", [token, ...cur].slice(0, 30)); },
+  all() { return read<string[]>("orders", []); },
+  forget(tokens: string[]) { write("orders", read<string[]>("orders", []).filter((t) => !tokens.includes(t))); },
 };
 
 export const cart = {
@@ -88,6 +90,7 @@ export const favorites = {
   },
   clear() { write("fav", []); },
   set(ids: number[]) { write("fav", ids); },
+  all() { return read<number[]>("fav", []); },
 };
 
 /** "Buy now": a single line checked out on its own, without touching the cart (per browser tab). */

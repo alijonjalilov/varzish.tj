@@ -219,6 +219,46 @@ await p.goto(BASE + "/ru/orders", { waitUntil: "networkidle" }); await p.waitFor
 ok("my orders lists both orders of this device", (await p.locator('[data-testid="my-orders"] li').count()) === 2 && !(await p.content()).includes("Тест Покупатель"));
 await p.goto(BASE + "/ru/account", { waitUntil: "networkidle" });
 ok("account page opens", (await p.innerText("h1")) === "Аккаунт");
+// customer account: sign-up, orders and favorites follow, checkout is filled in, forgotten password
+await p.goto(BASE + "/ru/account", { waitUntil: "networkidle" });
+ok("telegram button is there but not active yet", await p.locator('[data-testid="telegram"]').isDisabled());
+await p.click('[role="tab"]:has-text("Регистрация")');
+const fillReg = async (pw) => { await p.fill('input[name="name"]', "Аккаунт Тест"); await p.fill('input[name="phone"]', "933777001"); await p.fill('input[name="password"]', pw); };
+await fillReg("123456"); await p.click('button:has-text("Создать аккаунт")'); await p.waitForTimeout(200);
+ok("sign-up needs consent", (await p.innerText('[role="alert"]')).includes("галочку"));
+await p.check('input[name="consent"]'); await p.click('button:has-text("Создать аккаунт")'); await p.waitForTimeout(900);
+ok("too simple password is refused", (await p.innerText('[role="alert"]')).includes("простой"));
+await p.fill('input[name="password"]', "Mudofia-77"); await p.click('button:has-text("Создать аккаунт")'); await p.waitForSelector('[data-testid="profile"]', { timeout: 10000 });
+ok("signed up: profile opens", (await p.innerText('[data-testid="profile"]')).includes("+992 933 777 001"));
+ok("session cookie is httpOnly", (await mctx.cookies()).some((c) => c.name === "vz_acc" && c.httpOnly && c.sameSite === "Lax"));
+ok("orders made with another phone don't get into the account", (await p.locator('[data-testid="profile-active"]').count()) === 0);
+await p.click('[data-testid="profile-data"]'); await p.fill('input[name="city"]', "Душанбе"); await p.fill('input[name="address"]', "ул. Айни, 5"); await p.keyboard.press("Escape");
+await p.click('[data-testid="profile"] button:has-text("Сохранить")'); await p.waitForSelector("text=Сохранено");
+await p.goto(BASE + "/ru/p/demo-dumbbells-2x10", { waitUntil: "networkidle" }); await p.locator('section button[aria-label="В избранное"]:visible').first().click(); await p.waitForTimeout(1800);
+await p.screenshot({ path: `${OUT}/m_fav.png` });
+await p.locator('section button:has-text("Купить сейчас"):visible').first().click(); await p.waitForURL(/checkout/); await p.waitForTimeout(1000);
+ok("checkout is filled in from the account", (await p.inputValue('input[name="name"]')) === "Аккаунт Тест" && (await p.inputValue('input[name="phone"]')) === "933 777 001");
+await next(); ok("address is filled in too", (await p.inputValue('input[name="address"]')) === "ул. Айни, 5"); await next();
+await p.check('input[name="consent"]'); await p.click('button:has-text("Подтвердить заказ")'); await p.waitForURL(/\/order\//, { timeout: 15000 });
+await p.goto(BASE + "/ru/account", { waitUntil: "networkidle" });
+ok("profile shows the order on its way", (await p.innerText('[data-testid="profile-active"]')).includes("Новый"));
+await p.screenshot({ path: `${OUT}/m_profile.png` });
+await p.click('[data-testid="sign-out"]'); await p.waitForSelector('[data-testid="account-in"]');
+await p.goto(BASE + "/ru/favorites", { waitUntil: "networkidle" });
+ok("signed out: favorites and account orders leave the phone", (await p.locator('[data-ui="card-img"]').count()) === 0 && (await p.evaluate(() => JSON.parse(localStorage.vz_orders_v1 || "[]").length)) === 2);
+// another phone
+const octx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "ru-RU" }); const o2 = await newPage(octx);
+await o2.goto(BASE + "/ru/account", { waitUntil: "networkidle" });
+const enter = async (pw) => { await o2.fill('input[name="phone"]', "933777001"); await o2.fill('input[name="password"]', pw); await o2.click('[data-testid="account-in"] button:has-text("Войти"):not([role]):not([disabled])'); };
+await enter("wrong-pass"); await o2.waitForSelector('[role="alert"]');
+{ const m = await o2.locator("form [role=alert]").innerText(); ok("wrong password: no hint what is wrong", m.trim() === "Неверный номер или пароль", m); }
+await enter("Mudofia-77"); await o2.waitForSelector('[data-testid="profile"]');
+await o2.goto(BASE + "/ru/orders", { waitUntil: "networkidle" }); await o2.waitForSelector('[data-testid="my-orders"] li');
+await o2.goto(BASE + "/ru/favorites", { waitUntil: "networkidle" }); await o2.waitForTimeout(800);
+ok("another phone: same orders and favorites", (await o2.locator('[data-ui="card-img"]').count()) >= 1);
+// forgot password
+await p.goto(BASE + "/ru/account", { waitUntil: "networkidle" }); await p.click('button:has-text("Забыли пароль?")'); await p.fill('input[name="phone"]', "933777001"); await p.click('button:has-text("Позвоните мне")');
+await p.waitForSelector('[data-testid="account-code"]'); await p.screenshot({ path: `${OUT}/m_reset.png` });
 // review submit (pending)
 await p.goto(BASE + "/ru/p/demo-tennis-racket-ace", { waitUntil: "networkidle" });
 ok("phone: description, specs and reviews are folded", (await p.locator("text=Артикул").count()) === 0 || !(await p.locator("dl").first().isVisible()));
@@ -428,6 +468,20 @@ ok("finance shows profit and separate delivery", fin.includes("Чистая пр
 await a.screenshot({ path: `${OUT}/a_finance.png`, fullPage: true });
 await cust.close();
 
+// staff read the reset code out over the phone
+await a.goto(BASE + "/admin/customers", { waitUntil: "networkidle" });
+const req = a.locator('[data-testid="reset-request"]:has-text("Аккаунт Тест")'); await req.locator('button:has-text("Показать код")').click(); await req.locator('[data-testid="reset-code"]').waitFor();
+await a.screenshot({ path: `${OUT}/a_reset.png` });
+const rcode = await req.locator('[data-testid="reset-code"]').innerText();
+await o2.goto(BASE + "/ru/account", { waitUntil: "networkidle" });
+const rsctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "ru-RU" }); const rs = await newPage(rsctx);
+await rs.goto(BASE + "/ru/account", { waitUntil: "networkidle" }); await rs.click('button:has-text("Забыли пароль?")'); await rs.click('button:has-text("У меня уже есть код")');
+const useCode = async (c) => { await rs.fill('input[name="phone"]', "933777001"); await rs.fill('input[name="code"]', c); await rs.fill('input[name="password"]', "Navruz-2027"); await rs.click('button:has-text("Сохранить и войти")'); };
+await useCode(rcode === "000000" ? "111111" : "000000"); await rs.waitForSelector('[role="alert"]'); ok("wrong reset code is refused", (await rs.innerText('[role="alert"]')).includes("Код неверный"));
+await useCode(rcode); await rs.waitForSelector('[data-testid="profile"]'); ok("reset code from the call sets a new password", true);
+await o2.reload({ waitUntil: "networkidle" }); ok("after a reset other phones are signed out", (await o2.locator('[data-testid="account-in"]').count()) === 1);
+await rs.click('[data-testid="profile-del"]'); await rs.fill('input[name="del"]', "Navruz-2027"); await rs.click('button:has-text("Удалить навсегда")'); await rs.waitForSelector('[data-testid="account-in"]');
+ok("customer can delete the account", true); await rsctx.close(); await octx.close();
 // reviews moderation
 await a.goto(BASE + "/admin/reviews", { waitUntil: "networkidle" });
 await a.locator('article:has-text("Тестер") button:has-text("Опубликовать")').first().click(); await a.waitForTimeout(1200);

@@ -11,7 +11,8 @@ export async function eraseCustomer(customerId: number): Promise<{ ok: boolean; 
     .where(and(eq(s.orders.customerId, customerId), notInArray(s.orders.status, ["DELIVERED", "CANCELLED"]))).limit(1);
   if (active.length) return { ok: false, error: "У покупателя есть незавершённые заказы. Сначала завершите или отмените их." };
   const done = await db.update(s.orders).set({ ...scrub, customerId: null }).where(eq(s.orders.customerId, customerId)).returning({ id: s.orders.id });
-  await db.delete(s.customers).where(eq(s.customers.id, customerId));
+  const [gone] = await db.delete(s.customers).where(eq(s.customers.id, customerId)).returning({ phone: s.customers.phone });
+  if (gone) await db.delete(s.accounts).where(eq(s.accounts.phone, gone.phone)); // the account goes too
   return { ok: true, orders: done.length };
 }
 
@@ -22,12 +23,14 @@ export async function eraseCustomer(customerId: number): Promise<{ ok: boolean; 
 export async function runRetention() {
   await db.delete(s.loginAttempts).where(lt(s.loginAttempts.createdAt, new Date(Date.now() - 90 * 864e5)));
   await db.delete(s.sessions).where(lt(s.sessions.expiresAt, new Date()));
+  await db.delete(s.accountSessions).where(lt(s.accountSessions.expiresAt, new Date()));
   const months = Number(process.env.DATA_RETENTION_MONTHS ?? 24); // owner: keep customer data at most 2 years
   if (!Number.isFinite(months) || months <= 0) return { erased: 0 };
   const cutoff = new Date(); cutoff.setMonth(cutoff.getMonth() - months);
   const old = await db.update(s.orders).set({ ...scrub, customerId: null })
     .where(and(inArray(s.orders.status, ["DELIVERED", "CANCELLED"]), lt(s.orders.updatedAt, cutoff), sql`${s.orders.name} <> ${GONE}`))
     .returning({ id: s.orders.id });
+  await db.delete(s.accounts).where(lt(s.accounts.lastSeenAt, cutoff)); // not used for as long
   // customers left without any order → nothing to keep
   await db.execute(sql`delete from ${s.customers} c where not exists (select 1 from ${s.orders} o where o.customer_id = c.id)`);
   return { erased: old.length };

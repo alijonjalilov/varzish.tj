@@ -1,4 +1,5 @@
 import { visualSearchEnabled } from "@/lib/vision";
+import { AccountSync } from "@/components/store/AccountSync";
 import { MobileTabBar } from "@/components/store/MobileTabBar";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
@@ -48,6 +49,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         <Suspense fallback={<div className="h-16 md:h-20" />}>
           <Header locale={locale} t={{ nav: t.nav, search: t.search }} categories={cats} visual={visualSearchEnabled()} />
         </Suspense>
+        <AccountSync />
         <main className="min-h-[60vh]">{children}</main>
         <Footer s={settings} locale={locale} t={t} categories={categories} />
         {(settings.theme === "court" || settings.theme === "shop") && <MobileTabBar locale={locale} t={t.nav} />}

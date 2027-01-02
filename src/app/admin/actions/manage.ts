@@ -566,3 +566,25 @@ export async function clearCourierHistory(courierId: number): Promise<R> {
     revalidatePath("/admin/couriers"); revalidatePath("/admin/courier"); return { ok: true };
   } catch (e) { return fail(e); }
 }
+
+/** «Forgot password»: a one-time code for the call. Staff phone the number in the account and read it out; it is shown once and lives an hour. */
+export async function issueResetCode(accountId: number): Promise<R & { code?: string }> {
+  try {
+    const u = await requireAction("customers.view");
+    const a = await db.query.accounts.findFirst({ where: eq(s.accounts.id, z.number().int().positive().parse(accountId)) });
+    if (!a?.resetAskedAt) return { ok: false, error: "Покупатель не просил новый пароль" };
+    const { randomInt } = await import("crypto"); const { codeHash } = await import("@/lib/account");
+    const code = String(randomInt(1_000_000)).padStart(6, "0");
+    await db.update(s.accounts).set({ resetCodeHash: codeHash(a.id, code), resetExpiresAt: new Date(Date.now() + 3600_000), resetTries: 0 }).where(eq(s.accounts.id, a.id));
+    await audit(u.id, "account.reset_code", "account", a.id);
+    return { ok: true, code };
+  } catch (e) { return fail(e); }
+}
+export async function dropResetRequest(accountId: number): Promise<R> {
+  try {
+    const u = await requireAction("customers.view"); const id = z.number().int().positive().parse(accountId);
+    await db.update(s.accounts).set({ resetAskedAt: null, resetCodeHash: null, resetExpiresAt: null, resetTries: 0 }).where(eq(s.accounts.id, id));
+    await audit(u.id, "account.reset_drop", "account", id);
+    revalidatePath("/admin/customers"); return { ok: true };
+  } catch (e) { return fail(e); }
+}

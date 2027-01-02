@@ -8,8 +8,8 @@ const group = (d: string) => d.replace(/(\d{3})(?=\d)/g, "$1 ");
 const nine = (x: string) => { let d = x.replace(/\D/g, ""); if (d.length >= 12 && d.startsWith("992")) d = d.slice(3); return d.slice(0, 9); };
 
 /** Tajik number: «+992» always stays, and the empty places show that nine more digits are needed. */
-export function PhoneInput({ onText, className, invalid, ...props }: Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> & { onText?: (digits: string) => void; invalid?: boolean }) {
-  const [v, setV] = useState("");
+export function PhoneInput({ onText, className, invalid, initial = "", ...props }: Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> & { onText?: (digits: string) => void; invalid?: boolean; /** nine digits already known */ initial?: string }) {
+  const [v, setV] = useState(group(nine(initial)));
   const ref = useRef<HTMLInputElement>(null);
   const caret = useRef<number | null>(null);
   useLayoutEffect(() => { if (caret.current != null && document.activeElement === ref.current) ref.current?.setSelectionRange(caret.current, caret.current); caret.current = null; });

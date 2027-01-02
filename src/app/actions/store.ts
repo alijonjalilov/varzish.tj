@@ -1,5 +1,5 @@
 "use server";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { randomBytes, randomInt } from "crypto";
 import { headers } from "next/headers";
 import { z } from "zod";
@@ -7,6 +7,7 @@ import { db, schema as s } from "@/db";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { normalizePhone } from "@/lib/format";
 import { reviewOrder } from "@/lib/review-access";
+import { getAccount } from "@/lib/account";
 import { ipFrom } from "@/lib/ip";
 import { hit } from "@/lib/ratelimit";
 
@@ -160,13 +161,14 @@ export async function placeOrder(input: z.input<typeof OrderSchema>): Promise<Pl
   }
   const srcOf = (i: number) => { const src = o.lines[i]?.src; return src ? srcMap.get(`${lines[i].productId}:${src}`) ?? null : null; };
 
+  const me = await getAccount();
   try {
     const result = await db.transaction(async (tx) => {
       const [cust] = await tx.insert(s.customers).values({ name: o.name, phone, city: city || null })
         .onConflictDoUpdate({ target: s.customers.phone, set: { name: o.name, ...(city ? { city } : {}) } }).returning();
       const token = randomBytes(18).toString("base64url");
       const [order] = await tx.insert(s.orders).values({
-        number: `TMP-${token.slice(0, 10)}`, publicToken: token, customerId: cust.id, name: o.name, phone, phone2: phone2 && phone2 !== phone ? phone2 : null, city, paymentMethod: o.payment,
+        number: `TMP-${token.slice(0, 10)}`, publicToken: token, customerId: cust.id, accountId: me?.id ?? null, name: o.name, phone, phone2: phone2 && phone2 !== phone ? phone2 : null, city, paymentMethod: o.payment,
         address: o.method === "PICKUP" ? null : o.address, comment: o.comment || null, locale,
         deliveryMethod: o.method, deliveryFeeStatus: feeStatus, deliveryFee: fee, subtotal, consentAt: new Date(),
       }).returning();
@@ -177,6 +179,8 @@ export async function placeOrder(input: z.input<typeof OrderSchema>): Promise<Pl
         imageUrl: l.image, price: l.price, costPrice: l.costPrice, quantity: l.qty, sourceCategoryId: srcOf(i),
       })));
       await tx.insert(s.orderEvents).values({ orderId: order.id, type: "CREATED", message: oversized ? "oversized" : null, toValue: "NEW" });
+      // the first delivery address is remembered for the next time
+      if (me && !me.address && o.method !== "PICKUP") await tx.update(s.accounts).set({ city, address: o.address }).where(eq(s.accounts.id, me.id));
       return { token, number };
     });
     return { ok: true, ...result };
@@ -237,12 +241,13 @@ export async function existingProductIds(ids: number[]): Promise<number[]> {
   return rows.map((r) => r.id);
 }
 
-/** Short list for «My orders»: only for links this device already has; no names, phones or addresses. */
+/** Short list for «My orders»: the account's orders plus the links this device already has; no names, phones or addresses. */
 export async function getMyOrders(tokens: string[]) {
   const t = z.array(z.string().regex(/^[\w-]{20,48}$/)).max(30).safeParse(tokens);
-  if (!t.success || !t.data.length) return [];
+  const me = await getAccount();
+  if (!t.success || (!t.data.length && !me)) return [];
   if (hit(`myorders:${ipFrom(await headers())}`, 300, 60_000)) return null;
-  const rows = await db.query.orders.findMany({ where: inArray(s.orders.publicToken, t.data), orderBy: desc(s.orders.createdAt), with: { items: true } });
+  const rows = await db.query.orders.findMany({ where: or(t.data.length ? inArray(s.orders.publicToken, t.data) : undefined, me ? eq(s.orders.accountId, me.id) : undefined), orderBy: desc(s.orders.createdAt), limit: 100, with: { items: true } });
   return rows.map((o) => ({
     token: o.publicToken, number: o.number, status: o.status, pickup: o.deliveryMethod === "PICKUP", date: o.createdAt.toISOString(),
     total: o.subtotal + (o.deliveryFeeStatus === "PENDING" ? 0 : o.deliveryFee ?? 0), pending: o.deliveryFeeStatus === "PENDING",

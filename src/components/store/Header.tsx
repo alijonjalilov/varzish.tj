@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Search, Heart, ShoppingCart, Menu, X, ChevronDown, Globe, ArrowRight, Loader2, LayoutGrid, Camera, UserRound, Flame, Percent } from "lucide-react";
+import { Search, Heart, ShoppingCart, Menu, X, ChevronDown, Globe, ArrowRight, Loader2, LayoutGrid, Camera, KeyRound, UserRound, Flame, Percent } from "lucide-react";
 import clsx from "clsx";
 import { useCart, useFavorites, favorites, cart } from "@/lib/client-store";
 import { existingProductIds } from "@/app/actions/store";
@@ -109,10 +109,11 @@ export default function Header({ locale, t, categories, visual }: Props) {
               <ShoppingCart className="size-5" />
               {cartCount > 0 && <Badge n={cartCount} />}
             </Link>
+            <Link href={`/${locale}/account`} data-ui="hdr-account" data-tip={t.nav.account} className="hidden size-10 place-items-center rounded-full hover:bg-black/5 lg:grid" aria-label={t.nav.account}><UserRound className="size-5" /></Link>
             <LangSwitch locale={locale} label={t.nav.language} className="hidden sm:block" />
             {/* staff sign-in: last, apart from the rest, faded — it isn't for customers */}
             <a href="/admin" data-tip={t.nav.staffSignIn} aria-label={t.nav.staffSignIn} className="ml-2 hidden size-9 place-items-center rounded-full text-ink/25 transition hover:text-ink/60 sm:grid">
-              <UserRound className="size-[18px]" />
+              <KeyRound className="size-[18px]" />
             </a>
           </div>
         </div>
@@ -169,7 +170,7 @@ export default function Header({ locale, t, categories, visual }: Props) {
             </div>
           </div>
           <div className="border-t border-white/10 p-4">
-            <a href="/admin" aria-label={t.nav.staffSignIn} className="grid size-11 place-items-center rounded-full bg-white/10"><UserRound className="size-5" /></a>
+            <a href="/admin" aria-label={t.nav.staffSignIn} className="grid size-11 place-items-center rounded-full bg-white/10"><KeyRound className="size-5" /></a>
           </div>
         </aside>
       </div>
