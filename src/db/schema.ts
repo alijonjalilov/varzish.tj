@@ -293,6 +293,8 @@ export const orders = pgTable("orders", {
   phone2: varchar("phone2", { length: 25 }),
   city: text("city").notNull(),
   address: text("address"),
+  /** "lat,lon" the customer confirmed on the map (Dushanbe only) */
+  mapPoint: varchar("map_point", { length: 32 }),
   comment: text("comment"),
   locale: varchar("locale", { length: 2 }).notNull().default("ru"),
   deliveryMethod: deliveryMethod("delivery_method").notNull(),
@@ -312,8 +314,12 @@ export const orders = pgTable("orders", {
   complaintSolvedAt: timestamp("complaint_solved_at", { withTimezone: true }),
   /** when the customer ticked "I agree to the processing of personal data" */
   consentAt: timestamp("consent_at", { withTimezone: true }),
-  /** COD = cash/transfer on delivery, ONLINE = transfer in the customer's bank app (ALIF / DC — the same, in older orders) */
+  /** COD = cash on delivery, ONLINE = transfer in the customer's bank app (ALIF / DC — the same, in older orders) */
   paymentMethod: varchar("payment_method", { length: 8 }).notNull().default("COD"),
+  /** the courier handed over the cash he took for a COD order (the goods, without his own delivery fee) */
+  cashReceivedAt: timestamp("cash_received_at", { withTimezone: true }),
+  /** false: an order from before cash was tracked, its fee was settled through courier_payouts */
+  cashTracked: boolean("cash_tracked").notNull().default(true),
   /** first time a staff member opened the order — null = new, not yet seen ("НОВЫЙ" mark in admin) */
   seenAt: timestamp("seen_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

@@ -3,12 +3,12 @@
  * and the first OWNER account from OWNER_LOGIN (or OWNER_EMAIL) / OWNER_PASSWORD (only if no users exist).
  * Safe to run on every deploy.
  */
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { db, pool, schema as s } from "../src/db";
 import { PERMISSIONS } from "../src/lib/permissions";
 import { CATEGORY_SEED } from "../src/data/categories";
-import { DEFAULT_SETTINGS, DEFAULT_ADVANTAGES, OLD_PRIVACY, OLD_TERMS } from "../src/data/defaults";
+import { DEFAULT_SETTINGS, DEFAULT_ADVANTAGES, OLD_PRIVACY, OLD_TERMS, TEXT_FIXES, ADVANTAGE_FIXES } from "../src/data/defaults";
 
 async function main() {
   // roles
@@ -47,6 +47,19 @@ async function main() {
   const trv = (tr?.value ?? {}) as Record<string, string>;
   if (tr && OLD_TERMS.some((old) => ["tg", "ru", "en"].every((l) => trv[l] === old[l]))) {
     await db.update(s.storeSettings).set({ value: DEFAULT_SETTINGS.terms as object }).where(eq(s.storeSettings.key, "terms"));
+  }
+  for (const [key, langs] of Object.entries(TEXT_FIXES)) {
+    const row = await db.query.storeSettings.findFirst({ where: eq(s.storeSettings.key, key) });
+    if (!row) continue;
+    const v = { ...(row.value as Record<string, string>) };
+    for (const [l, list] of Object.entries(langs)) for (const [from, to] of list) if (v[l]?.includes(from) && !v[l].includes(to)) v[l] = v[l].replace(from, to);
+    if (JSON.stringify(v) !== JSON.stringify(row.value)) await db.update(s.storeSettings).set({ value: v }).where(eq(s.storeSettings.key, key));
+  }
+  for (const r of await db.select().from(s.sectionTranslations)) {
+    const fix = ADVANTAGE_FIXES[r.locale], items = r.items as { icon: string; title: string; text: string }[] | null;
+    if (!fix || !Array.isArray(items)) continue;
+    const next = items.map((i) => ({ ...i, title: fix[i.title] ?? i.title, text: fix[i.text] ?? i.text }));
+    if (JSON.stringify(next) !== JSON.stringify(items)) await db.update(s.sectionTranslations).set({ items: next }).where(and(eq(s.sectionTranslations.sectionId, r.sectionId), eq(s.sectionTranslations.locale, r.locale)));
   }
   await db.insert(s.deliverySettings).values({
     id: 1, dushanbeFee: 2000, oversizedFromFee: 5000,

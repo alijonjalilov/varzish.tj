@@ -95,7 +95,6 @@ export function AccountForms({ locale, t, consent, privacy, left, inOrder }: { /
         </div>
       )}
       {view === "up" && <F label={t.name} wrong={name.trim().length < 2 ? t.errName : null} ok={name.trim().length >= 2}>{(bad) => <input name="name" autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={clsx(box, "pr-11", bad && "!border-red-400 !bg-red-50")} />}</F>}
-      {view === "up" && <p data-testid="name-rule" className="!mt-1.5 text-[13px] leading-snug text-muted">{t.nameRule}</p>}
       {view !== "new" && phoneField}
       {view === "code" && <F label={t.code}>{() => <input name="code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="______" className={clsx(box, "font-display text-xl font-bold tracking-[.35em]")} />}</F>}
       {view !== "forgot" && view !== "code" && <F key={view} label={view === "in" ? t.password : `${view === "new" ? t.newPassword : t.password} · ${t.passwordHint.toLowerCase()}`} wrong={view === "in" ? null : pwWrong}>{(bad) => <PasswordInput t={t} value={pw} onValue={setPw} bad={bad} auto={view === "in" ? "current-password" : "new-password"} />}</F>}

@@ -8,26 +8,26 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   address: { tg: "Душанбе, Тоҷикистон", ru: "Душанбе, Таджикистан", en: "Dushanbe, Tajikistan" },
   socials: { instagram: "", telegram: "", whatsapp: "", facebook: "", tiktok: "" },
   about: {
-    tg: "VARZISH.TJ — мағозаи онлайни молҳои варзишӣ. Мо барои футбол, фитнес, шиноварӣ, теннис, туризм ва даҳҳо намуди дигари варзиш ҳама чизи заруриро ҷамъ овардем. Фармоишро дар чанд дақиқа бе бақайдгирӣ расмӣ кунед, пардохт — ҳангоми гирифтан.",
-    ru: "VARZISH.TJ — интернет-магазин спортивных товаров. Мы собрали всё необходимое для футбола, фитнеса, плавания, тенниса, туризма и десятков других видов спорта. Оформите заказ за пару минут без регистрации, оплата — при получении.",
-    en: "VARZISH.TJ is an online sports store. We bring together everything you need for football, fitness, swimming, tennis, hiking and dozens of other sports. Place an order in minutes without registration and pay on delivery.",
+    tg: "VARZISH.TJ — мағозаи онлайни молҳои варзишӣ. Мо барои футбол, фитнес, шиноварӣ, теннис, туризм ва даҳҳо намуди дигари варзиш ҳама чизи заруриро ҷамъ овардем. Фармоишро дар чанд дақиқа расмӣ кунед, бо пули нақд ҳангоми гирифтан ё бо интиқоли онлайн пардохт кунед.",
+    ru: "VARZISH.TJ — интернет-магазин спортивных товаров. Мы собрали всё необходимое для футбола, фитнеса, плавания, тенниса, туризма и десятков других видов спорта. Оформите заказ за пару минут, оплатите наличными при получении или переводом онлайн.",
+    en: "VARZISH.TJ is an online sports store. We bring together everything you need for football, fitness, swimming, tennis, hiking and dozens of other sports. Place an order in minutes and pay cash on delivery or by online transfer.",
   },
   deliveryInfo: {
-    tg: "Расонидан дар Душанбе — 20 сомонӣ.\nРасонидан ба дигар шаҳру ноҳияҳои Тоҷикистон тавассути интиқолдиҳандагон ва таксиҳо анҷом дода мешавад; нархро менеҷер пас аз тасдиқи фармоиш муайян мекунад.\nБарои молҳои калонҳаҷм (роҳчаҳои давидан, тренажёрҳо, ҳавзҳо, мизҳои билярд) нархи расонидан бо созиш аст — тахминан аз 50 сомонӣ.\nГирифтани мустақил аз нуқтаи мо дар Душанбе ройгон аст.\nПардохт — ҳангоми гирифтани фармоиш.",
-    ru: "Доставка по Душанбе — 20 сомони.\nДоставка в другие города и районы Таджикистана выполняется через перевозчиков и таксистов; стоимость определяет менеджер после подтверждения заказа.\nДля крупногабаритных товаров (беговые дорожки, тренажёры, бассейны, бильярдные столы) стоимость доставки договорная — ориентировочно от 50 сомони.\nСамовывоз из нашей точки в Душанбе — бесплатно.\nОплата — при получении заказа.",
-    en: "Delivery in Dushanbe — 20 TJS.\nDelivery to other cities and districts of Tajikistan is handled by carriers and taxi drivers; the manager sets the price after confirming the order.\nFor oversized items (treadmills, gym machines, pools, billiard tables) delivery is negotiable — approximately from 50 TJS.\nPickup from our point in Dushanbe is free.\nPayment is made on delivery.",
+    tg: "Расонидан дар Душанбе — 20 сомонӣ, курйер фармоишро то дари хона меорад.\nАгар шумо дар шаҳр ё ноҳияи дигар зиндагӣ кунед, бо 20 сомонӣ фармоишро то таксие мерасонем, ки ба тарафи шумо меравад. Таксистро худатон интихоб мекунед: рақами ӯро диҳед ё гӯед, ки бо кӣ фиристем. Баъд бо таксист худатон гап мезанед, хизмати ӯ алоҳида пардохт мешавад.\nБарои молҳои калонҳаҷм (роҳчаҳои давидан, тренажёрҳо, ҳавзҳо, мизҳои билярд) нархи расонидан бо созиш аст — тахминан аз 50 сомонӣ.\nГирифтани мустақил аз нуқтаи мо дар Душанбе ройгон аст.\nПардохт дар Душанбе — бо пули нақд ҳангоми гирифтан ё бо интиқоли онлайн.\nПардохт барои шаҳру ноҳияҳои дигар — танҳо пешакӣ, бо интиқоли онлайн. Фармоишро баъди пардохт мефиристем.",
+    ru: "Доставка по Душанбе — 20 сомони, курьер привезёт заказ до двери.\nЕсли вы живёте в другом городе или районе, за 20 сомони мы довозим заказ до такси, которое едет к вам. Таксиста выбираете вы сами: дайте нам его номер или скажите, с кем отправить. Дальше вы договариваетесь с таксистом напрямую, его услуги оплачиваются отдельно.\nДля крупногабаритных товаров (беговые дорожки, тренажёры, бассейны, бильярдные столы) стоимость доставки договорная — ориентировочно от 50 сомони.\nСамовывоз из нашей точки в Душанбе — бесплатно.\nОплата в Душанбе — наличными при получении или переводом онлайн.\nОплата для других городов и районов — только заранее, переводом онлайн. Отправляем заказ после оплаты.",
+    en: "Delivery in Dushanbe — 20 TJS, the courier brings the order to your door.\nIf you live in another town or district, for 20 TJS we take your order to a taxi heading your way. You choose the taxi driver yourself: give us the number or tell us whom to send it with. After that you arrange everything with the driver directly, and the ride is paid separately.\nFor oversized items (treadmills, gym machines, pools, billiard tables) delivery is negotiable — approximately from 50 TJS.\nPickup from our point in Dushanbe is free.\nPayment in Dushanbe — cash on delivery or an online transfer.\nPayment for other towns and districts — only in advance, by online transfer. We send the order after payment.",
   },
   privacy: {
-    tg: "Кадом маълумотро ҷамъ меорем: ном, рақами телефон (агар фармоишро шахси дигар гирад — ном ва рақами ӯ низ), шаҳр, суроғаи расонидан ва шарҳи фармоиш — танҳо он чизе, ки барои иҷрои фармоиш лозим аст. Ҳангоми навиштани фикр — ном ва матни фикр. Агар ҳисоб созед — боз суроғаи нигоҳдошта, писандидаҳо ва парол; парол рамзгузорӣ мешавад, онро ҳеҷ кас, ҳатто мо ҳам намебинем. Маълумоти корти бонкиро мо намегирем: пардохти онлайн бо интиқоли худи шумо дар барномаи бонк анҷом дода мешавад.\nБарои чӣ: барои тамос бо шумо, тасдиқ ва расонидани фармоиш, инчунин барои шинохтани харидорони доимӣ (масалан, барои тахфиф).\nКӣ мебинад: кормандони мағоза ва расонандае, ки фармоиши шуморо меорад (ном, телефон, суроға). Маълумот ба шахсони сеюм фурӯхта намешавад ва барои реклама истифода намешавад.\nХизматрасонҳо: сайт, пойгоҳи додаҳо ва аксҳо дар Railway (хостинг) кор мекунанд. Харитаро дар саҳифаи «Контактҳо» OpenStreetMap нишон медиҳад.\nКуки ва браузер: кукиҳои зарурӣ — забони интихобшуда, вуруд ба ҳисоби шумо ва вуруди кормандон ба панели идоракунӣ. Сабад ва писандидаҳо дар браузери шумо нигоҳ дошта мешаванд, ва агар ба ҳисоб ворид шуда бошед, писандидаҳо дар он низ нигоҳ дошта мешаванд. Агар шумо «Иҷозат додан»-ро пахш кунед, мо боз як куки мегузорем ва ташрифҳоро мешуморем: аз куҷо омадед, бо телефон ё компютер, то кадом қадам расидед. Бе ном ва телефон, танҳо барои худамон, на зиёда аз 13 моҳ. Интихобро дар поёни ин саҳифа иваз кардан мумкин аст. Кукиҳои таблиғотӣ нестанд.\nМуҳлати нигоҳдорӣ: ном, телефон ва дигар маълумоти фармоиш на зиёда аз 2 сол пас аз фармоиши охирини шумо нигоҳ дошта мешаванд, пас аз он худкор нест карда мешаванд. Ҳисобе, ки 2 сол истифода нашудааст, низ нест карда мешавад. Маблағҳои фармоиш бе маълумоти шахсӣ барои баҳисобгирӣ мемонанд.\nРозигӣ: ҳангоми фармоиш, навиштани фикр ва сохтани ҳисоб шумо бо гузоштани аломат ба коркарди маълумоти шахсӣ розигӣ медиҳед.\nҲуқуқҳои шумо: ҳисобро дар профил худатон ислоҳ ё нест карда метавонед. Барои дидан, ислоҳ ё нест кардани маълумоти фармоишҳо бо мо тамос гиред (Контактҳо) — мо онро нест мекунем, агар фармоиши фаъол набошад.",
-    ru: "Какие данные мы собираем: имя, номер телефона (если заказ получит другой человек — ещё его имя и номер), город, адрес доставки и комментарий к заказу — только то, что нужно для выполнения заказа. При отправке отзыва — имя и текст отзыва. Если вы создаёте аккаунт — ещё сохранённый адрес, избранное и пароль; пароль хранится в зашифрованном виде, его не видит никто, и мы тоже. Данные банковских карт мы не получаем: онлайн-оплата — это ваш собственный перевод в приложении банка.\nЗачем: чтобы связаться с вами, подтвердить и доставить заказ, а также узнавать постоянных покупателей (например, чтобы предложить скидку).\nКто видит: сотрудники магазина и доставщик, который везёт ваш заказ (имя, телефон, адрес). Данные не продаются третьим лицам и не используются для рекламы.\nСервисы: сайт, база данных и фото работают на Railway (хостинг). Карту на странице «Контакты» показывает OpenStreetMap.\nCookie и браузер: необходимые cookie — выбранный язык, вход в ваш аккаунт и вход сотрудников в панель управления. Корзина и избранное хранятся в вашем браузере, а если вы вошли в аккаунт, избранное сохраняется и в нём. Если вы нажали «Разрешить», мы ставим ещё один cookie и считаем посещения: откуда вы пришли, с телефона или компьютера, до какого шага дошли. Без имени и телефона, только для нас, не дольше 13 месяцев. Выбор можно изменить внизу этой страницы. Рекламных cookie нет.\nСколько храним: имя, телефон и другие данные заказа храним не дольше 2 лет после вашего последнего заказа, затем они удаляются автоматически. Аккаунт, которым не пользовались 2 года, тоже удаляется. Суммы заказов без личных данных остаются для учёта.\nСогласие: при оформлении заказа, отправке отзыва и создании аккаунта вы даёте согласие на обработку персональных данных, поставив галочку.\nВаши права: аккаунт можно исправить и удалить самому в профиле. Чтобы посмотреть, исправить или удалить данные заказов, свяжитесь с нами (раздел «Контакты») — мы удалим их, если у вас нет незавершённого заказа.",
-    en: "What we collect: name, phone number (and the name and number of the recipient if it is someone else), city, delivery address and order comment — only what is needed to fulfil your order. When you post a review — your name and the review text. If you create an account — also your saved address, favorites and password; the password is stored encrypted and nobody can read it, including us. We never receive bank card details: online payment is your own transfer in your banking app.\nWhy: to contact you, confirm and deliver your order, and to recognise returning customers (for example, to offer a discount).\nWho sees it: store staff and the courier delivering your order (name, phone, address). Data is never sold to third parties or used for advertising.\nServices we use: the site, its database and photos run on Railway (hosting). The map on the Contacts page is shown by OpenStreetMap.\nCookies and your browser: necessary cookies — your chosen language, your account sign-in and staff sign-in to the admin panel. Cart and favorites are stored in your browser, and if you are signed in, favorites are kept in your account too. If you tapped “Allow”, we set one more cookie and count visits: where you came from, phone or computer, and which step you reached. No name or phone, only for us, for 13 months at most. You can change your choice at the bottom of this page. There are no advertising cookies.\nHow long we keep it: your name, phone and other order details are kept for no more than 2 years after your last order and are then erased automatically. An account that has not been used for 2 years is deleted too. Order amounts without personal data are kept for accounting.\nConsent: by ticking the box when ordering, posting a review or creating an account you agree to the processing of your personal data.\nYour rights: you can edit or delete your account yourself in the profile. To see, correct or delete order data, contact us (see Contacts) — we will delete it unless you have an order in progress.",
+    tg: "Кадом маълумотро ҷамъ меорем: ном, рақами телефон (агар фармоишро шахси дигар гирад — ном ва рақами ӯ низ), шаҳр, суроғаи расонидан ва шарҳи фармоиш — танҳо он чизе, ки барои иҷрои фармоиш лозим аст. Ҳангоми навиштани фикр — ном ва матни фикр. Агар ҳисоб созед — боз суроғаи нигоҳдошта, писандидаҳо ва парол; парол рамзгузорӣ мешавад, онро ҳеҷ кас, ҳатто мо ҳам намебинем. Маълумоти корти бонкиро мо намегирем: пардохти онлайн бо интиқоли худи шумо дар барномаи бонк анҷом дода мешавад.\nБарои чӣ: барои тамос бо шумо, тасдиқ ва расонидани фармоиш, инчунин барои шинохтани харидорони доимӣ (масалан, барои тахфиф).\nКӣ мебинад: кормандони мағоза ва расонандае, ки фармоиши шуморо меорад (ном, телефон, суроға). Маълумот ба шахсони сеюм фурӯхта намешавад ва барои реклама истифода намешавад.\nХизматрасонҳо: сайт, пойгоҳи додаҳо ва аксҳо дар Railway (хостинг) кор мекунанд. Харитаҳоро OpenStreetMap нишон медиҳад. Агар ҳангоми фармоиш «Дар харита нишон додан»-ро пахш кунед, он суроғаи навиштаатонро бе ном ва рақам мегирад, нуқтаи қайдшударо танҳо мағоза ва расонанда мебинанд.\nКуки ва браузер: кукиҳои зарурӣ — забони интихобшуда, вуруд ба ҳисоби шумо ва вуруди кормандон ба панели идоракунӣ. Сабад ва писандидаҳо дар браузери шумо нигоҳ дошта мешаванд, ва агар ба ҳисоб ворид шуда бошед, писандидаҳо дар он низ нигоҳ дошта мешаванд. Агар шумо «Иҷозат додан»-ро пахш кунед, мо боз як куки мегузорем ва ташрифҳоро мешуморем: аз куҷо омадед, бо телефон ё компютер, то кадом қадам расидед. Бе ном ва телефон, танҳо барои худамон, на зиёда аз 13 моҳ. Интихобро дар поёни ин саҳифа иваз кардан мумкин аст. Кукиҳои таблиғотӣ нестанд.\nМуҳлати нигоҳдорӣ: ном, телефон ва дигар маълумоти фармоиш на зиёда аз 2 сол пас аз фармоиши охирини шумо нигоҳ дошта мешаванд, пас аз он худкор нест карда мешаванд. Ҳисобе, ки 2 сол истифода нашудааст, низ нест карда мешавад. Маблағҳои фармоиш бе маълумоти шахсӣ барои баҳисобгирӣ мемонанд.\nРозигӣ: ҳангоми фармоиш, навиштани фикр ва сохтани ҳисоб шумо бо гузоштани аломат ба коркарди маълумоти шахсӣ розигӣ медиҳед.\nҲуқуқҳои шумо: ҳисобро дар профил худатон ислоҳ ё нест карда метавонед. Барои дидан, ислоҳ ё нест кардани маълумоти фармоишҳо бо мо тамос гиред (Контактҳо) — мо онро нест мекунем, агар фармоиши фаъол набошад.",
+    ru: "Какие данные мы собираем: имя, номер телефона (если заказ получит другой человек — ещё его имя и номер), город, адрес доставки и комментарий к заказу — только то, что нужно для выполнения заказа. При отправке отзыва — имя и текст отзыва. Если вы создаёте аккаунт — ещё сохранённый адрес, избранное и пароль; пароль хранится в зашифрованном виде, его не видит никто, и мы тоже. Данные банковских карт мы не получаем: онлайн-оплата — это ваш собственный перевод в приложении банка.\nЗачем: чтобы связаться с вами, подтвердить и доставить заказ, а также узнавать постоянных покупателей (например, чтобы предложить скидку).\nКто видит: сотрудники магазина и доставщик, который везёт ваш заказ (имя, телефон, адрес). Данные не продаются третьим лицам и не используются для рекламы.\nСервисы: сайт, база данных и фото работают на Railway (хостинг). Карты показывает OpenStreetMap. Если при заказе вы нажмёте «Показать на карте», он получит написанный адрес без имени и номера, а отмеченную точку увидят только магазин и доставщик.\nCookie и браузер: необходимые cookie — выбранный язык, вход в ваш аккаунт и вход сотрудников в панель управления. Корзина и избранное хранятся в вашем браузере, а если вы вошли в аккаунт, избранное сохраняется и в нём. Если вы нажали «Разрешить», мы ставим ещё один cookie и считаем посещения: откуда вы пришли, с телефона или компьютера, до какого шага дошли. Без имени и телефона, только для нас, не дольше 13 месяцев. Выбор можно изменить внизу этой страницы. Рекламных cookie нет.\nСколько храним: имя, телефон и другие данные заказа храним не дольше 2 лет после вашего последнего заказа, затем они удаляются автоматически. Аккаунт, которым не пользовались 2 года, тоже удаляется. Суммы заказов без личных данных остаются для учёта.\nСогласие: при оформлении заказа, отправке отзыва и создании аккаунта вы даёте согласие на обработку персональных данных, поставив галочку.\nВаши права: аккаунт можно исправить и удалить самому в профиле. Чтобы посмотреть, исправить или удалить данные заказов, свяжитесь с нами (раздел «Контакты») — мы удалим их, если у вас нет незавершённого заказа.",
+    en: "What we collect: name, phone number (and the name and number of the recipient if it is someone else), city, delivery address and order comment — only what is needed to fulfil your order. When you post a review — your name and the review text. If you create an account — also your saved address, favorites and password; the password is stored encrypted and nobody can read it, including us. We never receive bank card details: online payment is your own transfer in your banking app.\nWhy: to contact you, confirm and deliver your order, and to recognise returning customers (for example, to offer a discount).\nWho sees it: store staff and the courier delivering your order (name, phone, address). Data is never sold to third parties or used for advertising.\nServices we use: the site, its database and photos run on Railway (hosting). Maps are shown by OpenStreetMap. If you tap “Show on the map” when ordering, it receives the address you typed, without your name or number; the point you set is seen only by the store and the courier.\nCookies and your browser: necessary cookies — your chosen language, your account sign-in and staff sign-in to the admin panel. Cart and favorites are stored in your browser, and if you are signed in, favorites are kept in your account too. If you tapped “Allow”, we set one more cookie and count visits: where you came from, phone or computer, and which step you reached. No name or phone, only for us, for 13 months at most. You can change your choice at the bottom of this page. There are no advertising cookies.\nHow long we keep it: your name, phone and other order details are kept for no more than 2 years after your last order and are then erased automatically. An account that has not been used for 2 years is deleted too. Order amounts without personal data are kept for accounting.\nConsent: by ticking the box when ordering, posting a review or creating an account you agree to the processing of your personal data.\nYour rights: you can edit or delete your account yourself in the profile. To see, correct or delete order data, contact us (see Contacts) — we will delete it unless you have an order in progress.",
   },
 
 
   terms: {
-    tg: "Нархҳо дар сайт бо сомонии тоҷикӣ (TJS) нишон дода шудаанд. Фармоиш пас аз тасдиқ аз ҷониби менеҷер эътибор пайдо мекунад.\nПардохт: ҳангоми гирифтан (нақд ё интиқол) ё онлайн — бо интиқол аз барномаи бонки шумо. Мо пардохтро худамон тасдиқ мекунем; то тасдиқ фармоиш пардохтшуда ҳисоб намеёбад.\nРасонидан: нархи расонидан пеш аз фармоиш нишон дода мешавад. Барои молҳои калонҳаҷм нархи расонидан пеш аз фиристодан бо шумо мувофиқа карда мешавад. Пардохтҳои пинҳонӣ нестанд.\nМавҷудият ва нарх ҳангоми тасдиқ санҷида мешаванд; агар мол тамом шуда бошад, мо ба шумо занг мезанем.",
-    ru: "Цены на сайте указаны в таджикских сомони (TJS). Заказ считается принятым после подтверждения менеджером.\nОплата: при получении (наличными или переводом) или онлайн — переводом из приложения вашего банка. Оплату подтверждаем мы сами; до подтверждения заказ не считается оплаченным.\nДоставка: стоимость доставки показывается до оформления заказа. Для крупногабаритных товаров стоимость доставки согласуем с вами до отправки. Скрытых платежей нет.\nНаличие и цену проверяем при подтверждении; если товар закончился, мы вам позвоним.",
-    en: "Prices on the website are in Tajik somoni (TJS). An order is accepted once confirmed by a manager.\nPayment: on delivery (cash or transfer) or online — by transfer from your bank app. We confirm payments ourselves; until then the order is not treated as paid.\nDelivery: the delivery price is shown before you order. For oversized items we agree the delivery price with you before dispatch. There are no hidden charges.\nAvailability and price are checked when we confirm the order; if an item has sold out, we will call you.",
+    tg: "Нархҳо дар сайт бо сомонии тоҷикӣ (TJS) нишон дода шудаанд. Фармоиш пас аз тасдиқ аз ҷониби менеҷер эътибор пайдо мекунад.\nПардохт: бо пули нақд ҳангоми гирифтан ё бо интиқоли онлайн аз барномаи бонки шумо. Фармоишҳо ба шаҳру ноҳияҳои дигар пешакӣ, бо интиқоли онлайн пардохт мешаванд. Мо пардохтро худамон тасдиқ мекунем; то тасдиқ фармоиш пардохтшуда ҳисоб намеёбад.\nРасонидан: нархи расонидан пеш аз фармоиш нишон дода мешавад. Барои молҳои калонҳаҷм нархи расонидан пеш аз фиристодан бо шумо мувофиқа карда мешавад. Пардохтҳои пинҳонӣ нестанд.\nМавҷудият ва нарх ҳангоми тасдиқ санҷида мешаванд; агар мол тамом шуда бошад, мо ба шумо занг мезанем.",
+    ru: "Цены на сайте указаны в таджикских сомони (TJS). Заказ считается принятым после подтверждения менеджером.\nОплата: наличными при получении или онлайн-переводом из приложения вашего банка. Заказы в другие города и районы оплачиваются заранее, онлайн-переводом. Оплату подтверждаем мы сами; до подтверждения заказ не считается оплаченным.\nДоставка: стоимость доставки показывается до оформления заказа. Для крупногабаритных товаров стоимость доставки согласуем с вами до отправки. Скрытых платежей нет.\nНаличие и цену проверяем при подтверждении; если товар закончился, мы вам позвоним.",
+    en: "Prices on the website are in Tajik somoni (TJS). An order is accepted once confirmed by a manager.\nPayment: cash on delivery or an online transfer from your bank app. Orders to other towns and districts are paid in advance by online transfer. We confirm payments ourselves; until then the order is not treated as paid.\nDelivery: the delivery price is shown before you order. For oversized items we agree the delivery price with you before dispatch. There are no hidden charges.\nAvailability and price are checked when we confirm the order; if an item has sold out, we will call you.",
   },
   returns: {
     tg: "Молро метавонед баргардонед ё иваз кунед, агар он намуди фурӯшиашро нигоҳ дошта бошад: қуттӣ кушода нашуда бошад ё, агар кушода шуда бошад, дар ҳолати хуб бошад, ва худи мол ягон осеб надошта бошад.\nНархи расонидан баргардонида намешавад — он ба расонанда пардохт мешавад.\nПулро бо тарзи барои шумо қулай бармегардонем: онлайн (интиқол) ё нақд дар мағозаи мо — барои ин ба суроғаи мағоза биёед (Контактҳо).\nБарои баргардонидан ё ивазкунӣ аввал ба мо занг занед ё нависед.",
@@ -47,22 +47,147 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
 export const DEFAULT_ADVANTAGES = {
   tg: [
     { icon: "grid", title: "Интихоби васеъ", text: "Молҳо барои зиёда аз 19 намуди варзиш" },
-    { icon: "click", title: "Фармоиши осон", text: "Бе бақайдгирӣ, дар 1 дақиқа" },
+    { icon: "click", title: "Фармоиши осон", text: "Дар чанд дақиқа, аз телефон ё компютер" },
     { icon: "truck", title: "Расонидан дар Тоҷикистон", text: "Душанбе ва ҳамаи шаҳру ноҳияҳо" },
-    { icon: "wallet", title: "Пардохт ҳангоми гирифтан", text: "Аввал мебинед — баъд пардохт мекунед" },
+    { icon: "wallet", title: "Пардохти қулай", text: "Бо пули нақд ё интиқоли онлайн" },
   ],
   ru: [
     { icon: "grid", title: "Широкий ассортимент", text: "Товары для 19+ видов спорта" },
-    { icon: "click", title: "Удобное оформление", text: "Без регистрации, за 1 минуту" },
+    { icon: "click", title: "Удобное оформление", text: "За пару минут, с телефона или компьютера" },
     { icon: "truck", title: "Доставка по Таджикистану", text: "Душанбе и все города и районы" },
-    { icon: "wallet", title: "Оплата при получении", text: "Сначала смотрите — потом платите" },
+    { icon: "wallet", title: "Удобная оплата", text: "Наличными или переводом онлайн" },
   ],
   en: [
     { icon: "grid", title: "Wide range", text: "Gear for 19+ sports" },
-    { icon: "click", title: "Easy checkout", text: "No sign-up, done in 1 minute" },
+    { icon: "click", title: "Easy checkout", text: "Takes a couple of minutes on any device" },
     { icon: "truck", title: "Delivery across Tajikistan", text: "Dushanbe and every city and district" },
-    { icon: "wallet", title: "Pay on delivery", text: "See it first — then pay" },
+    { icon: "wallet", title: "Easy payment", text: "Cash or online transfer" },
   ],
+};
+
+/** Sentences of the live texts that stopped being true (payment, taxi, sign-up). The seed changes only these sentences, the owner’s own edits around them stay. */
+export const TEXT_FIXES: Record<string, Record<string, [string, string][]>> = {
+ "deliveryInfo": {
+  "ru": [
+   [
+    "Доставка по Душанбе — 20 сомони.",
+    "Доставка по Душанбе — 20 сомони, курьер привезёт заказ до двери."
+   ],
+   [
+    "Доставка в другие города и районы Таджикистана выполняется через перевозчиков и таксистов; стоимость определяет менеджер после подтверждения заказа.",
+    "Если вы живёте в другом городе или районе, за 20 сомони мы довозим заказ до такси, которое едет к вам. Таксиста выбираете вы сами: дайте нам его номер или скажите, с кем отправить. Дальше вы договариваетесь с таксистом напрямую, его услуги оплачиваются отдельно."
+   ],
+   [
+    "Оплата — при получении заказа.",
+    "Оплата в Душанбе — наличными при получении или переводом онлайн.\nОплата для других городов и районов — только заранее, переводом онлайн. Отправляем заказ после оплаты."
+   ]
+  ],
+  "tg": [
+   [
+    "Расонидан дар Душанбе — 20 сомонӣ.",
+    "Расонидан дар Душанбе — 20 сомонӣ, курйер фармоишро то дари хона меорад."
+   ],
+   [
+    "Расонидан ба дигар шаҳру ноҳияҳои Тоҷикистон тавассути интиқолдиҳандагон ва таксиҳо анҷом дода мешавад; нархро менеҷер пас аз тасдиқи фармоиш муайян мекунад.",
+    "Агар шумо дар шаҳр ё ноҳияи дигар зиндагӣ кунед, бо 20 сомонӣ фармоишро то таксие мерасонем, ки ба тарафи шумо меравад. Таксистро худатон интихоб мекунед: рақами ӯро диҳед ё гӯед, ки бо кӣ фиристем. Баъд бо таксист худатон гап мезанед, хизмати ӯ алоҳида пардохт мешавад."
+   ],
+   [
+    "Пардохт — ҳангоми гирифтани фармоиш.",
+    "Пардохт дар Душанбе — бо пули нақд ҳангоми гирифтан ё бо интиқоли онлайн.\nПардохт барои шаҳру ноҳияҳои дигар — танҳо пешакӣ, бо интиқоли онлайн. Фармоишро баъди пардохт мефиристем."
+   ]
+  ],
+  "en": [
+   [
+    "Delivery in Dushanbe — 20 TJS.",
+    "Delivery in Dushanbe — 20 TJS, the courier brings the order to your door."
+   ],
+   [
+    "Delivery to other cities and districts of Tajikistan is handled by carriers and taxi drivers; the manager sets the price after confirming the order.",
+    "If you live in another town or district, for 20 TJS we take your order to a taxi heading your way. You choose the taxi driver yourself: give us the number or tell us whom to send it with. After that you arrange everything with the driver directly, and the ride is paid separately."
+   ],
+   [
+    "Payment is made on delivery.",
+    "Payment in Dushanbe — cash on delivery or an online transfer.\nPayment for other towns and districts — only in advance, by online transfer. We send the order after payment."
+   ]
+  ]
+ },
+ "terms": {
+  "ru": [
+   [
+    "Оплата: при получении (наличными или переводом) или онлайн — переводом из приложения вашего банка.",
+    "Оплата: наличными при получении или онлайн-переводом из приложения вашего банка. Заказы в другие города и районы оплачиваются заранее, онлайн-переводом."
+   ]
+  ],
+  "tg": [
+   [
+    "Пардохт: ҳангоми гирифтан (нақд ё интиқол) ё онлайн — бо интиқол аз барномаи бонки шумо.",
+    "Пардохт: бо пули нақд ҳангоми гирифтан ё бо интиқоли онлайн аз барномаи бонки шумо. Фармоишҳо ба шаҳру ноҳияҳои дигар пешакӣ, бо интиқоли онлайн пардохт мешаванд."
+   ]
+  ],
+  "en": [
+   [
+    "Payment: on delivery (cash or transfer) or online — by transfer from your bank app.",
+    "Payment: cash on delivery or an online transfer from your bank app. Orders to other towns and districts are paid in advance by online transfer."
+   ]
+  ]
+ },
+ "about": {
+  "ru": [
+   [
+    "Оформите заказ за пару минут без регистрации, оплата — при получении.",
+    "Оформите заказ за пару минут, оплатите наличными при получении или переводом онлайн."
+   ]
+  ],
+  "tg": [
+   [
+    "Фармоишро дар чанд дақиқа бе бақайдгирӣ расмӣ кунед, пардохт — ҳангоми гирифтан.",
+    "Фармоишро дар чанд дақиқа расмӣ кунед, бо пули нақд ҳангоми гирифтан ё бо интиқоли онлайн пардохт кунед."
+   ]
+  ],
+  "en": [
+   [
+    "Place an order in minutes without registration and pay on delivery.",
+    "Place an order in minutes and pay cash on delivery or by online transfer."
+   ]
+  ]
+ },
+ "privacy": {
+  "ru": [
+   [
+    "Карту на странице «Контакты» показывает OpenStreetMap.",
+    "Карты показывает OpenStreetMap. Если при заказе вы нажмёте «Показать на карте», он получит написанный адрес без имени и номера, а отмеченную точку увидят только магазин и доставщик."
+   ]
+  ],
+  "tg": [
+   [
+    "Харитаро дар саҳифаи «Контактҳо» OpenStreetMap нишон медиҳад.",
+    "Харитаҳоро OpenStreetMap нишон медиҳад. Агар ҳангоми фармоиш «Дар харита нишон додан»-ро пахш кунед, он суроғаи навиштаатонро бе ном ва рақам мегирад, нуқтаи қайдшударо танҳо мағоза ва расонанда мебинанд."
+   ]
+  ],
+  "en": [
+   [
+    "The map on the Contacts page is shown by OpenStreetMap.",
+    "Maps are shown by OpenStreetMap. If you tap “Show on the map” when ordering, it receives the address you typed, without your name or number; the point you set is seen only by the store and the courier."
+   ]
+  ]
+ }
+};
+export const ADVANTAGE_FIXES: Record<string, Record<string, string>> = {
+ "tg": {
+  "Бе бақайдгирӣ, дар 1 дақиқа": "Дар чанд дақиқа, аз телефон ё компютер",
+  "Пардохт ҳангоми гирифтан": "Пардохти қулай",
+  "Аввал мебинед — баъд пардохт мекунед": "Бо пули нақд ё интиқоли онлайн"
+ },
+ "ru": {
+  "Без регистрации, за 1 минуту": "За пару минут, с телефона или компьютера",
+  "Оплата при получении": "Удобная оплата",
+  "Сначала смотрите — потом платите": "Наличными или переводом онлайн"
+ },
+ "en": {
+  "No sign-up, done in 1 minute": "Takes a couple of minutes on any device",
+  "Pay on delivery": "Easy payment",
+  "See it first — then pay": "Cash or online transfer"
+ }
 };
 
 /** Earlier default privacy texts — the seed replaces the live text with the current one only if it is still one of these (never the owner’s own edits). */

@@ -4,7 +4,7 @@ import { Bell, CalendarDays, ChevronLeft, ChevronRight, History, LogOut, Package
 import clsx from "clsx";
 import { db, schema as s } from "@/db";
 import { requireCourierPage } from "@/lib/auth";
-import { courierFeed, courierLedger, unseenNotices } from "@/lib/couriers";
+import { courierCash, courierFeed, courierLedger, unseenNotices } from "@/lib/couriers";
 import { getSettings } from "@/lib/queries";
 import { logoutAction } from "@/app/admin/actions/auth";
 import Logo from "@/components/Logo";
@@ -24,7 +24,8 @@ const count2 = (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "дост
 const clock = (d: Date) => d.toLocaleTimeString("ru-RU", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
 
 type Row = typeof s.orders.$inferSelect & { items: (typeof s.orderItems.$inferSelect)[] };
-const goods = (o: Row) => o.items.map((it) => [it.name, it.colorName, it.size && `р. ${it.size}`].filter(Boolean).join(", ") + ` × ${it.quantity}`);
+/** «2 × Мяч»: how many goes first, and one is not written at all */
+const goods = (o: Row) => o.items.map((it) => (it.quantity > 1 ? `${it.quantity} × ` : "") + [it.name, it.colorName, it.size && `р. ${it.size}`].filter(Boolean).join(", "));
 /** «раньше на 3 ч», «опоздание 40 мин» */
 function inTime(at: Date, due: Date | null): Done["diff"] {
   if (!due) return null;
@@ -47,11 +48,11 @@ export default async function CourierHome({ searchParams }: { searchParams: Prom
   const tab = sp.tab === "history" || sp.tab === "changes" ? sp.tab : "day";
   const today = key(new Date()), day = sp.day && /^20\d\d-\d\d-\d\d$/.test(sp.day) && !isNaN(noon(sp.day).getTime()) ? sp.day : today;
   const mine = eq(s.orders.courierId, me.courierId);
-  const [active, doneAll, feed, ledger, notices, courier, st] = await Promise.all([
+  const [active, doneAll, feed, ledger, notices, courier, st, [cash]] = await Promise.all([
     db.query.orders.findMany({ where: and(mine, notInArray(s.orders.status, ["DELIVERED", "CANCELLED"])), with: { items: true }, orderBy: [sql`${s.orders.deliveryDeadline} asc nulls last`, desc(s.orders.createdAt)] }),
     db.query.orders.findMany({ where: and(mine, inArray(s.orders.status, ["DELIVERED", "CANCELLED"]), gt(s.orders.updatedAt, new Date(Date.now() - 60 * 864e5))), with: { items: true }, orderBy: [desc(s.orders.updatedAt)], limit: 200 }),
     courierFeed(me.courierId), courierLedger(me.courierId), unseenNotices(me.courierId),
-    db.query.couriers.findFirst({ where: eq(s.couriers.id, me.courierId) }), getSettings(),
+    db.query.couriers.findFirst({ where: eq(s.couriers.id, me.courierId) }), getSettings(), courierCash(me.courierId),
   ]);
   const since = courier?.historyClearedAt?.getTime() ?? 0;
   const done = doneAll.filter((o) => o.updatedAt.getTime() > since);
@@ -68,7 +69,7 @@ export default async function CourierHome({ searchParams }: { searchParams: Prom
     return {
       id: o.id, status: o.status, who: o.recipientName ?? o.name, address: o.address ?? "", city: o.city, taxi: o.deliveryMethod === "REGIONS", may: !!courier?.canUpdateStatus, changed: notices.some((n) => n.orderId === o.id),
       till: due ? `${key(due) === day ? "" : `${say(key(due), { day: "numeric", month: "short" })} `}до ${clock(due)}` : "без срока", late: !!due && due.getTime() < Date.now(),
-      phones: (o.recipientName ? [second, main] : [main, second]).filter((x): x is { l: string; n: string } => !!x), items: goods(o), comment: o.comment, note: o.courierNote,
+      phones: (o.recipientName ? [second, main] : [main, second]).filter((x): x is { l: string; n: string } => !!x), items: goods(o), comment: o.comment, note: o.courierNote, point: o.mapPoint,
       cash: o.paymentMethod === "COD" ? somoni(o.subtotal + (o.deliveryFee ?? 0)) : null, fee: o.deliveryFee ? somoni(o.deliveryFee) : null,
     };
   };
@@ -133,11 +134,13 @@ export default async function CourierHome({ searchParams }: { searchParams: Prom
 
         {tab === "history" && (
           <div className="mt-5 space-y-4">
-            <div className="grid grid-cols-3 gap-2">{[["Вы заработали", history.filter((e) => e.kind === "EARN").reduce((x, e) => x + e.amount, 0)], ["Оплачено", history.filter((e) => e.kind === "PAY").reduce((x, e) => x + e.amount, 0)], ["Вам должны", ledger.balance]].map(([l, v], i) => <div key={l} className={clsx("flex flex-col justify-between rounded-3xl p-4 max-sm:px-3", i === 2 && Number(v) > 0 ? "bg-brand text-white" : "bg-white")}><p className="text-sm leading-tight opacity-80">{l}</p><p className="mt-1 whitespace-nowrap font-display text-base font-extrabold sm:text-2xl">{somoni(Number(v))}</p></div>)}</div>
+            <div data-testid="my-money" className="grid grid-cols-2 gap-2 lg:grid-cols-4">{([["Вы заработали", history.filter((e) => e.kind === "EARN").reduce((x, e) => x + e.amount, 0)], ["Вы получили", history.filter((e) => e.kind !== "EARN").reduce((x, e) => x + e.amount, 0)], ["Вам должны", ledger.balance], ["Вы должны магазину", cash?.owed ?? 0]] as [string, number][]).map(([l, v], i) => <div key={l} className={clsx("flex flex-col justify-between rounded-3xl p-4", i === 2 && v > 0 ? "bg-emerald-600 text-white" : i === 3 && v > 0 ? "bg-red-600 text-white" : "bg-white")}><p className="text-sm leading-tight">{l}</p><p className="mt-1 whitespace-nowrap font-display text-xl font-extrabold sm:text-2xl">{somoni(v)}</p></div>)}</div>
+            {cash?.owed > 0 && <section data-testid="my-cash" className="rounded-3xl bg-white p-5"><h2 className="text-lg font-bold">Передайте магазину</h2><p className="text-sm text-zinc-600">Ваши деньги за доставку уже вычтены</p>
+              <ul className="mt-2 divide-y divide-zinc-100">{cash.open.map((o) => <li key={o.id} className="flex items-baseline justify-between gap-3 py-2.5"><span><b>Заказ №{o.number}</b><span className="block text-sm text-zinc-600">взяли {somoni(o.total)}, себе {somoni(o.fee)}</span></span><b className="whitespace-nowrap text-red-600">{somoni(o.owed)}</b></li>)}</ul></section>}
             <section><h2 className="pt-1 text-lg font-bold">Ваши доставки</h2>{done.length === 0 && <p className="mt-2 text-zinc-600">Пока пусто</p>}
               {[...new Set(done.slice(0, 100).map(doneDay))].map((k) => <div key={k}><h3 className="mb-1.5 mt-3.5 text-sm font-semibold text-zinc-500">{k === today ? "Сегодня" : say(k, { day: "numeric", month: "long" })}</h3><DoneList orders={done.slice(0, 100).filter((o) => doneDay(o) === k).map(doneView)} /></div>)}</section>
             {history.length > 0 && <section className="rounded-[30px] bg-white p-5"><h2 className="text-lg font-bold">Деньги по дням</h2>
-              <ul className="mt-1 divide-y divide-zinc-100">{history.slice().reverse().slice(0, 100).map((e, i) => <li key={i} className="flex items-center justify-between gap-3 py-3"><span className="min-w-0"><b className="block">{e.kind === "EARN" ? `Заработали за доставку №${e.orderNumber}` : `Вам оплатили ${e.method === "CARD" ? "на карту" : "наличными"}`}</b><span className="text-sm text-zinc-600">{dt(new Date(e.at))}{e.note ? ` · ${e.note}` : ""}</span></span><span className="shrink-0 text-right"><b className={e.kind === "PAY" ? "text-emerald-700" : ""}>{e.kind === "EARN" ? "+" : "−"}{somoni(e.amount)}</b><span className="block text-sm text-zinc-600">вам должны {somoni(e.balance)}</span></span></li>)}</ul></section>}
+              <ul className="mt-1 divide-y divide-zinc-100">{history.slice().reverse().slice(0, 100).map((e, i) => <li key={i} className="flex items-center justify-between gap-3 py-3"><span className="min-w-0"><b className="block">{e.kind === "EARN" ? `Заработали за доставку №${e.orderNumber}` : e.kind === "KEPT" ? `Взяли себе из денег заказа №${e.orderNumber}` : `Вам оплатили ${e.method === "CARD" ? "на карту" : "наличными"}`}</b><span className="text-sm text-zinc-600">{dt(new Date(e.at))}{e.note ? ` · ${e.note}` : ""}</span></span><span className="shrink-0 text-right"><b className={e.kind !== "EARN" ? "text-emerald-700" : ""}>{e.kind === "EARN" ? "+" : "−"}{somoni(e.amount)}</b><span className="block text-sm text-zinc-600">вам должны {somoni(e.balance)}</span></span></li>)}</ul></section>}
           </div>
         )}
 

@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { requirePage, can } from "@/lib/auth";
-import { courierLedger } from "@/lib/couriers";
+import { cashOrder, courierLedger } from "@/lib/couriers";
 import { PageHead, TeamTabs } from "@/components/admin/ui";
 import { CouriersManager, type CourierRow } from "@/components/admin/editors";
 
@@ -15,7 +15,7 @@ export default async function Couriers() {
     active: sql<number>`(select count(*)::int from ${s.orders} o where o.courier_id = "couriers"."id" and o.status not in ('DELIVERED','CANCELLED'))`,
     delivered: sql<number>`(select count(*)::int from ${s.orders} o where o.courier_id = "couriers"."id" and o.status = 'DELIVERED')`,
     earned: sql<number>`(select coalesce(sum(o.delivery_fee),0)::int from ${s.orders} o where o.courier_id = "couriers"."id" and o.status = 'DELIVERED')`,
-    paid: sql<number>`(select coalesce(sum(p.amount),0)::int from ${s.courierPayouts} p where p.courier_id = "couriers"."id")`,
+    paid: sql<number>`(select coalesce(sum(p.amount),0)::int from ${s.courierPayouts} p where p.courier_id = "couriers"."id") + (select coalesce(sum(o.delivery_fee),0)::int from ${s.orders} o where o.courier_id = "couriers"."id" and ${cashOrder})`,
   }).from(s.couriers).orderBy(sql`${s.couriers.isActive} desc, ${s.couriers.name}`);
   const canPay = can(u, "finance.view");
   const logins = await db.select({ courierId: s.users.courierId, login: s.users.login, lastLoginAt: s.users.lastLoginAt }).from(s.users).where(sql`${s.users.courierId} is not null`);

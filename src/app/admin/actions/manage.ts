@@ -1,7 +1,7 @@
 "use server";
 import { SCENES } from "@/lib/closed-scenes";
 import { normalizePhone } from "@/lib/format";
-import { forCourier, tellCourier, whenText } from "@/lib/couriers";
+import { courierCash, forCourier, tellCourier, whenText } from "@/lib/couriers";
 import { fixTown, isDushanbe } from "@/lib/town";
 import { CLOSED_TEXTS, type ClosedMsg } from "@/lib/closed-texts";
 import { autoTranslate, type Tri } from "@/lib/translate";
@@ -121,6 +121,26 @@ export async function setOrderStatus(id: number, status: (typeof STATUSES)[numbe
     });
     await audit(u.id, "order.status", "order", id, { from: o.status, to: st });
     revalidatePath(`/admin/orders/${id}`); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+/** The courier handed over (or, by mistake, did not) the cash of these delivered orders. */
+export async function setCashReceived(ids: number[], got: boolean): Promise<R> {
+  try {
+    const u = await requireAction("orders.manage"), list = z.array(z.number().int().positive()).min(1).max(500).parse(ids), on = z.boolean().parse(got);
+    await db.transaction(async (tx) => {
+      const rows = await tx.update(s.orders).set({ cashReceivedAt: on ? new Date() : null })
+        .where(and(inArray(s.orders.id, list), eq(s.orders.paymentMethod, "COD"), eq(s.orders.status, "DELIVERED"), eq(s.orders.cashTracked, true), isNotNull(s.orders.courierId), on ? isNull(s.orders.cashReceivedAt) : isNotNull(s.orders.cashReceivedAt)))
+        .returning({ id: s.orders.id, number: s.orders.number, sum: s.orders.subtotal, courierId: s.orders.courierId });
+      if (!rows.length) return;
+      await tx.insert(s.orderEvents).values(rows.map((o) => ({ orderId: o.id, userId: u.id, type: "CASH", toValue: on ? "yes" : "no" })));
+      // one message per courier, however many orders were settled at once
+      for (const c of new Set(rows.map((r) => r.courierId))) {
+        const his = rows.filter((r) => r.courierId === c), sum = `${(his.reduce((x, r) => x + r.sum, 0) / 100).toLocaleString("ru-RU")} смн`;
+        await tellCourier(tx, c, null, on ? `Магазин получил от вас ${sum}` : `Отметка о деньгах снята: ${sum}`, `За заказ ${his.map((r) => `№ ${r.number}`).join(", ")}`);
+      }
+    });
+    await audit(u.id, on ? "cash.received" : "cash.undo", "order", list[0], { orders: list.length });
+    revalidatePath("/admin/finance"); revalidatePath("/admin/orders"); return { ok: true };
   } catch (e) { return fail(e); }
 }
 /** The store called the customer who had answered «не получил» and settled it. */
@@ -554,7 +574,7 @@ export async function saveOrderDetails(orderId: number, input: z.input<typeof De
     const diff = ([["Адрес", place(o.city, o.address), place(city, address)], ["Телефон", [o.phone, o.phone2].filter(Boolean).join(", "), [phone, phone2].filter(Boolean).join(", ")], ["Имя", o.name, d.name], ["Получатель", o.recipientName ?? "", d.recipientName], ["Комментарий покупателя", o.comment ?? "", d.comment]] as const).filter(([, a, b]) => a !== b);
     if (!diff.length) return { ok: true };
     await db.transaction(async (tx) => {
-      await tx.update(s.orders).set({ name: d.name, phone, phone2, recipientName: d.recipientName || null, city, address, comment: d.comment || null, ...(pickup ? {} : { deliveryMethod: isDushanbe(city) ? "DUSHANBE" as const : "REGIONS" as const }), updatedAt: new Date() }).where(eq(s.orders.id, orderId));
+      await tx.update(s.orders).set({ name: d.name, phone, phone2, recipientName: d.recipientName || null, city, address, ...(diff.some(([k]) => k === "Адрес") ? { mapPoint: null } : {}), comment: d.comment || null, ...(pickup ? {} : { deliveryMethod: isDushanbe(city) ? "DUSHANBE" as const : "REGIONS" as const }), updatedAt: new Date() }).where(eq(s.orders.id, orderId));
       // the history keeps what was changed, not the old personal data
       await tx.insert(s.orderEvents).values({ orderId, userId: u.id, type: "EDIT", message: diff.map(([k]) => k).join(", ") });
       for (const [k, , b] of diff) await tellCourier(tx, o.courierId, orderId, `${forCourier(o)}: ${{ Адрес: "изменился адрес", Телефон: "изменился телефон", Имя: "изменилось имя", Получатель: "изменился получатель", "Комментарий покупателя": "новый комментарий покупателя" }[k]}`, b ? `Теперь: ${b}` : k === "Получатель" ? "Заказ получит сам покупатель." : "Комментарий убран.");
@@ -631,6 +651,8 @@ export async function deleteCouriers(ids: number[]): Promise<R & { deleted?: num
   try {
     const u = await requireAction("owner");
     const list = z.array(z.number().int().positive()).min(1).max(200).parse(ids);
+    const debts = (await courierCash()).filter((c) => list.includes(c.id) && c.owed > 0);
+    if (debts.length) return { ok: false, error: `Сначала примите деньги в «Финансах»: ${debts.map((c) => `${c.name}, ${(c.owed / 100).toLocaleString("ru-RU")} смн`).join("; ")}` };
     const gone = await db.delete(s.couriers).where(inArray(s.couriers.id, list)).returning({ id: s.couriers.id, name: s.couriers.name });
     await audit(u.id, "courier.bulk_delete", "courier", undefined, { names: gone.map((g) => g.name) });
     revalidatePath("/admin/couriers"); return { ok: true, deleted: gone.length };

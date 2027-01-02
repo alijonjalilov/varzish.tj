@@ -2,7 +2,9 @@ import Link from "next/link";
 import { sql } from "drizzle-orm";
 import { Info } from "lucide-react";
 import { db, schema as s } from "@/db";
-import { requirePage } from "@/lib/auth";
+import { can, requirePage } from "@/lib/auth";
+import { cashOrder, courierCash } from "@/lib/couriers";
+import { CashBoard } from "@/components/admin/Cash";
 import { Card, PageHead, somoni } from "@/components/admin/ui";
 
 export const metadata = { title: "Финансы" };
@@ -21,7 +23,7 @@ function since(p: P): Date | null {
 }
 
 export default async function Finance({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
-  await requirePage("finance.view");
+  const u = await requirePage("finance.view");
   const p: P = ((await searchParams).p ?? "month") in PERIODS ? (((await searchParams).p ?? "month") as P) : "month";
   const from = since(p);
   // An order counts once it's delivered (money is collected on delivery). Older rows without delivered_at fall back to updated_at.
@@ -48,7 +50,7 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
 
   const byCourier = (await db.execute(sql`
     select c.id, c.name, count(o.id)::int as orders, coalesce(sum(o.delivery_fee),0)::bigint as fees,
-      (select coalesce(sum(p.amount),0)::bigint from ${s.courierPayouts} p where p.courier_id = c.id ${from ? sql`and p.created_at >= ${from.toISOString()}` : sql``}) as paid
+      (select coalesce(sum(p.amount),0)::bigint from ${s.courierPayouts} p where p.courier_id = c.id ${from ? sql`and p.created_at >= ${from.toISOString()}` : sql``}) + coalesce(sum(o.delivery_fee) filter (where ${cashOrder}), 0)::bigint as paid
     from ${s.couriers} c left join ${s.orders} o on o.courier_id = c.id and o.status = 'DELIVERED' ${inPeriod}
     group by c.id, c.name order by fees desc, c.name`)).rows as { id: number; name: string; orders: number; fees: string; paid: string }[];
 
@@ -65,6 +67,7 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
   return (
     <>
       <PageHead title="Финансы" subtitle="Деньги за товары и деньги за доставку считаются отдельно. Учитываются только доставленные заказы." />
+      <CashBoard rows={await courierCash()} can={can(u, "orders.manage")} />
       <div className="mb-5 flex flex-wrap gap-2">
         {(Object.keys(PERIODS) as P[]).map((k) => <Link key={k} href={`/admin/finance?p=${k}`} className={`rounded-full px-3 py-1.5 text-sm font-semibold ${k === p ? "bg-zinc-900 text-white" : "bg-white text-zinc-600 ring-1 ring-zinc-200 hover:ring-zinc-400"}`}>{PERIODS[k]}</Link>)}
       </div>

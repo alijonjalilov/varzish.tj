@@ -33,6 +33,8 @@ export function Badge({ tone = "zinc", children }: { tone?: "zinc" | "green" | "
   const c = { zinc: "bg-zinc-100 text-zinc-700", green: "bg-emerald-50 text-emerald-700", amber: "bg-amber-50 text-amber-800", red: "bg-red-50 text-red-700", blue: "bg-sky-50 text-sky-700", brand: "bg-brand-50 text-brand-700" }[tone];
   return <span className={clsx("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold", c)}>{children}</span>;
 }
+/** How the money comes, to be seen at once: red — the courier (or the shop) takes cash, blue — a transfer. */
+export const PayKind = ({ cod }: { cod: boolean }) => <b data-testid="pay-kind" className={cod ? "font-extrabold text-red-600" : "font-extrabold text-sky-700"}>{cod ? "Наличные" : "Перевод"}</b>;
 export const ORDER_STATUS: Record<string, { label: string; tone: "zinc" | "green" | "amber" | "red" | "blue" | "brand" }> = {
   NEW: { label: "Новый", tone: "brand" }, CONFIRMED: { label: "Подтверждён", tone: "blue" }, /* no longer set, kept for old orders */ PREPARING: { label: "Подтверждён", tone: "blue" },
   SHIPPED: { label: "Доставляется", tone: "blue" }, DELIVERED: { label: "Доставлен", tone: "green" }, CANCELLED: { label: "Отменён", tone: "red" },

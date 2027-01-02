@@ -3,7 +3,7 @@ import { and, eq, inArray, lt, notInArray, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 
 const GONE = "Удалено";
-const scrub = { name: GONE, phone: "—", recipientName: null, phone2: null, city: "", address: null, comment: null, courierNote: null } as const;
+const scrub = { name: GONE, phone: "—", recipientName: null, phone2: null, city: "", address: null, mapPoint: null, comment: null, courierNote: null } as const;
 
 /** Erases a customer's personal data on request. Orders stay (amounts are needed for accounting) but without name/phone/address. */
 export async function eraseCustomer(customerId: number): Promise<{ ok: boolean; error?: string; orders?: number }> {

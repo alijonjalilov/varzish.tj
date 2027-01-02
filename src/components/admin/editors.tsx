@@ -553,7 +553,7 @@ function PermToggle({ userId, k, label, on }: { userId: number; k: string; label
 }
 
 /* ---------------------------------- Couriers list ---------------------------------- */
-export type LedgerRow = { at: string; kind: "EARN" | "PAY"; amount: number; balance: number; orderId?: number; orderNumber?: string; method?: string; note?: string | null; by?: string | null };
+export type LedgerRow = { at: string; kind: "EARN" | "KEPT" | "PAY"; amount: number; balance: number; orderId?: number; orderNumber?: string; method?: string; note?: string | null; by?: string | null };
 export type CourierRow = { id: number; name: string; phone: string | null; telegram: string | null; note: string | null; isActive: boolean; canUpdateStatus: boolean; historyClearedAt: string | null; active: number; delivered: number; earned: number; paid: number; ledger: LedgerRow[]; login: string | null; lastLoginAt: string | null };
 export function CouriersManager({ rows, canPay, canLogin }: { rows: CourierRow[]; canPay: boolean; canLogin: boolean }) {
   const [n, setN] = useState({ name: "", phone: "", telegram: "" });
@@ -659,7 +659,7 @@ function CourierCard({ r, canPay, canLogin, som }: { r: CourierRow; canPay: bool
                   {r.ledger.map((e, i) => (
                     <tr key={i} className="border-t border-zinc-100">
                       <td className="py-2 text-zinc-500">{new Date(e.at).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" })}</td>
-                      <td>{e.kind === "EARN" ? <>Доставка заказа <a href={`/admin/orders/${e.orderId}`} className="font-semibold hover:text-brand">№{e.orderNumber}</a></> : <>Выплата · {e.method === "CARD" ? "на карту" : "наличными"}{e.note && <span className="text-zinc-500"> · {e.note}</span>}{e.by && <span className="text-zinc-400"> · {e.by}</span>}</>}</td>
+                      <td>{e.kind === "EARN" ? <>Доставка заказа <a href={`/admin/orders/${e.orderId}`} className="font-semibold hover:text-brand">№{e.orderNumber}</a></> : e.kind === "KEPT" ? <>Взял сам из наличных заказа №{e.orderNumber}</> : <>Выплата · {e.method === "CARD" ? "на карту" : "наличными"}{e.note && <span className="text-zinc-500"> · {e.note}</span>}{e.by && <span className="text-zinc-400"> · {e.by}</span>}</>}</td>
                       <td className={clsx("text-right font-semibold", e.kind === "EARN" ? "text-zinc-900" : "text-emerald-700")}>{e.kind === "EARN" ? "+" : "−"}{som(e.amount)}</td>
                       <td className={clsx("text-right", e.balance > 0 ? "text-brand" : "text-zinc-500")}>{som(e.balance)}</td>
                     </tr>

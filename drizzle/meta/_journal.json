@@ -169,6 +169,13 @@
       "when": 1798910190444,
       "tag": "0023_complaint_solved",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798911863774,
+      "tag": "0024_cash_and_map",
+      "breakpoints": true
     }
   ]
 }

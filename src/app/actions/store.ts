@@ -92,6 +92,8 @@ const OrderSchema = z.object({
   recipient: z.object({ name: z.string().trim().min(2).max(80), phone: z.string().trim().max(25) }).nullable().default(null),
   city: z.string().trim().max(80).optional().default(""), // not asked for pickup
   address: z.string().trim().max(300).optional().default(""),
+  /** the point confirmed on the map, "lat,lon" in and around Dushanbe */
+  point: z.string().regex(/^38\.\d{1,6},6[89]\.\d{1,6}$/).nullable().default(null),
   comment: z.string().trim().max(1000).optional().default(""),
   method: z.enum(["DELIVERY", "PICKUP"]),
   payment: z.enum(["COD", "ONLINE"]).default("COD"),
@@ -144,7 +146,9 @@ export async function placeOrder(input: z.input<typeof OrderSchema>): Promise<Pl
   const method = o.method === "PICKUP" ? "PICKUP" as const : isDushanbe(city) ? "DUSHANBE" as const : "REGIONS" as const;
   const enabled = { DUSHANBE: d?.dushanbeEnabled ?? true, REGIONS: d?.regionsEnabled ?? true, PICKUP: d?.pickupEnabled ?? true };
   if (!enabled[method]) return { ok: false, error: "validation", fields: [method === "PICKUP" ? "method" : "city"] };
-  if (o.payment !== "COD" && !(d?.onlinePayEnabled ?? true)) return { ok: false, error: "validation", fields: ["payment"] };
+  // other towns pay in advance: the goods leave with a taxi, and nobody can take the money at the door
+  const payment = method === "REGIONS" ? "ONLINE" as const : o.payment;
+  if (method !== "REGIONS" && payment !== "COD" && !(d?.onlinePayEnabled ?? true)) return { ok: false, error: "validation", fields: ["payment"] };
   const oversized = lines.some((l) => l.oversized);
   // Fee rules: Dushanbe and regions cost the same fixed fee (for regions we deliver to the taxi/carrier leaving Dushanbe),
   // oversized items = set by admin later, pickup = free
@@ -172,8 +176,8 @@ export async function placeOrder(input: z.input<typeof OrderSchema>): Promise<Pl
         .onConflictDoUpdate({ target: s.customers.phone, set: { name, ...(city ? { city } : {}) } }).returning();
       const token = randomBytes(18).toString("base64url");
       const [order] = await tx.insert(s.orders).values({
-        number: `TMP-${token.slice(0, 10)}`, publicToken: token, customerId: cust.id, accountId: me.id, name, phone, recipientName: o.recipient?.name ?? null, phone2, city, paymentMethod: o.payment,
-        address: o.method === "PICKUP" ? null : o.address, comment: o.comment || null, locale,
+        number: `TMP-${token.slice(0, 10)}`, publicToken: token, customerId: cust.id, accountId: me.id, name, phone, recipientName: o.recipient?.name ?? null, phone2, city, paymentMethod: payment,
+        address: o.method === "PICKUP" ? null : o.address, mapPoint: method === "DUSHANBE" ? o.point : null, comment: o.comment || null, locale,
         deliveryMethod: method, deliveryFeeStatus: feeStatus, deliveryFee: fee, subtotal, consentAt: new Date(),
       }).returning();
       const number = await pickOrderNumber(tx);

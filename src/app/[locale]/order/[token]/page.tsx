@@ -6,7 +6,7 @@ import { PayComment, PayDetails } from "@/components/store/PayDetails";
 import { pickupPlace } from "@/lib/town";
 import { BackButton } from "@/components/store/BackButton";
 import { OrderBanner, OrderLive, ReceivedPrompt } from "@/components/store/OrderLive";
-import { Check, CheckCircle2, Clock, Truck, Store, MapPin } from "lucide-react";
+import { Check, CheckCircle2, Clock, Store, Truck } from "lucide-react";
 import clsx from "clsx";
 import { db, schema as s } from "@/db";
 import { fmt, getDict, isLocale, pick, type Locale } from "@/lib/i18n";
@@ -40,8 +40,6 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const d = await getDelivery();
   const pickup = o.deliveryMethod === "PICKUP";
   const place = pickupPlace(d.pickupCity, d.pickupDistrict, locale);
-  const methodLabel = { DUSHANBE: t.checkout.methodDelivery, REGIONS: fmt(t.checkout.taxiNote, { city: o.city }), PICKUP: t.checkout.methodPickup }[o.deliveryMethod];
-  const MI = { DUSHANBE: Truck, REGIONS: MapPin, PICKUP: Store }[o.deliveryMethod];
   const fee = o.deliveryFeeStatus === "PENDING" ? null : o.deliveryFee ?? 0;
   const cancelled = o.status === "CANCELLED";
   const stage = STAGE_OF[o.status] ?? 0;
@@ -133,15 +131,12 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         </div>
       </section>
 
-      <section className={clsx(card, "flex items-start gap-3")} data-testid="order-delivery">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand"><MI className="size-5" /></span>
-        <div className="min-w-0 flex-1 text-sm">
-          {o.recipientName && <div className="mb-2"><h2 className="text-base font-semibold">{o.recipientName}</h2><p>{o.phone2} · {t.checkout.callFirst.toLowerCase()}</p></div>}
-          <h2 className="text-base font-semibold">{o.name}</h2>
-          <p>{[o.phone, !o.recipientName && o.phone2].filter(Boolean).join(", ")}</p>
-          <p className="mt-1.5 text-muted">{methodLabel}</p>
-          {pickup && <p className="mt-0.5 text-lg font-bold leading-snug text-ink">{[place.city, place.district].filter(Boolean).join(", ")}</p>}
-          <p className="break-words">{pickup ? pick(d.pickupAddress as Record<string, string>, locale) || t.checkout.pickupTbd : [o.city, o.address].filter(Boolean).join(", ")}</p>
+      <section className={clsx(card, "space-y-4")} data-testid="order-delivery">
+        {o.recipientName && <div><h2 className="font-display text-lg font-extrabold leading-tight">{o.recipientName}</h2><p className="mt-0.5">{o.phone2} · {t.checkout.callFirst.toLowerCase()}</p></div>}
+        <div><h2 className="font-display text-lg font-extrabold leading-tight">{o.name}</h2><p className="mt-0.5">{[o.phone, !o.recipientName && o.phone2].filter(Boolean).join(", ")}</p></div>
+        <div>
+          <h2 className="font-display text-lg font-extrabold leading-tight">{pickup ? t.checkout.methodPickup : t.checkout.addressTitle}</h2>
+          <p className="mt-0.5 break-words font-medium">{pickup ? [place.city, place.district, pick(d.pickupAddress as Record<string, string>, locale) || t.checkout.pickupTbd].filter(Boolean).join(", ") : [o.city, o.address].filter(Boolean).join(", ")}</p>
         </div>
       </section>
     </div>

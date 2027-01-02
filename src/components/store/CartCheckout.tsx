@@ -12,6 +12,7 @@ import { digitsLeft } from "@/lib/digits-left";
 import { PhoneInput } from "@/components/store/PhoneInput";
 import { HintInput } from "@/components/store/HintInput";
 import { AccountForms } from "@/components/store/AccountForms";
+import { MapPick } from "@/components/store/MapPick";
 import { PayDetails } from "@/components/store/PayDetails";
 import { fixTown, isDushanbe } from "@/lib/town";
 import { consentBox } from "@/lib/consent-box";
@@ -128,6 +129,7 @@ export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Lo
   const [method, setMethod] = useState<Method>("DELIVERY");
   const [pay, setPay] = useState<"COD" | "ONLINE">("COD");
   const first = me ? 2 : 1;
+  const [point, setPoint] = useState<string | null>(null); // confirmed on the map
   const [step, setStepState] = useState(first);
   const [other, setOther] = useState(false); // somebody else receives the order
   const [commentOpen, setCommentOpen] = useState(false);
@@ -175,6 +177,8 @@ export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Lo
   // Regions cost the same as Dushanbe: we deliver to the taxi/carrier leaving the city. Oversized → price set by manager.
   const fee: number | null = method === "PICKUP" ? 0 : !oversized ? d?.dushanbeFee ?? 2000 : null;
   const door = isDushanbe(settled);
+  // other towns pay in advance, by transfer
+  const ahead = method === "DELIVERY" && !door, payNow = ahead ? "ONLINE" as const : pay;
   const methods = ([
     (d?.dushanbeEnabled || d?.regionsEnabled) && { k: "DELIVERY" as const, I: Truck, title: tc.methodDelivery, text: oversized ? fmt(tc.oversizedText, { fee: formatPrice(d!.oversizedFromFee, locale) }) : null, price: oversized ? tc.feePending : formatPrice(d!.dushanbeFee, locale) },
     d?.pickupEnabled && { k: "PICKUP" as const, I: Store, title: tc.methodPickup, text: null, price: tc.free },
@@ -212,7 +216,7 @@ export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Lo
     if (errs.length && STEP_OF[errs[0]] < step) return goStep(STEP_OF[errs[0]]);
     if (errs.length) { document.querySelector<HTMLInputElement>(`[name="${errs[0]}"]`)?.focus(); return; }
     start(async () => {
-      const r = await placeOrder({ locale, recipient: other ? { name: v("recipient"), phone: v("phone2") } : null, city: fixTown(v("city"), locale), address: v("address"), comment: v("comment"), method, payment: pay, lines: raw, consent: true, website: v("website") });
+      const r = await placeOrder({ locale, recipient: other ? { name: v("recipient"), phone: v("phone2") } : null, city: fixTown(v("city"), locale), address: v("address"), point: method === "DELIVERY" && isDushanbe(fixTown(v("city"), locale)) ? point : null, comment: v("comment"), method, payment: payNow, lines: raw, consent: true, website: v("website") });
       if (r.ok) { if (isNow) buyNow.clear(); else cart.clear(); router.push(`/${locale}/order/${r.token}?new=1`); }
       else if (r.error === "validation") { setErrors(r.fields ?? []); const at = STEP_OF[r.fields?.[0] ?? ""]; if (at && at < step) goStep(at); }
       else if (r.error === "account") router.refresh(); // signed out meanwhile: the first step comes back
@@ -282,7 +286,7 @@ export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Lo
       <div className="flex min-w-0 flex-col gap-4">
         {steps}
         <section data-testid="order-gate" className="rounded-[28px] bg-white p-5 shadow-soft lg:p-6">
-          <div className="mb-5 flex items-center gap-3">{backBtn}<div><h2 className="font-display text-xl font-bold">{tc.gateTitle}</h2><p className="mt-0.5 text-sm leading-snug text-muted">{tc.gateText}</p></div></div>
+          <div className="mb-5 flex items-center gap-3">{backBtn}<h2 className="font-display text-xl font-bold">{tc.gateTitle}</h2></div>
           <div className="lg:max-w-md"><AccountForms inOrder locale={locale} t={t.account} consent={tc.consent} privacy={tc.privacyLink} left={Array.from({ length: 9 }, (_, i) => digitsLeft(i + 1, locale))} /></div>
         </section>
       </div>
@@ -338,10 +342,11 @@ export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Lo
           </div>
           {method !== "PICKUP" && <div className="mt-5 grid gap-4 sm:grid-cols-2">
             {field("city", tc.city, { required: true, maxLength: 80 }, undefined, `city${cityKey}`, { initial: city, find: (p, x) => p.townHints(x, locale), onText: (x) => { setCity(x); typed("city", x); } })}
-            {field("address", tc.address, { required: true, maxLength: 300 }, tc.addressHint, undefined, { initial: vals.address, find: (p, x) => isDushanbe(city) ? p.streetHints(x, locale) : [], tail: ", ", onText: (x) => typed("address", x) })}
+            {field("address", tc.address, { required: true, maxLength: 300 }, tc.addressHint, undefined, { initial: vals.address, find: (p, x) => isDushanbe(city) ? p.streetHints(x, locale) : [], tail: ", ", onText: (x) => { typed("address", x); setPoint(null); } })}
+            {door && <div className="sm:col-span-2"><MapPick address={vals.address ?? ""} point={point} onPoint={setPoint} t={tc} close={tc.mapClose} /></div>}
             {settled.length > 1 && !problem("city", settled) && (
               <p key={door ? "door" : settled} data-testid="where-to" aria-live="polite" className={clsx("anim-fold-in flex items-center gap-3 rounded-2xl p-3 text-sm font-medium leading-snug sm:col-span-2", door ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900")}>
-                {door ? <DoorOpen className="size-5 shrink-0" /> : <CarTaxiFront className="size-6 shrink-0" />}<span>{door ? tc.doorNote : fmt(tc.taxiNote, { city: settled })}</span>
+                {door ? <DoorOpen className="size-5 shrink-0" /> : <CarTaxiFront className="size-6 shrink-0" />}<span>{door ? tc.doorNote : <>{fmt(tc.taxiNote, { city: settled })}. <b>{tc.aheadShort}</b></>}</span>
               </p>
             )}
           </div>}
@@ -355,12 +360,13 @@ export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Lo
         </section>
         <section className={clsx("rounded-[28px] bg-white p-5 shadow-soft lg:p-6", on(3))}>
           <h2 className="mb-4 font-display text-xl font-bold max-lg:mb-3">{tc.payment}</h2>
+          {ahead && <p data-testid="pay-ahead" className="mb-3 flex items-start gap-3 rounded-2xl bg-amber-50 p-3.5 text-sm font-medium leading-snug text-amber-900"><CarTaxiFront className="size-6 shrink-0" /><span>{tc.ahead}</span></p>}
           <div className="grid gap-2 sm:grid-cols-2 lg:gap-3">
             {([
-              { k: "COD" as const, I: Wallet, title: tc.cod, text: tc.codText },
-              ...(d?.onlinePayEnabled ? [{ k: "ONLINE" as const, I: Smartphone, title: tc.payOnline, text: tc.payOnlineText }] : []),
+              ...(ahead ? [] : [{ k: "COD" as const, I: Wallet, title: tc.cod, text: tc.codText }]),
+              ...(d?.onlinePayEnabled || ahead ? [{ k: "ONLINE" as const, I: Smartphone, title: tc.payOnline, text: tc.payOnlineText }] : []),
             ]).map((m) => {
-              const active = m.k === "COD" ? pay === "COD" : pay !== "COD";
+              const active = m.k === payNow;
               return (
                 <button type="button" key={m.k} onClick={() => setPay(m.k)} className={clsx("flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition max-lg:items-center max-lg:p-2.5", active ? "border-brand bg-brand-50" : "border-line hover:border-ink/20")}>
                   <span className={clsx("grid size-11 shrink-0 place-items-center rounded-xl", active ? "bg-brand text-white" : "bg-sand")}><m.I className="size-5" /></span>
@@ -370,7 +376,7 @@ export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Lo
               );
             })}
           </div>
-          {pay !== "COD" && (
+          {payNow !== "COD" && (
             <div className="mt-4 rounded-2xl bg-sand p-4">
               <PayDetails t={tc} number={d?.payNumber ?? ""} qr={d?.payQr ?? null} />
             </div>

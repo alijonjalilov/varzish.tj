@@ -190,11 +190,11 @@ ok("pickup: town first and large", (await p.innerText('[data-testid="pickup-plac
 ok("pickup: no city/address fields", (await p.locator('input[name="city"], input[name="address"]').count()) === 0);
 await next();
 ok("pickup: summary says 'Самовывоз' not 'Бесплатно'", (await p.locator("aside.h-fit").innerText()).includes("Самовывоз"));
-await p.click('button:has-text("Оплата онлайн")'); await p.waitForTimeout(200);
+await p.click('button:has-text("Переводом онлайн")'); await p.waitForTimeout(200);
 ok("online payment: where to transfer", (await p.content()).includes("Номер для перевода"));
 if (await p.locator('[data-testid="pay-banks"]').count()) { const [a, b] = await Promise.all([p.locator('[data-testid="pay-details"] .font-display').boundingBox(), p.locator('[data-testid="pay-banks"] img').last().boundingBox()]); ok("bank logos stay under the number", b.x + b.width <= a.x + a.width && b.height < 20); }
 await p.screenshot({ path: `${OUT}/m_pay.png`, fullPage: true });
-await p.click('button:has-text("Оплата при получении")');
+await p.click('button:has-text("Наличными при получении")');
 await p.goBack(); await p.waitForTimeout(500);
 ok("back returns to the previous step, nothing lost", await p.locator('button:has-text("Самовывоз")').isVisible() && (await p.innerText('[data-testid="me"]')).includes("Тест Покупатель"));
 ok("only one delivery button", (await p.locator('main form button:has-text("Доставка")').count()) <= 2 && !/другие города|по Душанбе/.test(await p.innerText("main form")));
@@ -219,6 +219,13 @@ ok("address hint keeps the typed house", (await p.inputValue('input[name="addres
 await next(); await p.locator('[data-testid="checkout-back"]:visible').click(); await p.waitForTimeout(400);
 ok("arrow goes one step back", await p.locator('input[name="address"]').isVisible());
 await p.fill('input[name="address"]', "ул. Рудаки 10, кв 5");
+// the map: the address is found, the point can be moved, and a changed address drops it
+await p.route("**/api/geo", (r) => r.fulfill({ json: { found: { lat: 38.5617, lon: 68.7998, exact: true } } })); await p.route("https://tile.openstreetmap.org/**", (r) => r.abort());
+await p.click('[data-testid="show-map"]'); await p.waitForSelector('[data-testid="map-sheet"][data-state="exact"]'); await p.waitForTimeout(500); await p.screenshot({ path: `${OUT}/m_map.png` });
+{ const b = await p.locator('[data-testid="map"]').boundingBox(); await p.mouse.move(b.x + 150, b.y + 250); await p.mouse.down(); await p.mouse.move(b.x + 90, b.y + 190, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(700); }
+await p.click('[data-testid="map-save"]'); ok("map: the point is set", (await p.innerText('[data-testid="show-map"]')).includes("отмечена"));
+await p.fill('input[name="address"]', "ул. Рудаки 10, кв 6"); ok("map: another address needs a new point", (await p.innerText('[data-testid="show-map"]')).includes("Показать на карте"));
+await p.fill('input[name="address"]', "ул. Рудаки 10, кв 5"); await p.click('[data-testid="show-map"]'); await p.waitForSelector('[data-testid="map-sheet"][data-state="exact"]'); await p.waitForTimeout(400); await p.click('[data-testid="map-save"]');
 await p.screenshot({ path: `${OUT}/m_checkout.png`, fullPage: true }); await next();
 await p.click('button:has-text("Подтвердить заказ")'); await p.waitForTimeout(500);
 ok("order blocked without personal-data consent", p.url().includes("/checkout") && (await p.locator("text=Поставьте галочку").count()) === 1);
@@ -229,6 +236,7 @@ await p.waitForURL(/\/order\//, { timeout: 15000 });
 ok("order placed → order page", p.url().includes("/order/"));
 ok("order number is 4 digits", /Заказ №\s*\d{4}(?!\d)/.test(await p.innerText("body")), (await p.innerText("h1, p")).slice(0, 80));
 const orderUrl = p.url().split("?")[0];
+ok("map: the point is saved with the order", /^38\.56\d+,68\.\d+$/.test(execFileSync("psql", [process.env.DATABASE_URL, "-qAtc", "select map_point from orders order by id desc limit 1"]).toString().trim()));
 ok("order: big thank-you first", (await p.locator('[data-testid="order-banner"][data-big]').count()) === 1);
 await p.waitForSelector('[data-testid="order-banner"]:not([data-big])', { timeout: 6000 }); await p.waitForTimeout(900);
 ok("order: thank-you folds into one line with the number", (await p.locator('[data-testid="order-banner"]').boundingBox()).height < 60 && /Заказ №\s*\d{4}/.test(await p.innerText("h1")));
@@ -242,11 +250,12 @@ await p.goto(BASE + "/ru/p/demo-treadmill-run-x", { waitUntil: "networkidle" });
 await p.locator('section button[aria-label="В корзину"]:visible').first().click(); await p.waitForTimeout(300);
 await p.goto(BASE + "/ru/checkout", { waitUntil: "networkidle" }); await p.waitForTimeout(800);
 await p.context().clearCookies(); await p.context().addCookies([{ name: "vz_ck", value: "0", url: BASE }]); await p.reload({ waitUntil: "networkidle" }); await p.waitForTimeout(800);
-await p.fill('input[name="name"]', "Регион Тест"); await p.fill('input[name="phone"]', "927001122"); await p.fill('input[name="password"]', "Kharid-2028"); ok("sign-up warns: the name changes only once", (await p.innerText('[data-testid="name-rule"]')).includes("один раз")); await p.check('input[name="consent"]');
+await p.fill('input[name="name"]', "Регион Тест"); await p.fill('input[name="phone"]', "927001122"); await p.fill('input[name="password"]', "Kharid-2028"); ok("sign-up in an order: no extra explanations", !/один раз|подставятся/.test(await p.innerText("main"))); await p.check('input[name="consent"]');
 await p.click('button:has-text("Создать аккаунт")'); await p.waitForSelector('[data-testid="who"]', { timeout: 15000 }); await p.waitForTimeout(600);
 await p.click('[data-testid="add-recipient"]'); await p.fill('input[name="recipient"]', "Саид Получатель"); await p.fill('input[name="phone2"]', "+992 93 555 44 33");
 await p.fill('input[name="city"]', "Худжанд"); await p.fill('input[name="address"]', "мкр 12"); await next();
-await p.click('button:has-text("Оплата онлайн")');
+ok("another town: only a transfer, in advance", (await p.locator('[data-testid="pay-ahead"]').count()) === 1 && (await p.locator('button:has-text("Наличными при получении")').count()) === 0);
+await p.click('button:has-text("Переводом онлайн")');
 ok("regions fee shows 'Уточняется'", (await p.locator("aside >> text=Уточняется").count()) >= 1);
 await p.check('input[name="consent"]');
 await p.click('button:has-text("Подтвердить заказ")'); await p.waitForURL(/\/order\//, { timeout: 15000 });
@@ -572,7 +581,7 @@ ok("right number finishes it: grey card, nothing to press", /Всё достав
 ok("finished card: green pay, no time", /\+80 смн/.test(await k.innerText('[data-testid="finished-order"]')) && !/\d\d:\d\d/.test(await k.innerText('[data-testid="finished-order"]')));
 await k.click('[data-testid="finished-order"]'); await k.waitForTimeout(400); { const x = await k.innerText('[data-testid="finished-open"]'); ok("finished delivery opens: where, when, what; no phones", x.includes("ул. Айни, 5") && x.includes("Что везли") && /раньше на \d+ дн/.test(x) && x.includes("Код заказа") && !/\+992|Номер заказа|онлайн/i.test(x) && (await k.locator('[data-testid="finished-open"] a').count()) === 0, x); }
 await k.screenshot({ path: `${OUT}/m_courier_done.png`, fullPage: true });
-await k.goto(BASE + "/admin/courier?tab=history", { waitUntil: "networkidle" }); ok("courier history: delivery and money", /Вы заработали[\s\S]*Оплачено[\s\S]*Вам должны/.test(await k.innerText("main")) && /Саид Получатель/.test(await k.innerText("main"))); await k.screenshot({ path: `${OUT}/m_courier_history.png` });
+await k.goto(BASE + "/admin/courier?tab=history", { waitUntil: "networkidle" }); ok("courier history: delivery and money", /Вы заработали[\s\S]*Вы получили[\s\S]*Вам должны[\s\S]*Вы должны магазину[\s\S]*Передайте магазину/.test(await k.innerText("main")) && /Саид Получатель/.test(await k.innerText("main"))); await k.screenshot({ path: `${OUT}/m_courier_history.png` });
 await k.goto(BASE + "/admin/courier?tab=changes", { waitUntil: "networkidle" }); ok("courier changes: read ones are kept", (await k.locator('[data-testid="notice"][data-read]').count()) >= 2 && (await k.locator('[data-testid="notice"]').count()) >= 4); await k.screenshot({ path: `${OUT}/m_courier_changes.png` });
 await k.setViewportSize({ width: 1400, height: 900 }); await k.goto(dayUrl, { waitUntil: "networkidle" }); await k.screenshot({ path: `${OUT}/a_courier.png` });
 ok("courier marks order delivered", !(await k.innerText("main")).includes("Позвонить за 30 минут"));
@@ -594,6 +603,17 @@ ok("second review from the same order is refused", (await cust.locator('textarea
 await cust.screenshot({ path: `${OUT}/m_order_delivered.png`, fullPage: true });
 await a.reload({ waitUntil: "networkidle" });
 ok("admin sees customer's answer", (await a.content()).includes("получил заказ"));
+// cash: the courier took it, keeps his fee and owes the store the rest until somebody marks it
+ok("order: cash in bold, the money is with the courier", (await a.locator('[data-testid="pay-kind"]').first().innerText()) === "Наличные" && /у доставщика[\s\S]*Курьер Тест взял[\s\S]*80 смн ему/.test(await a.innerText('[data-testid="cash-state"]')), await a.innerText('[data-testid="cash-state"]').catch(() => "none"));
+await a.screenshot({ path: `${OUT}/a_cash_order.png`, fullPage: true });
+await a.goto(BASE + "/admin/finance", { waitUntil: "networkidle" }); const board = a.locator('[data-testid="cash-courier"]:has-text("Курьер Тест")');
+if (!(await board.evaluate((e) => e.open))) await board.locator("summary").click();
+ok("finance: which courier owes, for which order, his fee taken off", /не передал за заказов: 1/.test(await board.innerText()) && (await board.innerText()).includes(`№ ${num}`) && /себе 80 смн/.test(await board.innerText()) && !/^0 смн/.test(await a.innerText('[data-testid="cash-sum"]')));
+await a.screenshot({ path: `${OUT}/a_cash.png` });
+await board.locator('[data-testid="cash-got"]').click(); await a.waitForSelector('[data-testid="cash-courier"]:has-text("всё передал")'); ok("cash handed over: the debt is gone", /^0 смн/.test(await a.innerText('[data-testid="cash-sum"]')) && (await board.innerText()).includes("Уже передал"));
+await a.goto(orderAdminUrl, { waitUntil: "networkidle" }); ok("order: the money is in the store", (await a.innerText('[data-testid="cash-state"]')).includes("в магазине"));
+await a.click('[data-testid="cash-undo"]'); await a.waitForSelector('[data-testid="cash-state"] [data-testid="cash-got"]'); ok("a wrong mark can be taken back", true);
+execFileSync("psql", [process.env.DATABASE_URL, "-qc", `update orders set payment_method='ONLINE' where number='${num}'`]); // paid by transfer: the store owes him the fee
 await a.goto(BASE + "/admin/couriers", { waitUntil: "networkidle" });
 ok("delivery fee credited to courier", (await a.locator('section:has-text("Курьер Тест")').innerText()).includes("80"));
 const ccard = a.locator('section:has-text("Курьер Тест")');

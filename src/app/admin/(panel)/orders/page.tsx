@@ -6,7 +6,7 @@ import { AlertCircle, Bike, CarTaxiFront, MapPin, MessageSquare, PackageCheck, P
 import clsx from "clsx";
 import { db, schema as s } from "@/db";
 import { requirePage } from "@/lib/auth";
-import { PageHead, METHOD, somoni, dt } from "@/components/admin/ui";
+import { PageHead, METHOD, somoni, PayKind, dt } from "@/components/admin/ui";
 import { OrderCard, OrdersFilters } from "@/components/admin/OrdersBoard";
 import { AutoRefresh } from "@/components/admin/AutoRefresh";
 import { OrdersBulkBar } from "@/components/admin/OrdersBulk";
@@ -91,7 +91,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
                       <ul className="space-y-1.5">{its.map((i) => <li key={i.id} className="flex justify-between gap-3"><span>{i.name}{[i.colorName, i.size].filter(Boolean).map((x) => `, ${x}`).join("")} <b>× {i.quantity}</b></span><span className="shrink-0 font-semibold">{somoni(i.price * i.quantity)}</span></li>)}</ul>
                       <div className="flex flex-wrap gap-2">{(o.recipientName ? [o.phone2, o.phone] : [o.phone, o.phone2]).filter((x): x is string => !!x).map((x) => <a key={x} href={`tel:${x}`} className="flex h-10 items-center gap-2 rounded-full bg-zinc-100 px-4 font-semibold hover:bg-zinc-200"><Phone className="size-4" />{x}</a>)}</div>
                       {o.recipientName && <p className="text-zinc-600">Получит {o.recipientName}, звонить ему первым</p>}
-                      <p className="text-zinc-600">{METHOD[o.deliveryMethod]}{o.paymentMethod !== "COD" && " · оплата онлайн"}{o.deliveryDeadline && ` · до ${dt(o.deliveryDeadline)}`}</p>
+                      <p className="text-zinc-600">{METHOD[o.deliveryMethod]}{o.deliveryDeadline && ` · до ${dt(o.deliveryDeadline)}`}</p>
                       {o.comment && <p className="flex gap-2 text-zinc-600"><MessageSquare className="mt-0.5 size-4 shrink-0 text-zinc-400" />{o.comment}</p>}
                     </div>
                   }>
@@ -102,7 +102,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
                         <p className="truncate font-medium">{o.name}</p>
                         <p className="mt-0.5 flex items-start gap-1.5 text-sm text-zinc-500"><Where className="mt-0.5 size-4 shrink-0" /><span className="line-clamp-2 min-w-0 break-words">{pickup ? "Самовывоз" : [o.city, o.address].filter(Boolean).join(", ")}</span></p>
                       </div>
-                      <div className="shrink-0 text-right [[data-select]_&]:pr-8"><p className="text-lg font-bold leading-7">{somoni(o.subtotal + (o.deliveryFee ?? 0))}{o.deliveryFeeStatus === "PENDING" && " +"}</p><p className="text-sm text-zinc-500">{time(o.createdAt)}</p></div>
+                      <div className="shrink-0 text-right [[data-select]_&]:pr-8"><p className="text-lg font-bold leading-7">{somoni(o.subtotal + (o.deliveryFee ?? 0))}{o.deliveryFeeStatus === "PENDING" && " +"}</p><p className="text-sm leading-5"><PayKind cod={o.paymentMethod === "COD"} /></p><p className="text-sm text-zinc-500">{time(o.createdAt)}</p></div>
                     </div>
                     <div className="mt-4 flex min-h-8 flex-wrap items-center gap-2 pr-12 text-sm font-semibold">
                       {reason && <span data-testid="reason" className="flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1.5 text-red-700"><AlertCircle className="size-4" />{reason}</span>}

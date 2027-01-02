@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { CarTaxiFront, Check, ChevronDown, Loader2, MapPin, MessageSquare, Package, Phone, Truck, X } from "lucide-react";
+import { CarTaxiFront, Check, ChevronDown, Loader2, MapPin, MessageSquare, Phone, Truck, X } from "lucide-react";
 import clsx from "clsx";
 import { courierSetStatus } from "@/app/admin/actions/courier";
 import { RouteButton } from "./RouteSheet";
@@ -10,7 +10,7 @@ import { RouteButton } from "./RouteSheet";
 /** What the courier gets about a delivery. There is no order number here on purpose: the customer says it on receipt. */
 export type Active = {
   id: number; status: string; who: string; address: string; city: string; taxi: boolean; till: string; late: boolean; changed: boolean; may: boolean;
-  phones: { l: string; n: string }[]; items: string[]; comment: string | null; note: string | null; /** cash to take, null — paid online */ cash: string | null; fee: string | null;
+  phones: { l: string; n: string }[]; items: string[]; comment: string | null; note: string | null; /** the customer's own point on the map, "lat,lon" */ point: string | null; /** cash to take, null — paid online */ cash: string | null; fee: string | null;
 };
 export type Done = { id: number; off: boolean; who: string; place: string; address: string; at: string; diff: { text: string; late: boolean } | null; items: string[]; cash: string | null; fee: string; code: string; note: string | null };
 
@@ -28,7 +28,7 @@ function Front({ label, close, children }: { label: string; close: () => void; c
     </div>, document.body);
 }
 const Close = ({ on }: { on: () => void }) => <button type="button" onClick={on} aria-label="Закрыть" className="grid size-11 shrink-0 place-items-center rounded-full bg-zinc-100 active:scale-95"><X className="size-5" /></button>;
-const Goods = ({ items }: { items: string[] }) => <ul className="max-h-[4.6rem] space-y-0.5 overflow-y-auto text-[13px] leading-5 text-zinc-600">{items.map((x, i) => <li key={i} title={x} className="flex items-center gap-2"><Package className="size-3.5 shrink-0" /><span className="truncate">{x}</span></li>)}</ul>;
+const Goods = ({ items }: { items: string[] }) => <ul data-testid="goods" className="max-h-[6.5rem] space-y-1 overflow-y-auto text-[16px] font-bold leading-snug text-zinc-950">{items.map((x, i) => <li key={i} className="line-clamp-2 break-words">{x}</li>)}</ul>;
 
 export function DeliveryList({ orders, openId, today, manager }: { orders: Active[]; /** from a notice: open this one at once */ openId: number | null; /** the page shows today */ today: boolean; manager: string | null }) {
   const router = useRouter();
@@ -101,7 +101,7 @@ function Order({ o, manager, close, finished }: { o: Active; manager: string | n
               {o.note && <p className="line-clamp-2 rounded-xl bg-amber-100 px-3 py-1.5 text-sm leading-snug"><b>Комментарий:</b> {o.note}</p>}
             </div>
             <div className="grid auto-cols-fr grid-flow-col gap-2">
-              {o.address && !o.taxi && <RouteButton city={o.city} address={o.address} label="Маршрут" className={clsx(act, "bg-zinc-950 text-white")} />}
+              {o.address && !o.taxi && <RouteButton city={o.city} address={o.address} point={o.point} label="Маршрут" className={clsx(act, "bg-zinc-950 text-white")} />}
               {o.phones.map((p) => <a key={p.n} href={`tel:${p.n}`} title={p.n} className={clsx(act, "bg-zinc-100")}><Phone className="size-5" /><span className="max-w-full truncate px-1">{p.l}</span></a>)}
             </div>
           </div></div>
