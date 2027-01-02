@@ -628,10 +628,14 @@ export async function setTheme(theme: "energy" | "court" | "sport" | "shop"): Pr
  * Owner closes the shop for customers for a while (or opens it again). Staff keep seeing it: src/middleware.ts.
  * `msg`: what customers read meanwhile — the key of a ready-made text or his own words in Russian (translated here).
  */
-export async function setClosed(closed: boolean, msg?: { key: string } | { title: string; text: string }, scene?: string): Promise<R> {
+export async function setClosed(closed: boolean, msg?: { key: string } | { title: string; text: string }, scene?: string, rotate?: boolean): Promise<R> {
   try {
     const u = await requireAction("owner");
     const v = z.boolean().parse(closed);
+    if (rotate !== undefined) {
+      const value = z.boolean().parse(rotate);
+      await db.insert(s.storeSettings).values({ key: "closedRotate", value }).onConflictDoUpdate({ target: s.storeSettings.key, set: { value } });
+    }
     if (scene !== undefined) {
       const value = z.string().refine((k) => SCENES.some((x) => x.key === k)).parse(scene);
       await db.insert(s.storeSettings).values({ key: "closedScene", value }).onConflictDoUpdate({ target: s.storeSettings.key, set: { value } });

@@ -51,6 +51,86 @@ function Drawing({ k }: { k: SceneKey }) {
       <g className="sc-float"><circle cx="188" cy="96" r="17" fill="#E7B48A" /><path d="M171 94a17 17 0 0 1 34 0z" fill={RED} /><path d="M196 99h12" stroke={INK} strokeWidth="6" strokeLinecap="round" /><path d="M172 110 96 122" stroke="#E7B48A" strokeWidth="22" strokeLinecap="round" /><path d="M112 120l-22 3" stroke={INK} strokeWidth="22" strokeLinecap="round" /><g transform="translate(160 110)"><path d="M0 0 46-26" stroke="#E7B48A" strokeWidth="13" strokeLinecap="round" className="sc-stroke" /></g></g>
       <path d="M-80 124q20-16 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0V190H-80z" fill="#2E8FB0" className="sc-wave" /><path d="M-80 146q20-14 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0V190H-80z" fill="#1F6F8B" className="sc-wave back" />
     </>);
+  if (k === "skate") return (
+    <>
+      <path d="M0 158h300" stroke={LINE} strokeWidth="5" /><path d="M-60 171h420" stroke={LINE} strokeWidth="4" strokeDasharray="34 26" className="sc-road" />
+      <g className="sc-cone"><path d="M0 155 10 118h8l10 37z" fill={RED} /><path d="M6 138h17" stroke="#fff" strokeWidth="6" /><path d="M-5 155h38" stroke={INK} strokeWidth="6" strokeLinecap="round" /></g>
+      <Shadow x={150} y={158} w={52} className="sc-ollie-shadow" />
+      <g className="sc-ollie"><g className="sc-flip"><path d="M88 122q8 12 22 12h80q14 0 22-12" fill="none" stroke={INK} strokeWidth="9" strokeLinecap="round" /><path d="M112 129h76" stroke={RED} strokeWidth="4" strokeLinecap="round" />
+        {[118, 182].map((x) => <g key={x} transform={`translate(${x} 146)`}><g className="sc-spin"><circle r="10" fill="#fff" stroke={INK} strokeWidth="4.500" /><circle cy="-4" r="2" fill={RED} /></g></g>)}</g></g>
+    </>);
+  if (k === "archery") return (
+    <>
+      <path d="M236 150l-14 26M252 150l14 26" stroke="#C79A63" strokeWidth="7" strokeLinecap="round" />
+      <g className="sc-target"><ellipse cx="244" cy="94" rx="34" ry="62" fill="#fff" stroke={INK} strokeWidth="4" /><ellipse cx="244" cy="94" rx="24" ry="44" fill="#2E8FB0" /><ellipse cx="244" cy="94" rx="15" ry="27" fill={RED} /><ellipse cx="244" cy="94" rx="6" ry="11" fill="#F7C531" /></g>
+      <path d="M64 30q48 64 0 128" fill="none" stroke="#9A6B36" strokeWidth="8" strokeLinecap="round" /><path d="M64 30 26 94l38 64" fill="none" stroke={INK} strokeWidth="2" className="sc-string" />
+      <g className="sc-arrow"><path d="M28 94h72" stroke={INK} strokeWidth="4" strokeLinecap="round" /><path d="M98 86l16 8-16 8z" fill={INK} /><path d="M28 94l-10-9M36 94l-10-9M28 94l-10 9M36 94l-10 9" stroke={RED} strokeWidth="4" strokeLinecap="round" /></g>
+    </>);
+  if (k === "bowling") return (
+    <>
+      <path d="M6 172h288" stroke="#D9B27C" strokeWidth="8" strokeLinecap="round" />
+      {[[200, "a"], [226, "b"], [252, "c"]].map(([x, c]) => <g key={x} transform={`translate(${x} 168)`}><g className={`sc-pin ${c}`}><path d="M-7 0c-7-18-4-32 1-44 2-6 0-10 0-16a6.500 7.500 0 0 1 12 0c0 6-2 10 0 16 5 12 8 26 1 44z" fill="#fff" stroke={INK} strokeWidth="3" /><path d="M-6-45H6M-5-39H5" stroke={RED} strokeWidth="3" /></g></g>)}
+      <g className="sc-bowl"><g transform="translate(36 146)"><g className="sc-bowl-turn"><circle r="22" fill="#2B3A8C" stroke={INK} strokeWidth="3" /><circle cx="-5" cy="-9" r="3" fill={INK} /><circle cx="5" cy="-10" r="3" fill={INK} /><circle cx="1" cy="-2" r="3" fill={INK} /></g></g></g>
+    </>);
+  if (k === "billiards") return (
+    <>
+      <rect x="22" y="22" width="256" height="146" rx="20" fill="#8A5A2B" /><rect x="36" y="36" width="228" height="118" rx="8" fill="#1E7F5C" />
+      {[[40, 40], [150, 36], [260, 40], [40, 150], [150, 154], [260, 150]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="10" fill={INK} />)}
+      <g className="sc-shot-red"><circle cx="176" cy="95" r="11" fill={RED} stroke={INK} strokeWidth="2.500" /><circle cx="173" cy="91" r="3" fill="#fff" opacity=".7" /></g>
+      <circle cx="206" cy="122" r="11" fill="#F7C531" stroke={INK} strokeWidth="2.500" />
+      <g className="sc-shot-white"><circle cx="96" cy="99" r="11" fill="#fff" stroke={INK} strokeWidth="2.500" /></g>
+      <g className="sc-cue"><path d="M-54 101 74 99" stroke="#E5C08A" strokeWidth="6" strokeLinecap="round" /><path d="M70 99h6" stroke="#2E8FB0" strokeWidth="6" strokeLinecap="round" /></g>
+    </>);
+  if (k === "ski") return (
+    <>
+      {[[30, 0], [88, 1], [140, 2], [196, 0], [246, 1], [282, 2]].map(([x, d]) => <circle key={x} cx={x} cy="-8" r="3.500" fill="#9CC7D8" className={`sc-snow d${d}`} />)}
+      <g transform="rotate(16 150 130)">
+        <g className="sc-tree"><path d="M0 138v-16" stroke="#8A5A2B" strokeWidth="6" /><path d="M0 66 20 100H10l16 26h-52l16-26h-10z" fill="#1E7F5C" /></g><g className="sc-tree two"><path d="M0 138v-14" stroke="#8A5A2B" strokeWidth="6" /><path d="M0 82 15 108H8l12 20h-40l12-20h-7z" fill="#2B9A71" /></g>
+        <path d="M-60 138h420v120H-60z" fill="#fff" /><path d="M-60 138h420" stroke={LINE} strokeWidth="4" />
+        <g className="sc-ride"><path d="M104 134h84q10 0 14-7" fill="none" stroke={RED} strokeWidth="6" strokeLinecap="round" /><path d="M140 130l22-18-26-14" fill="none" stroke={INK} strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" /><path d="M136 98 158 66" stroke="#2E8FB0" strokeWidth="19" strokeLinecap="round" /><path d="M156 74 176 90" stroke="#2E8FB0" strokeWidth="9" strokeLinecap="round" /><path d="M178 88 116 112" stroke={INK} strokeWidth="3.500" strokeLinecap="round" /><circle cx="171" cy="50" r="13" fill="#E7B48A" /><path d="M158 49a13 13 0 0 1 26-2z" fill={RED} /><path d="M172 52h13" stroke={INK} strokeWidth="6" strokeLinecap="round" /></g>
+      </g>
+    </>);
+  if (k === "run") return (
+    <>
+      <path d="M232 160V70h-20" fill="none" stroke={INK} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" /><path d="M206 64h26" stroke={RED} strokeWidth="10" strokeLinecap="round" /><rect x="72" y="164" width="176" height="16" rx="8" fill={INK} /><path d="M84 165h152" stroke="#8D877B" strokeWidth="4" strokeDasharray="14 10" className="sc-belt" />
+      <g className="sc-jog">
+        <g transform="translate(146 62)"><g className="sc-arm back"><path d="M0 0v22" stroke="#C98F62" strokeWidth="9" strokeLinecap="round" /><path d="M0 22 20 12" stroke="#C98F62" strokeWidth="9" strokeLinecap="round" /></g></g>
+        <g transform="translate(142 102)"><g className="sc-thigh back"><path d="M0 0v28" stroke="#3B3B40" strokeWidth="13" strokeLinecap="round" /><g transform="translate(0 28)"><g className="sc-shin back"><path d="M0 0v26" stroke="#C98F62" strokeWidth="9" strokeLinecap="round" /><path d="M0 28h12" stroke={RED} strokeWidth="10" strokeLinecap="round" /></g></g></g></g>
+        <path d="M148 62 142 100" stroke="#2E8FB0" strokeWidth="22" strokeLinecap="round" /><circle cx="156" cy="32" r="14" fill="#E7B48A" /><path d="M142 30a14 14 0 0 1 28-3z" fill={INK} />
+        <g transform="translate(142 102)"><g className="sc-thigh"><path d="M0 0v28" stroke={INK} strokeWidth="13" strokeLinecap="round" /><g transform="translate(0 28)"><g className="sc-shin"><path d="M0 0v26" stroke="#E7B48A" strokeWidth="9" strokeLinecap="round" /><path d="M0 28h12" stroke={RED} strokeWidth="10" strokeLinecap="round" /></g></g></g></g>
+        <g transform="translate(146 62)"><g className="sc-arm"><path d="M0 0v22" stroke="#E7B48A" strokeWidth="9" strokeLinecap="round" /><path d="M0 22 20 12" stroke="#E7B48A" strokeWidth="9" strokeLinecap="round" /></g></g>
+      </g>
+    </>);
+  if (k === "rope") return (
+    <>
+      <Shadow x={150} y={178} w={34} className="sc-hop-shadow" />
+      <g className="sc-hop">
+        <g className="sc-tuck"><path d="M142 112v52M158 112v52" stroke={INK} strokeWidth="12" strokeLinecap="round" /><path d="M134 168h10M156 168h10" stroke={RED} strokeWidth="10" strokeLinecap="round" /></g>
+        <path d="M150 66v44" stroke={RED} strokeWidth="28" strokeLinecap="round" /><path d="M138 66 118 92h-12M162 66l20 26h12" fill="none" stroke="#E7B48A" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" /><circle cx="150" cy="34" r="16" fill="#E7B48A" /><path d="M134 32a16 16 0 0 1 32 0z" fill={INK} />
+        <path d="M100 92h8M192 92h8" stroke="#2E8FB0" strokeWidth="8" strokeLinecap="round" /><path d="M100 92C84 206 216 206 200 92" fill="none" stroke="#2E8FB0" strokeWidth="4" className="sc-skip" />
+      </g>
+    </>);
+  if (k === "volleyball") return (
+    <>
+      <path d="M8 176h284" stroke={LINE} strokeWidth="5" strokeLinecap="round" /><path d="M150 176V74" stroke={INK} strokeWidth="5" strokeLinecap="round" /><path d="M146 78h8v36h-8zM146 90h8M146 102h8" fill="#fff" stroke={INK} strokeWidth="2" />
+      {[[40, RED, "l"], [260, "#2E8FB0", "r"]].map(([x, c, d]) => <g key={x} transform={`translate(${x} 0)`}><g className={`sc-leap ${d}`}><path d="M-6 148v24M6 148v24" stroke={INK} strokeWidth="8" strokeLinecap="round" /><path d="M0 130v16" stroke={String(c)} strokeWidth="24" strokeLinecap="round" /><path d="M-10 124-12 90M10 124 12 90" stroke="#E7B48A" strokeWidth="7" strokeLinecap="round" /><circle cy="106" r="11" fill="#E7B48A" /><path d="M-11 104a11 11 0 0 1 22 0z" fill={INK} /></g></g>)}
+      <g className="sc-pong-x slow"><g className="sc-set-y"><g transform="translate(40 72)"><g className="sc-spin slow"><circle r="14" fill="#F7C531" stroke={INK} strokeWidth="2.500" /><path d="M0 0C-2-7 2-11 8-12M0 0c7 2 9 7 7 12M0 0c-5 5-10 4-14 1" fill="none" stroke="#2B3A8C" strokeWidth="3.500" /></g></g></g></g>
+    </>);
+  if (k === "curl") return (
+    <>
+      <Shadow x={150} y={178} w={40} />
+      <path d="M141 114v52M159 114v52" stroke={INK} strokeWidth="14" strokeLinecap="round" /><path d="M132 170h10M158 170h10" stroke={RED} strokeWidth="11" strokeLinecap="round" />
+      <path d="M150 64v46" stroke="#2E8FB0" strokeWidth="34" strokeLinecap="round" /><circle cx="150" cy="30" r="17" fill="#E7B48A" /><path d="M133 28a17 17 0 0 1 34 0z" fill={INK} /><path d="M134 29h32" stroke={RED} strokeWidth="5" />
+      {[1, -1].map((m) => <g key={m} transform={`translate(150 0) scale(${m} 1)`}><path d="M18 62l14 32" stroke="#E7B48A" strokeWidth="13" strokeLinecap="round" /><g transform="translate(32 94)"><g className="sc-curl"><path d="M0 0v30" stroke="#E7B48A" strokeWidth="11" strokeLinecap="round" /><path d="M-15 35h30" stroke="#8D877B" strokeWidth="6" /><rect x="-25" y="22" width="12" height="26" rx="4" fill={INK} /><rect x="13" y="22" width="12" height="26" rx="4" fill={INK} /><circle cy="34" r="6.500" fill="#E7B48A" /></g></g></g>)}
+    </>);
+  if (k === "camp") return (
+    <>
+      <circle cx="248" cy="38" r="20" fill="#F7C531" /><circle cx="239" cy="32" r="18" fill="#F4F1ED" className="sc-moon" />
+      {[[40, 34, 0], [92, 20, 1], [142, 40, 2], [188, 18, 0], [62, 66, 2]].map(([x, y, d]) => <path key={x} d={`M${x} ${y - 7}l2 5 5 2-5 2-2 5-2-5-5-2 5-2z`} fill="#E0A82E" className={`sc-star d${d}`} />)}
+      <path d="M8 174h284" stroke={LINE} strokeWidth="5" strokeLinecap="round" /><path d="M28 172 102 66l74 106z" fill={RED} /><path d="M102 66 128 172H78z" fill={INK} /><path d="M102 66 96 54M102 66l6-12" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+      <path d="M206 170l44-12M206 158l44 12" stroke="#8A5A2B" strokeWidth="9" strokeLinecap="round" /><g className="sc-flame"><path d="M228 156c-22-4-20-26-8-38 0 8 5 10 7 12 1-14 4-22 12-30-1 14 14 20 12 38-1 12-11 18-23 18z" fill="#F26B21" /></g><g className="sc-flame two"><path d="M229 155c-10-2-10-13-3-20 2 5 4 6 5 7 1-6 3-9 6-12 0 7 6 11 4 18-1 5-6 8-12 7z" fill="#F7C531" /></g>
+      <circle cx="222" cy="104" r="2.500" fill="#F26B21" className="sc-spark" /><circle cx="240" cy="98" r="2.500" fill="#F26B21" className="sc-spark two" />
+    </>);
   return (
     <>
       <Shadow x={150} y={178} w={42} className="anim-bounce-shadow" />

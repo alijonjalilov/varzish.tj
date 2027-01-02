@@ -74,7 +74,7 @@ await p.screenshot({ path: `${OUT}/m_catalog.png` });
 // /phone: the shop on a phone and on a computer, side by side
 {
   const q = await newPage(p.context()); await q.setViewportSize({ width: 1200, height: 860 });
-  await q.goto(BASE + "/phone", { waitUntil: "networkidle" });
+  await q.goto(BASE + "/phone", { waitUntil: "load" });
   const f = q.frameLocator('[data-testid="phone-frame"]'), d = q.frameLocator('[data-testid="desk-frame"]');
   await f.locator("main [data-pt-card]").first().waitFor({ state: "attached", timeout: 15000 }); await d.locator("footer").first().waitFor({ state: "attached", timeout: 15000 });
   ok("phone and computer side by side, one button, no scrolling", await q.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.querySelectorAll("button").length === 0 && document.querySelectorAll("a").length === 1 && [...document.querySelectorAll("iframe")].every((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; })));
@@ -668,10 +668,12 @@ await seen.screenshot({ path: `${OUT}/verified.png` }); await seen.close();
   ok("lock: the customer's page is shown beside", (await a.innerText('[data-testid="closed-preview"]')).includes("Сайт дорабатывается")); await a.waitForTimeout(400); await a.screenshot({ path: `${OUT}/a_lock.png` });
   await a.click('[data-testid="site-sheet"] [role="tab"]:has-text("Анимация")'); await a.click('[data-testid="scenes"] button:has-text("Настольный теннис")');
   ok("lock: both previews show the chosen picture", (await a.locator('[data-testid="closed-preview"] [data-scene="pingpong"], [data-testid="closed-preview-desktop"] [data-scene="pingpong"]').count()) === 2); await a.screenshot({ path: `${OUT}/a_lock_anim.png` });
+  await a.check('input[name="closed-rotate"]');
   await a.click('[data-testid="site-sheet"] button:has-text("Закрыть сайт")'); await a.waitForSelector('[data-testid="site-lock"][data-closed]'); await a.waitForTimeout(4500);
   const gx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "ru-RU" }), g = await newPage(gx);
   const r1 = await g.goto(BASE + "/ru/catalog"); ok("closed shop: customers see the chosen text (503)", r1.status() === 503 && (await g.innerText("main")).includes("Сайт дорабатывается"));
-  await g.screenshot({ path: `${OUT}/m_closed.png` }); ok("closed shop: in Tajik too", (await g.goto(BASE + "/tg")).status() === 503 && (await g.innerText("main")).includes("такмил"));
+  await g.screenshot({ path: `${OUT}/m_closed.png` }); ok("closed page: the logo takes turns in three scripts", (await g.locator('[data-testid="logo-turn"] img').count()) === 3);
+  { const sc = () => g.locator("[data-scene]").getAttribute("data-scene"), was = await sc(); await g.clock.install(); await g.reload(); await g.waitForTimeout(600); await g.clock.fastForward(31_000); await g.waitForTimeout(300); ok("closed page: another picture after 30 seconds", was === "pingpong" && (await sc()) === "tennis", `${was} ${await sc()}`); } ok("closed shop: in Tajik too", (await g.goto(BASE + "/tg")).status() === 503 && (await g.innerText("main")).includes("такмил"));
   ok("closed shop: an order page still opens", (await g.goto(regionOrderUrl)).status() === 200);
   ok("closed shop: admin sign-in still opens", (await g.goto(BASE + "/admin/login")).status() === 200);
   ok("looking as a customer is for staff only", await (async () => { await g.goto(BASE + "/admin/guest"); return g.url().includes("/admin/login") && !(await gx.cookies()).some((c) => c.name === "vz_guest"); })());

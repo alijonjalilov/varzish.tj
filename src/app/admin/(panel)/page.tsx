@@ -63,7 +63,7 @@ export default async function Dashboard() {
   const maxCat = Math.max(1, ...topCats.map((c) => c.qty));
   return (
     <>
-      <PageHead title="Dashboard" subtitle={new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long", timeZone: TZ })} actions={st && <Suspense><SiteLock closed={st.closed} msg={st.closedMsg} scene={sceneKey(st.closedScene)} insta={instagramLink(st.socials)} /></Suspense>} />
+      <PageHead title="Dashboard" subtitle={new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long", timeZone: TZ })} actions={st && <Suspense><SiteLock closed={st.closed} msg={st.closedMsg} scene={sceneKey(st.closedScene)} rotate={st.closedRotate} insta={instagramLink(st.socials)} /></Suspense>} />
       <div className="grid gap-4 sm:grid-cols-3">
         <Kpi I={ShoppingBag} label="Заказов сегодня" value={String(stats.today)} />
         <Kpi I={CalendarDays} label="Заказов за месяц" value={String(stats.month)} />

@@ -27,6 +27,8 @@ export type StoreSettings = {
   closedMsg: ClosedMsg | null;
   /** the moving picture of the closed page, see src/lib/closed-scenes.ts */
   closedScene: string;
+  /** the pictures take turns every 30 seconds, starting from closedScene */
+  closedRotate: boolean;
   /** "lat,lon" of the shop, empty — no map on the contacts page */
   mapPoint: string;
   socials: Record<string, string>; seoTitle: L10n; seoDescription: L10n;
@@ -34,7 +36,7 @@ export type StoreSettings = {
 export const getSettings = cache(async (): Promise<StoreSettings> => {
   const rows = await db.select().from(s.storeSettings);
   const blank = { tg: "", ru: "", en: "" };
-  const o: Record<string, unknown> = { returns: blank, seller: blank, theme: "energy", showPhones: false, closed: false, closedMsg: null, closedScene: "basketball", mapPoint: "" };
+  const o: Record<string, unknown> = { returns: blank, seller: blank, theme: "energy", showPhones: false, closed: false, closedMsg: null, closedScene: "basketball", closedRotate: false, mapPoint: "" };
   for (const r of rows) o[r.key] = r.value;
   return o as StoreSettings;
 });

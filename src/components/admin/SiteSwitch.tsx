@@ -12,10 +12,10 @@ import { CLOSED_TEXTS, closedText, type ClosedMsg } from "@/lib/closed-texts";
 import { Btn, Field, inputCls } from "./ui";
 import { useAct } from "./editors";
 
-export type SiteState = { closed: boolean; msg: ClosedMsg | null; scene: SceneKey; insta: string | null };
+export type SiteState = { closed: boolean; msg: ClosedMsg | null; scene: SceneKey; rotate: boolean; insta: string | null };
 
 /** The lock on the Dashboard: green and open, or red and closed. Tap — what customers read, how it looks, and the button itself. */
-export function SiteLock({ closed, msg, scene, insta }: SiteState) {
+export function SiteLock({ closed, msg, scene, rotate, insta }: SiteState) {
   const [open, setOpen] = useState(false);
   const sp = useSearchParams(), path = usePathname(), router = useRouter();
   // the same lock in the shop's header leads here
@@ -25,17 +25,17 @@ export function SiteLock({ closed, msg, scene, insta }: SiteState) {
   return (
     <>
       <button type="button" data-testid="site-lock" data-closed={closed || undefined} onClick={() => setOpen(true)} aria-label={label} title={label} className={clsx("flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white transition active:scale-95", closed ? "bg-red-600 hover:bg-red-700" : "bg-emerald-600 hover:bg-emerald-700")}>{closed ? <Lock className="size-4" /> : <LockOpen className="size-4" />}{closed ? "Сайт закрыт" : "Сайт открыт"}</button>
-      {open && createPortal(<Sheet closed={closed} msg={msg} scene={scene} insta={insta} close={() => setOpen(false)} />, document.body)}
+      {open && createPortal(<Sheet closed={closed} msg={msg} scene={scene} rotate={rotate} insta={insta} close={() => setOpen(false)} />, document.body)}
     </>
   );
 }
 
-function Sheet({ closed, msg, scene, insta, close }: SiteState & { close: () => void }) {
+function Sheet({ closed, msg, scene, rotate, insta, close }: SiteState & { close: () => void }) {
   const a = useAct();
   const own = !!msg && "title" in msg, now = closedText(msg);
   const [key, setKey] = useState(own ? "own" : msg && "key" in msg ? msg.key : CLOSED_TEXTS[0].key);
   const [title, setTitle] = useState(now.title.ru), [text, setText] = useState(now.text.ru);
-  const [tab, setTab] = useState<"text" | "anim">("text"), [sc, setSc] = useState<SceneKey>(scene);
+  const [tab, setTab] = useState<"text" | "anim">("text"), [sc, setSc] = useState<SceneKey>(scene), [turn, setTurn] = useState(rotate);
   const x = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     x.current?.focus(); document.body.style.overflow = "hidden";
@@ -45,9 +45,9 @@ function Sheet({ closed, msg, scene, insta, close }: SiteState & { close: () => 
   }, []);
   const pick = (k: string) => { setKey(k); const t = CLOSED_TEXTS.find((c) => c.key === k); if (t) { setTitle(t.title.ru); setText(t.text.ru); } else { setTitle(""); setText(""); } };
   const edit = (f: () => void) => { f(); setKey("own"); }; // a changed ready-made text becomes his own
-  const send = () => a.run(() => setClosed(true, key === "own" ? { title, text } : { key }, sc), closed ? undefined : close);
-  const changed = closed && (title !== now.title.ru || text !== now.text.ru || sc !== scene);
-  const look = { title: title || "Заголовок", text, insta, instaLabel: "Мы в Instagram", scene: sc, locale: "ru" as const };
+  const send = () => a.run(() => setClosed(true, key === "own" ? { title, text } : { key }, sc, turn), closed ? undefined : close);
+  const changed = closed && (title !== now.title.ru || text !== now.text.ru || sc !== scene || turn !== rotate);
+  const look = { title: title || "Заголовок", text, insta, instaLabel: "Мы в Instagram", scene: sc, rotate: turn, locale: "ru" as const };
   return (
     <div className="anim-fade-in fixed inset-0 z-[70] flex items-end justify-center bg-black/45 sm:items-center sm:p-6" onClick={close}>
       <div role="dialog" aria-modal="true" aria-label="Открыть или закрыть сайт" data-testid="site-sheet" onClick={(e) => e.stopPropagation()} className="anim-fade-up flex max-h-[92dvh] w-full max-w-5xl flex-col rounded-t-[30px] bg-white sm:rounded-[30px]">
@@ -61,11 +61,12 @@ function Sheet({ closed, msg, scene, insta, close }: SiteState & { close: () => 
             <div role="tablist" aria-label="Что настроить" className="flex rounded-full bg-zinc-100 p-1 text-[15px] font-semibold">
               {([["text", "Текст", Type], ["anim", "Анимация", Sparkles]] as const).map(([k, l, I]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={clsx("flex h-11 flex-1 items-center justify-center gap-2 rounded-full transition", tab === k ? "bg-white shadow-sm" : "text-zinc-500 hover:text-zinc-900")}><I className="size-4" />{l}</button>)}
             </div>
-            {tab === "anim" ? (
-              <div data-testid="scenes" className="grid grid-cols-2 gap-2.5 lg:grid-cols-3">
+            {tab === "anim" ? (<>
+              <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-zinc-100 px-4 py-3"><input type="checkbox" name="closed-rotate" checked={turn} onChange={(e) => setTurn(e.target.checked)} className="size-5 shrink-0 accent-zinc-900" /><span className="leading-snug"><b className="block text-[15px] font-semibold">Менять анимацию каждые 30 секунд</b><span className="text-sm text-zinc-500">{turn ? "Начнём с выбранной и покажем все по кругу" : "Сейчас всегда показываем только выбранную"}</span></span></label>
+              <div data-testid="scenes" className="grid grid-cols-2 gap-2.5 p-0.5 md:max-h-[360px] md:overflow-y-auto md:overscroll-contain lg:grid-cols-3">
                 {SCENES.map((c) => <button key={c.key} type="button" aria-pressed={sc === c.key} onClick={() => setSc(c.key)} className={clsx("relative rounded-[20px] bg-sand p-2.5 pb-3 text-sm font-semibold transition", sc === c.key ? "ring-2 ring-zinc-900" : "hover:brightness-95")}><Scene k={c.key} className="mx-auto h-24 w-full" /><span className="mt-1.5 block leading-tight">{c.name}</span>{sc === c.key && <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-zinc-900 text-white"><Check className="size-3.5" strokeWidth={3} /></span>}</button>)}
               </div>
-            ) : <>
+            </>) : <>
             <div>
               <p className="mb-2.5 font-semibold">{closed ? "Что сейчас читают покупатели" : "Что увидят покупатели, если закрыть"}</p>
               <div className="flex flex-wrap gap-2">
