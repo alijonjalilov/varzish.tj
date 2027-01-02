@@ -1,8 +1,10 @@
-/** Phones: the product photo flies along an arc into the cart button. Resolves when it lands. */
+/** Phones: the product photo flies along an arc into the cart in the header (or into the pressed button if there is none). Resolves when it lands. */
 export async function flyToCart(photo: HTMLElement | null, button: HTMLElement): Promise<void> {
   const img = photo?.querySelector("img");
   if (!img || !window.matchMedia("(max-width: 1023px)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const b = button.getBoundingClientRect();
+  const head = document.querySelector<HTMLElement>('[data-m="hdr-cart"]');
+  const target = head && head.getBoundingClientRect().width > 0 ? head : button;
+  const b = target.getBoundingClientRect();
   let r = img.getBoundingClientRect();
   // the photo is scrolled away: start from the middle of the screen
   if (r.bottom < 120) r = new DOMRect(window.innerWidth / 2 - 90, window.innerHeight / 2 - 90, 180, 180);
@@ -18,10 +20,10 @@ export async function flyToCart(photo: HTMLElement | null, button: HTMLElement):
     box.animate([{ transform: "translateX(0)" }, { transform: `translateX(${dx}px)` }], { duration: 750, easing: "cubic-bezier(.3,.1,.5,1)", fill: "forwards" });
     await pic.animate([
       { transform: "translateY(0) scale(1)", opacity: 1 },
-      { transform: `translateY(${Math.min(-24, dy * -0.08)}px) scale(.72) rotate(40deg)`, opacity: 1, offset: 0.3, easing: "cubic-bezier(.5,0,.8,.6)" },
+      { transform: `translateY(${dy < 0 ? 26 : -24}px) scale(.72) rotate(40deg)`, opacity: 1, offset: 0.3, easing: "cubic-bezier(.5,0,.8,.6)" },
       { transform: `translateY(${dy}px) scale(${end}) rotate(220deg)`, opacity: 0.9 },
     ], { duration: 750, fill: "forwards" }).finished;
   } catch { /* interrupted */ }
   box.remove();
-  button.animate([{ transform: "scale(1)" }, { transform: "scale(1.22)" }, { transform: "scale(1)" }], { duration: 320, easing: "ease-out" });
+  target.animate([{ transform: "scale(1)" }, { transform: "scale(1.3)" }, { transform: "scale(1)" }], { duration: 320, easing: "ease-out" });
 }

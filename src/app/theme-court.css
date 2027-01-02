@@ -116,7 +116,7 @@
 @media (max-width: 1023px) {
   [data-theme="court"] body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   /* favourites & cart live in the bottom tabs */
-  [data-theme="court"] [data-ui="hdr-fav"], [data-theme="court"] [data-m="hdr-cart"] { display: none !important; }
+  [data-theme="court"] [data-ui="hdr-fav"] { display: none !important; }
   [data-theme="court"] [data-ui="inline-search"] { display: none !important; }
   [data-theme="court"] [data-ui="hdr-search"] { display: grid; }
   [data-theme="court"] header > div:first-child { height: 3.5rem; }

@@ -81,7 +81,8 @@ ok("back returns to the same place in the catalog", Math.abs((await p.evaluate((
 await p.goto(BASE + "/ru/p/demo-football-boots-strike-fg", { waitUntil: "networkidle" });
 await p.screenshot({ path: `${OUT}/m_product.png` });
 const img1 = await p.locator("section img[priority], section .anim-swap").first().getAttribute("src");
-await p.click('button[aria-label="Белый"]'); await p.waitForTimeout(800);
+await p.click('[data-testid="open-colors"]'); await p.waitForTimeout(600);
+await p.click('[data-testid="options"] button[aria-label="Белый"]'); await p.waitForTimeout(800);
 const img2 = await p.locator("section .anim-swap").first().getAttribute("src");
 ok("color switch changes main photo", img1 !== img2, `${(img1 || "").slice(-30)} → ${(img2 || "").slice(-30)}`);
 const bg = await p.locator(".stage").first().evaluate((e) => getComputedStyle(e).getPropertyValue("--g-from"));
@@ -89,19 +90,21 @@ ok("color switch changes background", /c9c7c4|201, 199, 196/i.test(bg), bg);
 ok("all sizes selectable (everything in stock)", await p.locator('button[title="Нет этого размера"]').count() === 0);
 await p.locator('section button[aria-label="В корзину"]:visible').first().click(); await p.waitForTimeout(300);
 ok("add-to-cart requires size", (await p.content()).includes("Сначала выберите размер"));
-await p.locator('section button:has-text("42")').first().click();
+await p.waitForTimeout(500); ok("sizes roll out by themselves when one is needed", (await p.getAttribute('[data-testid="options"]', "data-open")) === "s");
+await p.click('[data-testid="options"] button[aria-label="Размер 42"]'); await p.waitForTimeout(900);
+ok("after a choice the capsule rolls back to the chosen size", (await p.getAttribute('[data-testid="options"]', "data-open")) === null && (await p.locator('[data-testid="options"] button[aria-pressed="true"]:visible').innerText()) === "42");
 await p.locator('section button[aria-label="В корзину"]:visible').first().click(); await p.waitForTimeout(200);
-ok("photo flies to the cart button", (await p.locator('[data-testid="fly"]').count()) === 1);
+ok("photo flies to the cart in the header", (await p.locator('[data-testid="fly"]').count()) === 1);
 await p.waitForTimeout(1000);
-ok("photo is gone after landing, button shows the count", (await p.locator('[data-testid="fly"]').count()) === 0);
+ok("photo is gone after landing, the header cart shows the count", (await p.locator('[data-testid="fly"]').count()) === 0 && (await p.locator('[data-m="hdr-cart"]:visible').innerText()) === "1");
 ok("added to cart", (await p.locator('section button[aria-label="В корзину"].bg-emerald-500:visible').count()) >= 1);
 await p.evaluate(() => window.scrollTo({ top: 900, behavior: "instant" })); await p.waitForTimeout(700);
 const bar = p.locator('[data-testid="buy-bar"]');
 ok("buy bar appears after scrolling, with «Размер 42»", (await bar.innerText()).includes("Размер 42") && (await bar.evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight + 1)));
 await p.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" })); await p.waitForTimeout(400);
-const c0 = await p.locator('section button[aria-pressed="true"]:visible').last().getAttribute("aria-label");
+const c0 = await p.getAttribute('[data-testid="open-colors"]', "aria-label");
 for (let i = 0; i < 2; i++) { await p.click('button[aria-label="→"]'); await p.waitForTimeout(300); }
-ok("phone arrows lead to the next colour", (await p.locator('section button[aria-pressed="true"]:visible').last().getAttribute("aria-label")) !== c0);
+ok("phone arrows lead to the next colour", (await p.getAttribute('[data-testid="open-colors"]', "aria-label")) !== c0);
 // single-color product: no swatches
 await p.goto(BASE + "/ru/p/demo-dumbbells-2x10", { waitUntil: "networkidle" });
 ok("no color switcher for single-color product", (await p.locator("text=Цвет:").count()) === 0);

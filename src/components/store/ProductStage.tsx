@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ShoppingCart, Check, ChevronLeft, ChevronRight, Truck, Play, Zap } from "lucide-react";
 import clsx from "clsx";
 import { flyToCart } from "@/lib/fly-to-cart";
-import { cart, buyNow, useCart } from "@/lib/client-store";
+import { cart, buyNow } from "@/lib/client-store";
 import { formatPrice, discountPercent } from "@/lib/format";
 import { luminance, resolveStage, textOn } from "@/lib/color";
 import { sortSizes } from "@/lib/sizes";
@@ -14,6 +14,7 @@ import type { Locale } from "@/lib/i18n/config";
 import type { Dict } from "@/lib/i18n";
 import type { ProductPageDTO } from "@/lib/queries";
 import { arriveAtStage, cameFromShop, closeToCard, isOpening, onBack } from "@/lib/product-transition";
+import { PhoneOptions } from "./PhoneOptions";
 import { Flags, FavButton } from "./ProductCard";
 
 const useIsoLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -28,7 +29,7 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
   const initialColor = p.colors.find((c) => colorAvailable(c.id)) ?? p.colors[0];
   const [colorId, setColorId] = useState<number | null>(initialColor?.id ?? null);
   const [imgIdx, setImgIdx] = useState(0);
-  const [size, setSize] = useState<string | null>(null);
+  const [size, setSize] = useState<string | null>(() => { const all = [...new Set(p.variants.map((v) => v.size).filter(Boolean))]; return all.length === 1 ? all[0]! : null; }); // the only size needs no choosing
   const [added, setAdded] = useState(false);
   const [hint, setHint] = useState(false);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -79,13 +80,12 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
     o.observe(el); return () => o.disconnect();
   }, []);
 
-  const inCart = useCart().filter((l) => l.productId === p.id).reduce((n, l) => n + l.qty, 0);
   const addToCart = async (e: React.MouseEvent<HTMLButtonElement>) => {
     if (hasSizes && !size) { setHint(true); setTimeout(() => setHint(false), 2200); return; }
     if (!available) return;
     const button = e.currentTarget;
     cart.add({ productId: p.id, variantId: variant?.id ?? null, colorId, src: fromCategory ?? null });
-    await flyToCart(photoRef.current, button);
+    await flyToCart(photoRef.current, button); // into the cart in the header
     setAdded(true); setTimeout(() => setAdded(false), 1800);
   };
   const router = useRouter();
@@ -158,7 +158,6 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
         data-ui="add-cart" aria-label={t.addToCart} className={clsx("relative flex h-14 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[15px] font-bold transition active:scale-[.98] sm:px-5",
           !available ? "cursor-not-allowed bg-black/20 text-white/70" : added ? "bg-emerald-500 text-white" : "border-2 border-white/70 bg-white/10 backdrop-blur hover:bg-white/20")}>
         {added ? <><Check className="size-5" /> <span className="hidden sm:inline">{t.added}</span></> : !available ? t.outOfStock : <><ShoppingCart className="size-5" /> <span className="hidden sm:inline">{t.addToCart}</span></>}
-        {inCart > 0 && !added && <span data-testid="in-cart" className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-bold text-white lg:hidden">{inCart}</span>}
       </button>
       <FavButton id={p.id} t={t} className="size-14 shrink-0" />
     </div>
@@ -180,38 +179,13 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
             {p.brand && <p className="text-[11px] font-bold uppercase tracking-[.2em] opacity-75">{p.brand}</p>}
             <h1 data-ui="p-title" className="mt-1 font-display text-lg font-extrabold leading-tight text-balance">{p.name}</h1>
           </div>
-          <div data-pt-fade className="order-2 lg:hidden">
-            <div className="flex items-end justify-between gap-4">
-              <div className="shrink-0">
+          <div data-pt-fade className="order-2 min-w-0 lg:hidden">
+            <PhoneOptions p={p} t={t} dark={light && !paleOnPhone} hint={hint} sizes={sizes} size={size} sizeOk={sizeAvailable} onSize={setSize} colorId={colorId} colorOk={colorAvailable} onColor={pickColor}
+              price={<>
                 <p data-ui="p-price" className="font-display text-xl font-bold leading-none">{formatPrice(p.price, locale)}</p>
                 {p.oldPrice && p.oldPrice > p.price && <p className="mt-1.5 text-sm font-medium opacity-70"><span className="line-through">{formatPrice(p.oldPrice, locale)}</span> −{pct}%</p>}
-              </div>
-              <div className="flex min-w-0 flex-col items-end gap-2.5">
-                {hasSizes && (
-                  <div className="text-right">
-                    <p className={clsx("mb-1 text-xs font-semibold", hint && "animate-pulse")}>{hint ? t.selectVariantFirst : t.size}</p>
-                    <div className="flex flex-wrap justify-end gap-1.5">
-                      {sizes.map((s) => (
-                        <button key={s} disabled={!sizeAvailable(s)} onClick={() => setSize(s)} aria-pressed={size === s} aria-label={`${t.size} ${s}`}
-                          className={clsx("grid h-10 min-w-10 place-items-center rounded-full px-2.5 text-sm font-bold shadow transition", size === s ? "bg-ink text-white ring-2 ring-white" : "bg-white text-ink", hint && "ring-2 ring-brand", !sizeAvailable(s) && "opacity-40 line-through")}>{s}</button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {p.colors.length > 1 && (
-                  <div className="text-right">
-                    <p className="mb-1 text-xs font-semibold">{color?.name}</p>
-                    <div className="flex flex-wrap justify-end gap-2">
-                      {p.colors.map((c) => (
-                        <button key={c.id} onClick={() => pickColor(c.id)} aria-label={c.name} aria-pressed={c.id === colorId}
-                          className={clsx("size-9 rounded-full border-[3px] border-white shadow transition", c.id === colorId && "ring-2 ring-ink", !colorAvailable(c.id) && "opacity-40")} style={{ background: c.hex }} />
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-            <div ref={buyRef} className="mt-4">{buy}</div>
+              </>} />
+            <div ref={buyRef} className="mt-3">{buy}</div>
             {p.isOversized && <p className="mt-3 flex items-start gap-2 text-sm opacity-85"><Truck className="mt-0.5 size-4 shrink-0" />{t.oversizedNote}</p>}
           </div>
 

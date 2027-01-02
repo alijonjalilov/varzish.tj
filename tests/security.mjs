@@ -52,7 +52,10 @@ const buy = p.locator('button:has-text("Купить сейчас"):visible').fi
 if (await buy.count()) {
   await buy.click(); await p.waitForURL(/checkout/); await p.waitForTimeout(800);
   await p.fill('input[name="name"]', xss); await p.fill('input[name="phone"]', "+992 90 111 22 33");
+  ok("computer checkout: order in view, button only on the last step", await p.locator("aside.h-fit").isVisible() && !(await p.locator('button:has-text("Подтвердить заказ")').isVisible()));
+  await p.click('button:has-text("Далее"):visible');
   await p.fill('input[name="city"]', "Душанбе"); await p.fill('input[name="address"]', "<script>alert(2)</script> ул. Тест");
+  await p.click('button:has-text("Далее"):visible');
   await p.check('input[name="consent"]'); await p.click('button:has-text("Подтвердить заказ")');
   await p.waitForURL(/\/order\//, { timeout: 15000 });
   const a = await ctx.newPage(); a.on("dialog", (d) => { dialog = true; d.dismiss(); });
