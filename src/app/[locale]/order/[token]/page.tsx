@@ -96,7 +96,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       {o.deliveryMethod === "DUSHANBE" && ["CONFIRMED", "PREPARING", "SHIPPED"].includes(o.status) && (
         <section className={clsx(card, "flex items-center gap-4")} data-testid="say-code">
           <b className="font-display text-4xl font-black tracking-wider">{o.number}</b>
-          <p className="text-sm font-medium leading-snug">{t.order.sayCode}</p>
+          <p className="whitespace-pre-line text-sm font-medium leading-snug">{t.order.sayCode}</p>
         </section>
       )}
 

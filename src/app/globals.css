@@ -93,7 +93,7 @@ html[data-pt="page"] [data-pt-fade] { animation: pt-in .32s var(--ease-out-expo)
   body:has([data-plain]) footer { display: none; }
   /* catalog and favorites: just the copyright line, on the page's own background */
   body:has([data-bare]) footer { margin-top: 0; background: none; padding-bottom: 72px; }
-  body:has([data-bare]) footer > :first-child, body:has([data-bare]) footer [data-seller] { display: none; }
+  body:has([data-bare]) footer > :first-child { display: none; }
   body:has([data-bare]) footer > :last-child { border: 0; }
   body:has([data-bare]) footer > :last-child p { padding-block: 12px; text-align: center; color: var(--color-muted); }
 }

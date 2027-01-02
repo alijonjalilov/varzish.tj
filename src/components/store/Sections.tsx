@@ -167,7 +167,7 @@ export function Footer({ s, locale, t, categories }: { s: StoreSettings; locale:
         </div>
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-[1400px] px-4 py-6 text-xs text-white/40 md:px-6">© {new Date().getFullYear()} VARZISH.TJ. {t.footer.rights}{s.seller?.[locale] && <span data-seller><br />{t.footer.seller}: {s.seller[locale]}</span>}</p>
+        <p className="mx-auto max-w-[1400px] px-4 py-6 text-xs text-white/40 md:px-6">© {new Date().getFullYear()} VARZISH.TJ. {t.footer.rights}</p>
       </div>
     </footer>
   );

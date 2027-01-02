@@ -62,9 +62,6 @@ export default async function ProductPage({ params, searchParams }: P & { search
   return (
     <div className="pb-24 pt-2 md:pt-4 lg:pb-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <nav data-pt-fade className="mx-auto mb-3 hidden max-w-[1400px] truncate px-4 text-sm text-muted md:px-6 lg:block">
-        <Link href={`/${locale}`} className="hover:text-ink">{t.nav.home}</Link> / {crumb && <><Link href={`/${locale}/c/${crumb.slug}`} className="hover:text-ink">{crumb.name}</Link> / </>}<span className="text-ink">{p.name}</span>
-      </nav>
       <ProductStage p={p} locale={locale} t={t.product} tCart={t.cart} fromCategory={from?.slug ?? null} backLabel={t.common.back} backHref={crumb ? `/${locale}/c/${crumb.slug}` : `/${locale}/catalog`} />
 
       {/* computers: description, reviews and the note on the left, specifications on the right */}

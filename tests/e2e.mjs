@@ -116,7 +116,7 @@ ok("product page is white unless the owner picked a colour", /#fff|255, 255, 255
 ok("all sizes selectable (everything in stock)", await p.locator('button[title="Нет этого размера"]').count() === 0);
 await p.locator('section button[aria-label="В корзину"]:visible').first().click(); await p.waitForTimeout(300);
 ok("add-to-cart requires size", (await p.innerText('[data-testid="choose"]:visible')) === "Выберите размер");
-await p.click('[data-testid="open-sizes"]:visible'); await p.waitForTimeout(600);
+await p.click('[data-testid="open-sizes"]:visible'); await p.waitForTimeout(600); ok("sizes rolled out: a word says what is chosen", /^(Размер|Андоза|Size)/m.test(await p.locator('[data-testid="options"]:visible').evaluate((e) => e.parentElement.innerText)));
 await p.click('[data-testid="options"]:visible button[aria-label="Размер 42"]'); await p.waitForTimeout(900);
 ok("after a choice the capsule rolls back to the chosen size", (await p.getAttribute('[data-testid="options"]:visible', "data-open")) === null && (await p.locator('[data-testid="options"]:visible button[aria-pressed="true"]:visible').first().innerText()) === "42");
 await p.locator('section button[aria-label="В корзину"]:visible').first().click(); await p.waitForTimeout(200);

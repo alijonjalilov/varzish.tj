@@ -36,7 +36,7 @@ export function PhoneOptions({ p, t, dark, missing, price, sizes, size, sizeOk, 
   const at = Math.max(0, sizes.indexOf(size ?? ""));
   const wide = (open === "s" && sizes.length > 3) || (open === "c" && colors.length > 3);
   const roll = "transition-all duration-[420ms] ease-[cubic-bezier(.2,.9,.25,1)]";
-  const note = open === "c" ? colors.find((c) => c.id === colorId)?.name : null;
+  const note = open === "s" ? t.size : open === "c" ? colors.find((c) => c.id === colorId)?.name : null;
 
   /** a colour as a little photo of the product on that colour's background */
   const chip = (c: (typeof colors)[number], on: boolean) => {
