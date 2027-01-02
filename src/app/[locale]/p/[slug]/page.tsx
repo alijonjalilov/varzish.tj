@@ -3,6 +3,7 @@ import { VerifiedBadge } from "@/components/store/VerifiedBadge";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import { eq, sql } from "drizzle-orm";
 import ProductStage, { VideoBlock } from "@/components/store/ProductStage";
 import { PhoneFolds } from "@/components/store/PhoneFolds";
@@ -23,11 +24,13 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   if (!p) return {};
   const title = p.seoTitle || p.name;
   const description = p.seoDescription || p.description?.slice(0, 160) || p.name;
-  const img = p.images[0]?.url;
+  // the address changes with the price and the photo, so messengers draw the picture again
+  const img = p.images[0] ? `${site}/og/${locale}/${slug}.png?v=${p.price}-${p.images[0].id}` : undefined;
   return {
     title, description,
     alternates: { canonical: `${site}/${locale}/p/${slug}`, languages: Object.fromEntries(locales.map((l) => [l, `${site}/${l}/p/${slug}`])) },
-    openGraph: { title, description, url: `${site}/${locale}/p/${slug}`, images: img ? [{ url: img.startsWith("http") ? img : `${site}${img}` }] : undefined },
+    openGraph: { title, description, url: `${site}/${locale}/p/${slug}`, images: img ? [{ url: img, width: 1200, height: 630, alt: p.name }] : undefined },
+    twitter: { card: "summary_large_image", title, description, images: img ? [img] : undefined },
   };
 }
 
@@ -43,7 +46,7 @@ export default async function ProductPage({ params, searchParams }: P & { search
   // the form is shown only to someone who came from the page of a delivered order with this product
   const reviewState = reviewToken ? await reviewAccess(reviewToken, p.id) : "buyers";
   const similar = await getSimilar(p.id, p.categories.map((c) => c.id), locale);
-  db.update(s.products).set({ viewCount: sql`${s.products.viewCount} + 1` }).where(eq(s.products.id, p.id)).catch(() => {});
+  if (!(await cookies()).has("vz_admin")) db.update(s.products).set({ viewCount: sql`${s.products.viewCount} + 1` }).where(eq(s.products.id, p.id)).catch(() => {});
 
   const from = cParam ? p.categories.find((c) => c.slug === cParam) : undefined;
   const crumb = from ?? p.categories[0];

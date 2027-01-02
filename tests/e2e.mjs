@@ -9,6 +9,9 @@ import { chromium } from "playwright";
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const OUT = "test-results"; fs.mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ["--no-sandbox"] });
+// the cookie bar is answered everywhere except in its own test
+const rawContext = browser.newContext.bind(browser);
+browser.newContext = async (o) => { const c = await rawContext(o); await c.addCookies([{ name: "vz_ck", value: "0", url: BASE }]); return c; };
 const results = [];
 const ok = (name, cond, extra = "") => { results.push(`${cond ? "PASS" : "FAIL"}  ${name}${extra ? " — " + extra : ""}`); };
 const errs = [];
@@ -189,7 +192,7 @@ await p.screenshot({ path: `${OUT}/m_hints.png` });
 await p.locator('[role="option"]:has-text("ул. Бухоро")').click();
 ok("address: a street is suggested, house number is typed after", (await p.inputValue('input[name="address"]')) === "ул. Бухоро, ");
 await p.locator('input[name="address"]').pressSequentially("75");
-ok("address hint keeps the typed house", (await p.inputValue('input[name="address"]')) === "ул. Бухоро, 75" && (await p.locator('[role="option"]').count()) === 0);
+ok("address hint keeps the typed house", (await p.inputValue('input[name="address"]')) === "ул. Бухоро, 75" && (await p.locator('[role="option"]').count()) === 0, JSON.stringify([await p.inputValue('input[name="address"]'), await p.locator('[role="option"]').allInnerTexts()]));
 await next(); await p.locator('[data-testid="checkout-back"]:visible').click(); await p.waitForTimeout(400);
 ok("arrow goes one step back", await p.locator('input[name="address"]').isVisible());
 await p.fill('input[name="address"]', "ул. Рудаки 10, кв 5");
@@ -224,7 +227,7 @@ const regionOrderUrl = p.url();
 ok("regional order page shows pending fee", (await p.content()).includes("Уточняется"));
 
 // «My orders»: what was ordered on this device, after signing out of nothing (the first account is left behind)
-await p.context().clearCookies();
+await p.context().clearCookies(); await p.context().addCookies([{ name: "vz_ck", value: "0", url: BASE }]);
 await p.goto(BASE + "/ru/orders", { waitUntil: "networkidle" }); await p.waitForSelector('[data-testid="my-orders"] li');
 ok("my orders lists both orders of this device", (await p.locator('[data-testid="my-orders"] li').count()) === 2 && !(await p.content()).includes("Тест Покупатель"));
 await p.goto(BASE + "/ru/account", { waitUntil: "networkidle" });
@@ -534,7 +537,7 @@ await o2.goto(BASE + "/ru/account", { waitUntil: "networkidle" });
 const rsctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "ru-RU" }); const rs = await newPage(rsctx);
 await rs.goto(BASE + "/ru/account", { waitUntil: "networkidle" }); await signTab(rs); await rs.click('button:has-text("Забыли пароль?")'); await rs.click('button:has-text("У меня уже есть код")');
 const useCode = async (c) => { await rs.fill('input[name="phone"]', "933777001"); await rs.fill('input[name="code"]', c); await rs.click('button:has-text("Проверить код")'); };
-await useCode(rcode === "000000" ? "111111" : "000000"); await rs.waitForSelector('[role="alert"]'); ok("wrong reset code is refused", (await rs.innerText('[role="alert"]')).includes("Код неверный"));
+await useCode(rcode === "000000" ? "111111" : "000000"); await rs.waitForSelector('[role="alert"]'); { const m = await rs.locator("form [role=alert]").innerText(); ok("wrong reset code is refused", m.includes("Код неверный"), m); }
 ok("password is not asked before the code is checked", (await rs.locator('input[name="password"]').count()) === 0);
 await useCode(rcode); await rs.waitForSelector('[data-testid="account-new"]'); await rs.screenshot({ path: `${OUT}/m_newpw.png` });
 await rs.fill('input[name="password"]', "Navruz-2027"); await rs.click('button:has-text("Сохранить и войти")'); await rs.waitForSelector('[data-testid="profile"]'); ok("reset code from the call sets a new password", true);
@@ -562,6 +565,33 @@ await seen.screenshot({ path: `${OUT}/verified.png` }); await seen.close();
   const own = await newPage(actx); ok("closed shop: the owner sees it with a note", (await own.goto(BASE + "/ru/catalog")).status() === 200 && (await own.locator('[data-testid="closed-note"]').count()) === 1); await own.close();
   await a.click('button:has-text("Открыть сайт")'); await a.waitForSelector('[data-testid="site-switch"]'); await a.waitForTimeout(4500);
   ok("open again", (await g.goto(BASE + "/ru/catalog")).status() === 200); await gx.close();
+}
+// cookie bar, own visitor counter, 404, link picture, contacts, site check
+{
+  const vx = await rawContext({ viewport: { width: 390, height: 844 }, locale: "ru-RU" }), v = await newPage(vx); const sent = []; v.on("request", (r) => { if (r.url().includes("/api/track")) sent.push(r.postData()); });
+  await v.goto(BASE + "/ru?utm_source=instagram", { waitUntil: "networkidle" }); await v.waitForSelector('[data-testid="cookies"]');
+  await v.screenshot({ path: `${OUT}/m_cookies.png` });
+  ok("cookie bar: nothing is counted before the answer", sent.length === 0 && !(await vx.cookies()).some((c) => c.name === "vz_vid"));
+  await v.click('[data-testid="cookies"] button:has-text("Разрешить")'); await v.waitForTimeout(700);
+  ok("allowed: the visit is counted, the bar is gone", sent.length === 1 && sent[0].includes("instagram") && (await v.locator('[data-testid="cookies"]').count()) === 0 && (await vx.cookies()).some((c) => c.name === "vz_vid" && c.httpOnly));
+  await v.goto(BASE + "/ru/p/demo-tennis-racket-ace", { waitUntil: "networkidle" }); await v.waitForTimeout(1600);
+  const og = await v.getAttribute('meta[property="og:image"]', "content"), pic = await fetch(og.replace(/^https?:\/\/[^/]+/, BASE));
+  ok("product link has its own picture", pic.status === 200 && pic.headers.get("content-type") === "image/png" && /\/og\/ru\/demo-tennis-racket-ace\.png/.test(og)); fs.writeFileSync(`${OUT}/og.png`, Buffer.from(await pic.arrayBuffer()));
+  ok("picture of an unknown product: 404", (await fetch(BASE + "/og/ru/no-such.png")).status === 404);
+  const nf = await v.goto(BASE + "/tg/nest"); ok("404 page: offside, in the right language", nf.status() === 404 && (await v.innerText('[data-testid="offside"]')).includes("Дидани молҳо")); await v.goto(BASE + "/ru/net-takoy", { waitUntil: "networkidle" }); await v.screenshot({ path: `${OUT}/m_404.png` });
+  await v.route("**/ru/catalog**", async (r) => { await new Promise((x) => setTimeout(x, 1500)); await r.continue(); });
+  await v.click('[data-testid="offside"] a:has-text("Смотреть товары")'); await v.waitForSelector('[data-testid="nav-progress"]'); ok("slow page: red line and grey cards", (await v.locator('[data-testid="nav-skeleton"]').count()) === 1); await v.screenshot({ path: `${OUT}/m_loading.png` });
+  await v.waitForURL(/catalog/); await v.waitForTimeout(500); ok("loaded: the line is gone", (await v.locator('[data-testid="nav-progress"]').count()) === 0);
+  await a.goto(BASE + "/admin/visitors", { waitUntil: "networkidle" }); const vt = await a.innerText("main");
+  ok("visitors in the admin: source and steps", vt.includes("Instagram") && /Открыли товар/.test(vt)); await a.screenshot({ path: `${OUT}/a_visitors.png` });
+  await a.goto(BASE + "/admin/settings", { waitUntil: "networkidle" }); const was = await a.inputValue('input[name="mapPoint"]');
+  await a.fill('input[name="mapPoint"]', "https://www.google.com/maps/@38.5598,68.7870,17z"); await a.click('button:has-text("Сохранить настройки")'); await a.waitForSelector("text=Сохранено");
+  await v.unroute("**/ru/catalog**"); await v.route("https://www.openstreetmap.org/**", (r) => r.fulfill({ contentType: "text/html", body: "map" }));
+  await v.goto(BASE + "/ru/info/contacts", { waitUntil: "networkidle" }); ok("contacts: free map with the shop", ((await v.getAttribute('[data-testid="contacts"] iframe', "src")) ?? "").includes("marker=38.5598,68.787")); await v.screenshot({ path: `${OUT}/m_contacts.png` });
+  await a.fill('input[name="mapPoint"]', was); await a.click('button:has-text("Сохранить настройки")'); await a.waitForTimeout(1500);
+  await a.goto(BASE + "/admin/check", { waitUntil: "networkidle" }); const ct = await a.innerText('[data-testid="check"]'); ok("site check: all pages open, tells what is missing", ct.includes("Все страницы открываются") && ct.includes("Нет точного адреса"), ct.slice(0, 60)); await a.screenshot({ path: `${OUT}/a_check.png`, fullPage: true });
+  await v.goto(BASE + "/ru/info/privacy", { waitUntil: "networkidle" }); await v.click('button:has-text("Только нужные")'); sent.length = 0; await v.goto(BASE + "/ru", { waitUntil: "networkidle" }); await v.waitForTimeout(1600); ok("answer changed on the privacy page: not counted any more", sent.length === 0);
+  await vx.close();
 }
 // bulk delete orders
 await a.goto(BASE + "/admin/orders?tab=all", { waitUntil: "networkidle" });

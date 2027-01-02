@@ -4,7 +4,7 @@ import path from "path";
 import sharp from "sharp";
 import { LOCAL_ROOT } from "./storage";
 
-async function load(url: string): Promise<Buffer | null> {
+export async function loadImage(url: string): Promise<Buffer | null> {
   try {
     if (url.startsWith("/media/")) return await fs.readFile(path.join(LOCAL_ROOT, url.slice(7)));
     if (url.startsWith("/")) return await fs.readFile(path.join(process.cwd(), "public", url));
@@ -14,7 +14,7 @@ async function load(url: string): Promise<Buffer | null> {
 
 /** Representative colour of the product in a photo (transparent background is ignored). */
 export async function dominantColor(url: string): Promise<string | null> {
-  const buf = await load(url);
+  const buf = await loadImage(url);
   if (!buf) return null;
   const { data, info } = await sharp(buf).resize(64, 64, { fit: "inside" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   let r = 0, g = 0, b = 0, w = 0;

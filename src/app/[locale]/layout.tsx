@@ -3,6 +3,9 @@ import { AccountSync } from "@/components/store/AccountSync";
 import { MobileTabBar } from "@/components/store/MobileTabBar";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
+import { NavProgress } from "@/components/store/NavProgress";
+import { Visits } from "@/components/store/Visits";
 import { Suspense } from "react";
 import "@fontsource-variable/montserrat";
 import "@fontsource-variable/inter";
@@ -44,6 +47,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const t = getDict(locale);
   const [categories, settings] = await Promise.all([getCategories(locale), getSettings()]);
   const cats = categories.map(({ slug, name, icon, color }) => ({ slug, name, icon, color }));
+  const staff = (await cookies()).has("vz_admin"); // staff are not counted and see no cookie bar
   return (
     <html lang={locale === "tg" ? "tg" : locale} data-theme={["court", "sport", "shop"].includes(settings.theme) ? settings.theme : "energy"}>
       <body>
@@ -51,10 +55,12 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           <Header locale={locale} t={{ nav: t.nav, search: t.search }} categories={cats} visual={visualSearchEnabled()} />
         </Suspense>
         <AccountSync />
+        <Suspense><NavProgress /></Suspense>
         {settings.closed && (await getAdmin()) && <p data-testid="closed-note" className="bg-red-600 px-4 py-2 text-center text-sm font-medium text-white">Сайт закрыт для покупателей, его видите только вы. <a href="/admin" className="font-bold underline">Открыть</a></p>}
         <main className="min-h-[60vh]">{children}</main>
         <Footer s={settings} locale={locale} t={t} categories={categories} />
         {(settings.theme === "court" || settings.theme === "shop") && <MobileTabBar locale={locale} t={t.nav} />}
+        {!staff && <Visits locale={locale} t={t.cookies} tabs={settings.theme === "court" || settings.theme === "shop"} />}
       </body>
     </html>
   );

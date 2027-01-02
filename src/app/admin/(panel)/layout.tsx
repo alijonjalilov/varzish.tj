@@ -24,6 +24,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   ]);
   const all: (NavItem & { perm?: Parameters<typeof can>[1] })[] = [
     { href: "/admin", label: "Dashboard", icon: "LayoutDashboard", group: "Обзор" },
+    { href: "/admin/visitors", label: "Посетители", icon: "Activity", group: "Обзор", perm: "stats.view" },
+    { href: "/admin/check", label: "Проверка сайта", icon: "ListChecks", group: "Обзор", perm: "owner" },
     { href: "/admin/orders", label: "Заказы", icon: "ClipboardList", group: "Продажи", perm: "orders.manage", badge: newOrders },
     { href: "/admin/customers", label: "Покупатели", icon: "Users", group: "Продажи", perm: "customers.view", badge: resets },
     { href: "/admin/reviews", label: "Отзывы", icon: "MessageSquare", group: "Продажи", perm: "reviews.manage", badge: pending },

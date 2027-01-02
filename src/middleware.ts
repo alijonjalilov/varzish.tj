@@ -24,7 +24,7 @@ function csp(nonce: string, frame: { inOurPhone: boolean; isPhone: boolean }) {
     `media-src 'self' blob: ${r2}`.trim(),
     "font-src 'self' data:",
     "connect-src 'self'",
-    `frame-src ${frame.isPhone ? "'self' " : ""}https://www.youtube-nocookie.com`,
+    `frame-src ${frame.isPhone ? "'self' " : ""}https://www.youtube-nocookie.com https://www.openstreetmap.org`,
     `frame-ancestors ${frame.inOurPhone ? "'self'" : "'none'"}`,
     "base-uri 'self'",
     "form-action 'self'",
@@ -51,7 +51,7 @@ function next(req: NextRequest, closed?: string) {
     // 503 tells Google "come back later", so the pages stay in the search
     res = NextResponse.rewrite(new URL("/closed", req.url), { status: 503, request: { headers } });
     res.headers.set("retry-after", "3600"); res.headers.set("cache-control", "no-store");
-  } else res = NextResponse.next({ request: { headers } });
+  } else { const l = pathname.split("/")[1]; if (LOCALES.includes(l)) headers.set("x-vz-locale", l); res = NextResponse.next({ request: { headers } }); }
   res.headers.set("content-security-policy", policy);
   return res;
 }

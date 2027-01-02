@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getSettings, getDelivery } from "@/lib/queries";
 import { getDict, isLocale, pick, locales, type Locale } from "@/lib/i18n";
-import { ContactsBlock } from "@/components/store/Sections";
+import { ContactsPage } from "@/components/store/ContactsPage";
+import { CookieChoice } from "@/components/store/Visits";
 
 const PAGES = ["delivery", "about", "privacy", "terms", "returns", "contacts"] as const;
 type Page = (typeof PAGES)[number];
@@ -27,9 +28,10 @@ export default async function InfoPage({ params }: { params: Promise<{ locale: s
   return (
     <div className="mx-auto max-w-4xl px-4 pb-10 pt-4 md:px-6">
       <h1 className="mb-6 font-display text-3xl font-extrabold md:text-5xl">{title(page as Page, t)}</h1>
-      {page === "contacts" ? <ContactsBlock s={s} locale={locale} t={t} /> : (
+      {page === "contacts" ? <ContactsPage s={s} locale={locale} t={t.contacts} /> : (
         <article className="space-y-4 rounded-[28px] bg-white p-6 text-[15px] leading-relaxed shadow-soft md:p-10">
           {pick(s[key], locale).split("\n").filter(Boolean).map((para, i) => <p key={i}>{para}</p>)}
+          {page === "privacy" && <CookieChoice t={t.cookies} />}
           {page === "delivery" && pickupAddr && <p className="rounded-2xl bg-sand p-4"><b>{t.checkout.pickupAddress}:</b> {pickupAddr}</p>}
         </article>
       )}

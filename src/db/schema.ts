@@ -441,6 +441,19 @@ export const deliverySettings = pgTable("delivery_settings", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** One row per visitor and day; only people who allowed it in the cookie bar. No names, phones or addresses. */
+export const visits = pgTable("visits", {
+  id: serial("id").primaryKey(),
+  visitor: varchar("visitor", { length: 32 }).notNull(),
+  day: varchar("day", { length: 10 }).notNull(),
+  source: varchar("source", { length: 16 }).notNull().default("direct"),
+  mobile: boolean("mobile").notNull().default(true),
+  /** the furthest step of the day: 0 looked, 1 opened a product, 2 put it in the cart, 3 began an order, 4 ordered */
+  stage: smallint("stage").notNull().default(0),
+  pages: integer("pages").notNull().default(1),
+  lastAt: timestamp("last_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("visits_visitor_day").on(t.visitor, t.day), index("visits_day").on(t.day)]);
+
 export const auditLogs = pgTable("audit_logs", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),

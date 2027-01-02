@@ -249,6 +249,7 @@ export function SettingsForm({ initial }: { initial: SettingsT }) {
         <Toggle on={!!d.showPhones} onChange={(v) => setD({ ...d, showPhones: v })} label="Показывать телефоны на сайте" hint="Пока выключено — номера и WhatsApp нигде на сайте не видны" className="md:col-span-2 max-w-xl" />
         {L("address", "Адрес")}
         {L("workingHours", "Часы работы")}
+        <Field label="Точка на карте (необязательно)" hint="Откройте Google Карты, нажмите и подержите на месте магазина, скопируйте две цифры и вставьте сюда. Например: 38.5598, 68.7870" className="md:col-span-2 max-w-xl"><input name="mapPoint" value={d.mapPoint ?? ""} onChange={(e) => setD({ ...d, mapPoint: e.target.value })} className={inputCls} /></Field>
       </section>
       <section className="grid gap-4 rounded-2xl border border-zinc-200 bg-white p-5 md:grid-cols-3">
         <h2 className="font-semibold md:col-span-3">Социальные сети</h2>

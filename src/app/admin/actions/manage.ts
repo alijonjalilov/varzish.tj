@@ -182,6 +182,13 @@ export async function saveDelivery(input: z.input<typeof DeliveryIn>): Promise<R
 const SettingsIn = z.object({
   storeName: z.string().trim().max(80), showPhones: z.boolean().default(false), phone: z.string().trim().max(40), phone2: z.string().trim().max(40), email: z.string().trim().max(120),
   workingHours: L3, address: L3, about: L3, deliveryInfo: L3, privacy: L3, terms: L3, returns: L3, seller: L3, seoTitle: L3, seoDescription: L3,
+  /** «38.5598, 68.7870» or a Google Maps link with the numbers in it */
+  mapPoint: z.string().trim().max(1000).default("").transform((x, ctx) => {
+    if (!x) return "";
+    const m = x.match(/(-?\d{1,2}\.\d{2,})\s*[,;\s]\s*(-?\d{1,3}\.\d{2,})/);
+    if (!m || Math.abs(+m[1]) > 90 || Math.abs(+m[2]) > 180) { ctx.addIssue({ code: "custom", message: "Точка на карте: нужны две цифры через запятую, например 38.5598, 68.7870" }); return z.NEVER; }
+    return `${+(+m[1]).toFixed(6)},${+(+m[2]).toFixed(6)}`;
+  }),
   socials: z.object({ instagram: z.string().trim().max(200), telegram: z.string().trim().max(200), whatsapp: z.string().trim().max(200), facebook: z.string().trim().max(200), tiktok: z.string().trim().max(200) }),
 });
 export async function saveSettings(input: z.input<typeof SettingsIn>): Promise<R> {

@@ -35,7 +35,7 @@ ok("nosniff", h.get("x-content-type-options") === "nosniff");
 ok("no X-Powered-By", !h.get("x-powered-by"));
 // 5. browser checks: XSS, negative quantity, cookies
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-const ctx = await b.newContext(); const p = await ctx.newPage();
+const ctx = await b.newContext(); await ctx.addCookies([{ name: "vz_ck", value: "0", url: BASE }]); const p = await ctx.newPage();
 let dialog = false; p.on("dialog", (d) => { dialog = true; d.dismiss(); });
 await p.goto(BASE + "/ru/catalog", { waitUntil: "networkidle" });
 // tampered cart: negative and huge quantities are rejected/cleaned by the server

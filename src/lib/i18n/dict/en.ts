@@ -90,9 +90,11 @@ const en: Dict = {
     shop: "Shop", info: "Information", contacts: "Contacts", privacy: "Privacy policy",
     terms: "Terms of use", returns: "Returns & exchanges", seller: "Seller", delivery: "Delivery & payment", rights: "All rights reserved.", follow: "Follow us",
   },
+  cookies: { title: "We use cookies", text: "They keep sign-in and the cart working. We also count visitors, if you allow it.", more: "Details", yes: "Allow", no: "Only necessary", count: "Count my visit" },
+  contacts: { hours: "Opening hours", address: "Address", phone: "Phone", email: "Email", call: "Call", insta: "Message on Instagram", telegram: "Message on Telegram", route: "Open on the map", map: "The store on the map" },
   common: {
     currency: "TJS", currencyShort: "TJS", loading: "Loading…", error: "Error", back: "Back", save: "Save",
-    notFound: "Page not found", notFoundText: "It may have been removed or the address is wrong.", toHome: "Back to home",
+    notFound: "Offside!", notFoundText: "This page is out of play. Back to the field?", toGoods: "See products", toHome: "Back to home",
     stars: "stars",
   },
 };

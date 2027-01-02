@@ -22,12 +22,14 @@ export type StoreSettings = {
   showPhones: boolean;
   /** the owner closed the shop for a while */
   closed: boolean;
+  /** "lat,lon" of the shop, empty — no map on the contacts page */
+  mapPoint: string;
   socials: Record<string, string>; seoTitle: L10n; seoDescription: L10n;
 };
 export const getSettings = cache(async (): Promise<StoreSettings> => {
   const rows = await db.select().from(s.storeSettings);
   const blank = { tg: "", ru: "", en: "" };
-  const o: Record<string, unknown> = { returns: blank, seller: blank, theme: "energy", showPhones: false, closed: false };
+  const o: Record<string, unknown> = { returns: blank, seller: blank, theme: "energy", showPhones: false, closed: false, mapPoint: "" };
   for (const r of rows) o[r.key] = r.value;
   return o as StoreSettings;
 });
