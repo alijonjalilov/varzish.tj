@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { Minus, Plus, Trash2, ShoppingCart, ArrowLeft, ArrowRight, Loader2, Truck, MapPin, Store, AlertTriangle, Wallet, CheckCircle2, Smartphone, Copy, Check, MessageSquarePlus } from "lucide-react";
+import { AlertCircle, Minus, Plus, Trash2, ShoppingCart, ArrowLeft, ArrowRight, Loader2, Truck, MapPin, Store, AlertTriangle, Wallet, CheckCircle2, Smartphone, Copy, Check, MessageSquarePlus } from "lucide-react";
 import clsx from "clsx";
 import { cart, useCart, buyNow, type CartLine } from "@/lib/client-store";
 import { getCartLines, placeOrder, type ResolvedLine } from "@/app/actions/store";
@@ -114,6 +114,12 @@ export function CartView({ locale, t }: { locale: Locale; t: Dict }) {
   );
 }
 
+/** «Не хватает ещё 2 цифр» */
+function digitsLeft(n: number, l: Locale) {
+  if (l === "tg") return `Боз ${n} рақам намерасад`;
+  if (l === "en") return `${n} more digit${n === 1 ? "" : "s"} needed`;
+  return n === 1 ? "Не хватает ещё 1 цифры" : `Не хватает ещё ${n} цифр`;
+}
 const STEP_OF: Record<string, number> = { name: 1, phone: 1, phone2: 1, city: 2, address: 2, consent: 3 };
 
 type Method = "DUSHANBE" | "REGIONS" | "PICKUP";
@@ -142,6 +148,8 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
     setStepState(n); window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   };
   const [errors, setErrors] = useState<string[]>([]);
+  const [vals, setVals] = useState<Record<string, string>>({});
+  const [left, setLeft] = useState<string[]>([]); // fields the person has already filled in and left
   const [general, setGeneral] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const tc = t.checkout;
@@ -168,17 +176,26 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
     d?.pickupEnabled && { k: "PICKUP" as const, I: Store, title: tc.methodPickup, text: d.pickupAddress ? `${d.pickupAddress}${d.pickupHours ? " · " + d.pickupHours : ""}` : tc.pickupTbd, price: tc.free },
   ].filter(Boolean)) as { k: Method; I: typeof Truck; title: string; text: string | null; price: string }[];
 
+  /** what exactly is wrong with a field, in words; null — it's fine */
+  const problem = (k: string, value: string): string | null => {
+    const v = value.trim(), n = v.replace(/\D/g, "").length;
+    if (k === "name") return v.length < 2 ? tc.errName : null;
+    if (k === "phone" || k === "phone2") {
+      if (!n) return k === "phone" ? tc.errPhone : null;
+      if (n < 9) return digitsLeft(9 - n, locale);
+      return k === "phone2" && v === (vals.phone ?? "").trim() ? tc.errSamePhone : null;
+    }
+    if (k === "city") return v.length < 2 ? tc.errCity : null;
+    if (k === "address") return v.length < 3 ? tc.errAddress : null;
+    return null;
+  };
   const check = (f: FormData) => {
-    const v = (k: string) => String(f.get(k) ?? "").trim();
-    const errs: string[] = [];
-    if (v("name").length < 2) errs.push("name");
-    if (v("phone").replace(/\D/g, "").length !== 9) errs.push("phone");
-    if (v("phone2") && v("phone2").replace(/\D/g, "").length !== 9) errs.push("phone2");
-    if (method !== "PICKUP" && v("city").length < 2) errs.push("city");
-    if (method !== "PICKUP" && v("address").length < 3) errs.push("address");
+    const errs = ["name", "phone", "phone2", ...(method === "PICKUP" ? [] : ["city", "address"])].filter((k) => problem(k, String(f.get(k) ?? "")));
     if (f.get("consent") !== "on") errs.push("consent");
     return errs;
   };
+  // while the person types nothing is scolded; once an error is shown it goes away the moment it is fixed
+  const typed = (k: string, value: string) => { setVals((x) => ({ ...x, [k]: value })); if (!problem(k, value)) setErrors((x) => x.filter((y) => y !== k)); };
   const next = () => {
     const errs = check(new FormData(form.current!)).filter((k) => STEP_OF[k] === step);
     setErrors(errs); setGeneral(null);
@@ -203,13 +220,19 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
   };
 
   const field = (name: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, hint?: string, k?: string, places?: Pick<React.ComponentProps<typeof HintInput>, "initial" | "find" | "tail" | "onText">) => {
-    const look = { name, ...props, className: clsx("h-13 w-full rounded-2xl border bg-sand px-4 py-3.5 outline-none transition focus:border-brand focus:bg-white", errors.includes(name) ? "border-red-400 bg-red-50" : "border-transparent"), "aria-invalid": errors.includes(name) };
+    const value = name === "city" ? city : vals[name] ?? "";
+    const wrong = problem(name, value), bad = errors.includes(name) || (left.includes(name) && !!wrong), good = !!value.trim() && !wrong && !bad;
+    const look = { name, ...props, className: clsx("h-13 w-full rounded-2xl border bg-sand py-3.5 pl-4 pr-11 outline-none transition", bad ? "border-red-400 bg-red-50" : "border-transparent focus:border-brand focus:bg-white"), "aria-invalid": bad, "aria-describedby": `err-${name}` };
     return (
-    <label className="block">
+    <label className="block" onBlur={() => { if (value.trim()) setLeft((x) => x.includes(name) ? x : [...x, name]); }}>
       <span className="mb-1.5 block text-sm font-semibold">{label}{props.required && <span className="text-brand"> *</span>}</span>
-      {name.startsWith("phone") ? <PhoneInput name={name} required={props.required} invalid={errors.includes(name)} onText={(d) => { if (name === "phone" && d.length === 9) setPhoneFilled(true); }} className={clsx(look.className, "focus-within:border-brand focus-within:bg-white")} />
-      : places ? <HintInput key={k} {...look} {...places} /> : <input key={k} {...look} />}
-      {errors.includes(name) ? <span className="mt-1 block text-xs text-red-600">{name === "phone" || name === "phone2" ? tc.invalidPhone : tc.required}</span> : hint && <span className="mt-1 hidden text-xs text-muted lg:block">{hint}</span>}
+      <span className="relative block">
+        {name.startsWith("phone") ? <PhoneInput name={name} required={props.required} invalid={bad} aria-describedby={`err-${name}`} onText={(d) => { if (name === "phone" && d.length === 9) setPhoneFilled(true); }} className={clsx(look.className, !bad && "focus-within:border-brand focus-within:bg-white")} />
+        : places ? <HintInput key={k} {...look} {...places} /> : <input key={k} {...look} />}
+        {good && <CheckCircle2 data-testid={`ok-${name}`} aria-hidden className="anim-fold-in pointer-events-none absolute right-3.5 top-4 size-5 text-emerald-600" />}
+        {bad && <AlertCircle aria-hidden className="pointer-events-none absolute right-3.5 top-4 size-5 text-red-500" />}
+      </span>
+      <span id={`err-${name}`} aria-live="polite">{bad ? <span data-testid={`err-${name}`} className="anim-fold-in mt-1 block text-xs font-medium text-red-600">{wrong ?? (name.startsWith("phone") ? tc.invalidPhone : tc.required)}</span> : hint && <span className="mt-1 hidden text-xs text-muted lg:block">{hint}</span>}</span>
     </label>
     );
   };
@@ -219,7 +242,7 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
   const nextBtn = <div className="mt-5 flex items-center gap-2.5">{backBtn}<button type="button" onClick={next} className="flex h-14 flex-1 lg:max-w-72 transition hover:bg-brand-600 items-center justify-center gap-2 rounded-full bg-brand font-bold text-white shadow-lg shadow-brand/30 active:scale-[.99]">{tc.next} <ArrowRight className="size-5" /></button>{step === 2 && commentBtn("ml-auto hidden lg:inline-flex")}</div>;
 
   return (
-    <form ref={form} onSubmit={submit} onInput={(e) => { const k = (e.target as HTMLInputElement).name; if (errors.includes(k)) setErrors((x) => x.filter((y) => y !== k)); }} noValidate className="grid gap-4 lg:grid-cols-[1fr_400px] lg:gap-6">
+    <form ref={form} onSubmit={submit} onInput={(e) => { const el = e.target as HTMLInputElement; if (el.name && el.type !== "checkbox") typed(el.name, el.value); }} noValidate className="grid gap-4 lg:grid-cols-[1fr_400px] lg:gap-6">
       <div className="flex min-w-0 flex-col gap-4">
       <ol className="grid grid-cols-3 gap-2" data-testid="checkout-steps">
         {[tc.stepContact, tc.stepDelivery, tc.payment].map((l, i) => (
@@ -244,7 +267,7 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
           <h2 className="mb-4 font-display text-xl font-bold">{tc.method}</h2>
           <div className="grid gap-2 lg:gap-2.5">
             {methods.map((m) => (
-              <button type="button" key={m.k} onClick={() => { if (m.k !== method) setCity(m.k === "DUSHANBE" ? home : ""); setMethod(m.k); }} className={clsx("flex items-center gap-4 rounded-2xl border-2 p-2.5 text-left transition max-lg:gap-3 max-lg:pr-3.5", method === m.k ? "border-brand bg-brand-50" : "border-line hover:border-ink/20")}>
+              <button type="button" key={m.k} onClick={() => { if (m.k !== method) { setCity(m.k === "DUSHANBE" ? home : ""); setLeft((x) => x.filter((k) => k !== "city")); setErrors((x) => x.filter((k) => k !== "city")); if (m.k === "PICKUP") setVals((x) => ({ ...x, address: "" })); } setMethod(m.k); }} className={clsx("flex items-center gap-4 rounded-2xl border-2 p-2.5 text-left transition max-lg:gap-3 max-lg:pr-3.5", method === m.k ? "border-brand bg-brand-50" : "border-line hover:border-ink/20")}>
                 <span className={clsx("grid size-11 shrink-0 place-items-center rounded-xl", method === m.k ? "bg-brand text-white" : "bg-sand")}><m.I className="size-5" /></span>
                 <span className="flex-1"><span className="block font-semibold max-lg:text-[15px] max-lg:leading-tight">{m.title}</span>{m.text && <span className={clsx("mt-0.5 block text-sm text-muted max-lg:text-xs", method !== m.k && "hidden")}>{m.text}</span>}</span>
                 <span className="shrink-0 font-semibold">{m.price}</span>
@@ -252,8 +275,8 @@ export function CheckoutForm({ locale, t, now = false }: { locale: Locale; t: Di
             ))}
           </div>
           {method !== "PICKUP" && <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            {field("city", tc.city, { required: true, maxLength: 80 }, undefined, method, { initial: method === "DUSHANBE" ? home : "", find: (p, x) => p.townHints(x, locale), onText: setCity })}
-            {field("address", tc.address, { required: true, maxLength: 300 }, tc.addressHint, undefined, { find: (p, x) => p.isDushanbe(city) ? p.streetHints(x, locale) : [], tail: ", " })}
+            {field("city", tc.city, { required: true, maxLength: 80 }, undefined, method, { initial: method === "DUSHANBE" ? home : "", find: (p, x) => p.townHints(x, locale), onText: (x) => { setCity(x); typed("city", x); } })}
+            {field("address", tc.address, { required: true, maxLength: 300 }, tc.addressHint, undefined, { find: (p, x) => p.isDushanbe(city) ? p.streetHints(x, locale) : [], tail: ", ", onText: (x) => typed("address", x) })}
           </div>}
           {commentBtn("mt-4 inline-flex lg:hidden")}
           <label className={clsx("mt-4 block", !commentOpen && "hidden")}>

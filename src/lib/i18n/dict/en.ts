@@ -67,6 +67,7 @@ const en: Dict = {
     methodPickup: "Store pickup", methodRegionsText: "We deliver to the taxi or carrier heading to your town or district — same price as in Dushanbe.",
     pickupAddress: "Pickup address", pickupTbd: "The manager will share the address after confirmation",
     feePending: "To be confirmed", oversizedText: "Your order contains an oversized item — delivery is negotiable (approx. from {fee}).",
+    errName: "Enter your name, at least 2 letters", errPhone: "Enter your phone number", errSamePhone: "This is the same number — enter another one or leave it empty", errCity: "Enter your city or district", errAddress: "Enter the street and house",
     required: "Required field", invalidPhone: "Please enter a valid phone number",
     errorGeneric: "Could not place the order. Please try again.", errorUnavailable: "Some items are out of stock — your cart was updated.",
     free: "Free", agreement: "By placing the order you agree to the terms of use.",

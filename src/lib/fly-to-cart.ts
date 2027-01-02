@@ -4,7 +4,13 @@ export async function flyToCart(photo: HTMLElement | null, button: HTMLElement):
   if (!img || !window.matchMedia("(max-width: 1023px)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const head = document.querySelector<HTMLElement>('[data-m="hdr-cart"]');
   const target = head && head.getBoundingClientRect().width > 0 ? head : button;
-  const b = target.getBoundingClientRect();
+  let b = target.getBoundingClientRect();
+  if (target === head) {
+    // the bar may be hidden while scrolling: bring it back and aim at where the cart will be
+    window.dispatchEvent(new Event("vz:show-header"));
+    const bar = head.closest("header")?.getBoundingClientRect().top ?? 0;
+    b = new DOMRect(b.left, b.top - Math.min(0, bar), b.width, b.height);
+  }
   let r = img.getBoundingClientRect();
   // the photo is scrolled away: start from the middle of the screen
   if (r.bottom < 120) r = new DOMRect(window.innerWidth / 2 - 90, window.innerHeight / 2 - 90, 180, 180);

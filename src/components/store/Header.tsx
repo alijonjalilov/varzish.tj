@@ -20,6 +20,7 @@ type Props = { locale: Locale; t: Pick<Dict, "nav" | "search">; categories: Cat[
 
 export default function Header({ locale, t, categories, visual }: Props) {
   const [scrolled, setScrolled] = useState(false);
+  const [away, setAway] = useState(false);
   const [mega, setMega] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -42,11 +43,19 @@ export default function Header({ locale, t, categories, visual }: Props) {
   const cartCount = cartLines.reduce((a, l) => a + l.qty, 0);
 
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 8);
+    let last = window.scrollY;
+    const on = () => {
+      const y = window.scrollY; setScrolled(y > 8);
+      // phones: the bar slides away while reading down and is back at the slightest scroll up
+      if (Math.abs(y - last) < 6) return;
+      setAway(y > last && y > 90 && y + window.innerHeight < document.documentElement.scrollHeight - 4); last = y;
+    };
+    const back = () => { setAway(false); last = window.scrollY; };
+    window.addEventListener("vz:show-header", back);
     on(); window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
+    return () => { window.removeEventListener("scroll", on); window.removeEventListener("vz:show-header", back); };
   }, []);
-  useEffect(() => { setMega(false); setDrawer(false); setSearchOpen(false); }, [pathname]);
+  useEffect(() => { setAway(false); setMega(false); setDrawer(false); setSearchOpen(false); }, [pathname]);
   useEffect(() => { const open = () => setSearchOpen(true); window.addEventListener("vz:open-search", open); return () => window.removeEventListener("vz:open-search", open); }, []);
   useEffect(() => {
     document.body.style.overflow = drawer || searchOpen ? "hidden" : "";
@@ -60,7 +69,7 @@ export default function Header({ locale, t, categories, visual }: Props) {
 
   return (
     <>
-      <header className={clsx("sticky top-0 z-40 transition-all duration-300", scrolled ? "bg-sand/80 backdrop-blur-xl shadow-[0_1px_0_rgb(0_0_0/0.05)]" : "bg-sand")}>
+      <header data-away={away || undefined} className={clsx("sticky top-0 z-40 transition-all duration-300 focus-within:top-0", away && "max-lg:-top-20", scrolled ? "bg-sand/80 backdrop-blur-xl shadow-[0_1px_0_rgb(0_0_0/0.05)]" : "bg-sand")}>
         <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-4 md:h-20 md:px-6">
           <button onClick={() => setDrawer(true)} className="order-last -mr-2 grid size-11 place-items-center rounded-full hover:bg-black/5 lg:hidden" aria-label={t.nav.menu}>
             <Menu className="size-[22px]" />
