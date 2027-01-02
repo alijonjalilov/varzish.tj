@@ -3,7 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
 import { OrderBanner, OrderLive, ReceivedPrompt } from "@/components/store/OrderLive";
-import { Clock, Truck, Store, MapPin } from "lucide-react";
+import { Check, Clock, Truck, Store, MapPin } from "lucide-react";
 import clsx from "clsx";
 import { db, schema as s } from "@/db";
 import { fmt, getDict, isLocale, pick, type Locale } from "@/lib/i18n";
@@ -56,14 +56,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <section className={card}>
         <h2 className="flex items-center gap-2 font-display text-lg font-bold">
           {live && <OrderLive token={token} version={version} label={t.order.live} />}
-          <span>{t.order.status}: <span data-testid="order-status" className={cancelled ? "text-red-600" : "text-brand"}>{label(o.status)}</span></span>
+          <span>{t.order.status}: <span data-testid="order-status" className={clsx("inline-block", cancelled ? "text-red-600" : "text-brand", live && !cancelled && o.status !== "DELIVERED" && "anim-beat")}>{label(o.status)}</span></span>
         </h2>
         {!cancelled && (
           <ol className="mt-3 grid grid-cols-3 gap-1.5" data-testid="order-stages">
             {STAGES.map((st, i) => (
               <li key={st} className="text-center" aria-current={i === stage ? "step" : undefined}>
-                <span className={clsx("block h-1.5 rounded-full transition-colors duration-500", i <= stage ? "bg-brand" : "bg-line")} />
-                <span className={clsx("mt-1.5 block text-xs leading-tight sm:text-sm", i <= stage ? "font-semibold text-ink" : "text-muted")}>{label(st)}</span>
+                <span className={clsx("block h-1.5 rounded-full transition-colors duration-500", i === stage ? "bg-brand" : i < stage ? "bg-ink/25" : "bg-line")} />
+                <span className={clsx("mt-1.5 flex items-center justify-center gap-1 text-xs leading-tight sm:text-sm", i === stage ? "font-semibold text-ink" : i < stage ? "text-ink/40" : "text-muted")}>{i < stage && <Check className="size-3.5 shrink-0" />}{label(st)}</span>
               </li>
             ))}
           </ol>

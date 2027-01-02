@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { Check, Copy, History, Loader2, PackageCheck, Phone, Store, Truck, Undo2, X } from "lucide-react";
 import * as A from "@/app/admin/actions/manage";
+import { WheelDate } from "./WheelDate";
 import { Status, useAct } from "./editors";
 import { Btn, Field, inputCls } from "./ui";
 
@@ -150,10 +151,13 @@ export function OrderSteps({ id, status, pickup, fee, feePending, couriers, task
                 </select>
               </Field>
               <Field label="Комментарий доставщику" hint="Увидит только он"><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className={inputCls + " h-auto py-2"} placeholder="Например: позвонить за 30 минут" /></Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Доставить до" hint="Этот срок увидит и покупатель"><input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={inputCls} /></Field>
-                {feeField("Начисляется доставщику")}
+              {/* not a <label>: a tap on the wheels must not press the field again */}
+              <div>
+                <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">Доставить до</p>
+                <WheelDate value={deadline} onChange={setDeadline} />
+                <p className="mt-1 text-xs text-zinc-400">Этот срок увидит и покупатель</p>
               </div>
+              {feeField("Начисляется доставщику")}
               <Btn type="button" className={big} disabled={a.pending} onClick={hand}>{spin || <Truck className="size-5" />}{edit ? "Сохранить" : "Передать доставщику"}</Btn>
               <div className="flex flex-wrap justify-between gap-3">{edit ? <button type="button" onClick={() => setEdit(false)} className="text-sm font-medium text-zinc-500 hover:text-zinc-900">Не менять</button> : back("NEW", "Шаг назад")}{reject}</div>
             </div>
