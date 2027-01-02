@@ -243,12 +243,13 @@ await p.check('input[name="consent"]'); await p.click('button:has-text("Подт
 await p.goto(BASE + "/ru/account", { waitUntil: "networkidle" });
 ok("profile shows the order on its way", (await p.innerText('[data-testid="profile-active"]')).includes("Новый"));
 await p.screenshot({ path: `${OUT}/m_profile.png` });
-await p.click('[data-testid="sign-out"]'); await p.waitForSelector('[data-testid="account-in"]');
+await p.click('[data-testid="sign-out"]'); await p.waitForSelector('[data-testid="account-up"]');
 await p.goto(BASE + "/ru/favorites", { waitUntil: "networkidle" });
 ok("signed out: favorites and account orders leave the phone", (await p.locator('[data-ui="card-img"]').count()) === 0 && (await p.evaluate(() => JSON.parse(localStorage.vz_orders_v1 || "[]").length)) === 2);
 // another phone
 const octx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "ru-RU" }); const o2 = await newPage(octx);
 await o2.goto(BASE + "/ru/account", { waitUntil: "networkidle" });
+const signTab = (x) => x.click('[role="tab"]:has-text("Вход")'); await signTab(o2);
 const enter = async (pw) => { await o2.fill('input[name="phone"]', "933777001"); await o2.fill('input[name="password"]', pw); await o2.click('[data-testid="account-in"] button:has-text("Войти"):not([role]):not([disabled])'); };
 await enter("wrong-pass"); await o2.waitForSelector('[role="alert"]');
 { const m = await o2.locator("form [role=alert]").innerText(); ok("wrong password: no hint what is wrong", m.trim() === "Неверный номер или пароль", m); }
@@ -257,7 +258,7 @@ await o2.goto(BASE + "/ru/orders", { waitUntil: "networkidle" }); await o2.waitF
 await o2.goto(BASE + "/ru/favorites", { waitUntil: "networkidle" }); await o2.waitForTimeout(800);
 ok("another phone: same orders and favorites", (await o2.locator('[data-ui="card-img"]').count()) >= 1);
 // forgot password
-await p.goto(BASE + "/ru/account", { waitUntil: "networkidle" }); await p.click('button:has-text("Забыли пароль?")'); await p.fill('input[name="phone"]', "933777001"); await p.click('button:has-text("Позвоните мне")');
+await p.goto(BASE + "/ru/account", { waitUntil: "networkidle" }); await signTab(p); await p.click('button:has-text("Забыли пароль?")'); await p.fill('input[name="phone"]', "933777001"); await p.click('button:has-text("Позвоните мне")');
 await p.waitForSelector('[data-testid="account-code"]'); await p.screenshot({ path: `${OUT}/m_reset.png` });
 // review submit (pending)
 await p.goto(BASE + "/ru/p/demo-tennis-racket-ace", { waitUntil: "networkidle" });
@@ -360,6 +361,31 @@ const page2 = await newPage(actx);
 await page2.goto(BASE + "/en/catalog?q=Home%20Pro", { waitUntil: "networkidle" });
 ok("new product visible on site (EN)", (await page2.content()).includes("Home Pro"));
 await page2.close();
+// unsaved changes: green button, question on a link and on Back
+{
+  const u = await newPage(actx); const save = u.locator('[data-testid="save"]'), dlg2 = u.locator('[data-testid="unsaved"]'), green = async () => /emerald/.test(await save.getAttribute("class"));
+  const nameIn = 'input[placeholder^="Например: Беговая"]';
+  await u.goto(BASE + "/admin/products", { waitUntil: "networkidle" }); await u.click(`a[href="/admin/products/${newId}"]`); await u.waitForSelector(nameIn); await u.waitForTimeout(700);
+  ok("nothing changed: save button is plain", !(await green()));
+  await u.fill(nameIn, "Беговая дорожка Home Pro 2"); ok("changed: save button is green", await green());
+  await u.fill(nameIn, "Беговая дорожка Home Pro"); ok("changed back: plain again", !(await green()));
+  await u.fill(nameIn, "Беговая дорожка Home Pro 3");
+  await u.click('[data-testid="back-to-list"]'); await dlg2.waitFor(); await u.screenshot({ path: `${OUT}/a_unsaved.png` });
+  await dlg2.locator('button:has-text("Остаться")').click(); ok("stay keeps the edits", (await u.inputValue(nameIn)) === "Беговая дорожка Home Pro 3");
+  await u.evaluate(() => history.back()); await dlg2.waitFor();
+  ok("browser Back asks too", /products\/\d+/.test(u.url()));
+  await dlg2.locator('button:has-text("Не сохранять")').click(); await u.waitForURL(BASE + "/admin/products", { timeout: 8000 });
+  ok("don't save: leaves, old name stays", !(await u.innerText("main")).includes("Home Pro 3"));
+  await u.click(`a[href="/admin/products/${newId}"]`); await u.waitForSelector(nameIn); await u.waitForTimeout(500); await u.fill(nameIn, "Беговая дорожка Home Pro 4");
+  await u.evaluate(() => history.back()); await dlg2.waitFor(); await dlg2.locator('button', { hasText: /^Сохранить$/ }).click(); await u.waitForURL(BASE + "/admin/products", { timeout: 20000 }); await u.waitForTimeout(800); await u.reload({ waitUntil: "networkidle" });
+  ok("save from the question: saved and left", (await u.innerText("main")).includes("Home Pro 4"));
+  await u.click(`a[href="/admin/products/${newId}"]`); await u.waitForSelector(nameIn); await u.waitForTimeout(500); await u.fill(nameIn, "Беговая дорожка Home Pro"); await save.click(); await u.waitForSelector("text=Сохранено"); await u.waitForTimeout(500);
+  ok("after saving the button is plain", !(await green()));
+  await u.evaluate(() => history.back()); await u.waitForURL(BASE + "/admin/products", { timeout: 8000 }); ok("after saving Back leaves at once", true);
+  await u.goto(BASE + "/admin/categories", { waitUntil: "networkidle" }); await u.locator('button:has-text("/football")').click(); const inp = u.locator('main .border-t.p-5 input').first(); await inp.fill("Футбол 1"); await u.locator('button:has-text("/football")').click(); await dlg2.waitFor(); await dlg2.locator('button:has-text("Не сохранять")').click(); await u.waitForTimeout(400);
+  ok("folding a changed category asks as well", (await u.locator('main .border-t.p-5 input').count()) === 0);
+  await u.close();
+}
 // draft product straight from prepared photos
 const draft = await a.evaluate(async () => {
   const c = document.createElement("canvas"); c.width = 600; c.height = 600; const g = c.getContext("2d");
@@ -491,12 +517,14 @@ await a.screenshot({ path: `${OUT}/a_reset.png` });
 const rcode = await req.locator('[data-testid="reset-code"]').innerText();
 await o2.goto(BASE + "/ru/account", { waitUntil: "networkidle" });
 const rsctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "ru-RU" }); const rs = await newPage(rsctx);
-await rs.goto(BASE + "/ru/account", { waitUntil: "networkidle" }); await rs.click('button:has-text("Забыли пароль?")'); await rs.click('button:has-text("У меня уже есть код")');
-const useCode = async (c) => { await rs.fill('input[name="phone"]', "933777001"); await rs.fill('input[name="code"]', c); await rs.fill('input[name="password"]', "Navruz-2027"); await rs.click('button:has-text("Сохранить и войти")'); };
+await rs.goto(BASE + "/ru/account", { waitUntil: "networkidle" }); await signTab(rs); await rs.click('button:has-text("Забыли пароль?")'); await rs.click('button:has-text("У меня уже есть код")');
+const useCode = async (c) => { await rs.fill('input[name="phone"]', "933777001"); await rs.fill('input[name="code"]', c); await rs.click('button:has-text("Проверить код")'); };
 await useCode(rcode === "000000" ? "111111" : "000000"); await rs.waitForSelector('[role="alert"]'); ok("wrong reset code is refused", (await rs.innerText('[role="alert"]')).includes("Код неверный"));
-await useCode(rcode); await rs.waitForSelector('[data-testid="profile"]'); ok("reset code from the call sets a new password", true);
-await o2.reload({ waitUntil: "networkidle" }); ok("after a reset other phones are signed out", (await o2.locator('[data-testid="account-in"]').count()) === 1);
-await rs.click('[data-testid="profile-del"]'); await rs.fill('input[name="del"]', "Navruz-2027"); await rs.click('button:has-text("Удалить навсегда")'); await rs.waitForSelector('[data-testid="account-in"]');
+ok("password is not asked before the code is checked", (await rs.locator('input[name="password"]').count()) === 0);
+await useCode(rcode); await rs.waitForSelector('[data-testid="account-new"]'); await rs.screenshot({ path: `${OUT}/m_newpw.png` });
+await rs.fill('input[name="password"]', "Navruz-2027"); await rs.click('button:has-text("Сохранить и войти")'); await rs.waitForSelector('[data-testid="profile"]'); ok("reset code from the call sets a new password", true);
+await o2.reload({ waitUntil: "networkidle" }); ok("after a reset other phones are signed out", (await o2.locator('[data-testid="account-up"]').count()) === 1);
+await rs.click('[data-testid="profile-del"]'); await rs.fill('input[name="del"]', "Navruz-2027"); await rs.click('button:has-text("Удалить навсегда")'); await rs.waitForSelector('[data-testid="account-up"]');
 ok("customer can delete the account", true); await rsctx.close(); await octx.close();
 // reviews moderation
 await a.goto(BASE + "/admin/reviews", { waitUntil: "networkidle" });

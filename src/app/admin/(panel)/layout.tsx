@@ -1,3 +1,4 @@
+import { UnsavedGuard } from "@/components/admin/unsaved";
 import { Suspense } from "react";
 import { eq, sql } from "drizzle-orm";
 import Sidebar, { type NavItem } from "@/components/admin/Sidebar";
@@ -46,6 +47,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const items = all.filter((i) => !i.perm || can(u, i.perm)).map(({ perm: _p, ...i }) => i);
   return (
     <div className="min-h-screen">
+      <UnsavedGuard />
       <Suspense><Sidebar items={items} user={{ name: u.name, email: u.login, isOwner: u.isOwner }} /></Suspense>
       <main className="px-4 py-6 transition-[margin] lg:px-8 lg:py-8" style={{ marginLeft: "var(--admin-nav, 0px)" }}><div className="mx-auto max-w-[1280px]">{children}</div></main>
     </div>

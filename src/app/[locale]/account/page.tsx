@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import clsx from "clsx";
 import { and, desc, eq, notInArray, sql } from "drizzle-orm";
 import { AccountForms } from "@/components/store/AccountForms";
 import { Profile } from "@/components/store/Profile";
@@ -20,8 +21,8 @@ export default async function AccountPage({ params }: P) {
   if (!isLocale(locale)) notFound();
   const t = getDict(locale);
   const a = await getAccount();
-  const wrap = (x: React.ReactNode) => <div data-plain className="mx-auto max-w-lg px-4 pb-24 pt-3 md:px-6 lg:pb-12 lg:pt-8"><h1 className="mb-4 font-display text-2xl font-extrabold lg:text-3xl">{t.nav.account}</h1>{x}</div>;
-  if (!a) return wrap(<AccountForms locale={locale} t={t.account} consent={t.checkout.consent} privacy={t.checkout.privacyLink} left={Array.from({ length: 9 }, (_, i) => digitsLeft(i + 1, locale))} />);
+  const wrap = (x: React.ReactNode, low?: boolean) => <div data-plain className={clsx("mx-auto max-w-lg px-4 pb-24 pt-3 md:px-6 lg:pb-12 lg:pt-8", /* sign-in sits low on a phone, near the thumb */ low && "max-lg:flex max-lg:min-h-[calc(100dvh-56px)] max-lg:flex-col max-lg:justify-between")}><h1 className="mb-4 font-display text-2xl font-extrabold lg:text-3xl">{t.nav.account}</h1>{x}</div>;
+  if (!a) return wrap(<AccountForms locale={locale} t={t.account} consent={t.checkout.consent} privacy={t.checkout.privacyLink} left={Array.from({ length: 9 }, (_, i) => digitsLeft(i + 1, locale))} />, true);
 
   const [[{ n }], now] = await Promise.all([
     db.select({ n: sql<number>`count(*)::int` }).from(s.orders).where(eq(s.orders.accountId, a.id)),

@@ -11,6 +11,7 @@ import { COLOR_PRESETS, nearestColor } from "@/data/colors";
 import { categoryForName } from "@/lib/glossary";
 import { stageColors, autoStage, BG_PRESETS } from "@/lib/color";
 import { Btn, Field, inputCls } from "./ui";
+import { saveCls, useLeaveTo, useUnsaved } from "./unsaved";
 import PhotoEditor from "./PhotoEditor";
 
 type L3 = { tg: string; ru: string; en: string };
@@ -117,23 +118,30 @@ export default function ProductForm({ initial, categories, brands, canDelete, ca
   const price = toDiram(f.price); const old = toDiram(f.oldPrice); const cost = toDiram(f.costPrice);
   const pct = price != null && old != null && !isNaN(price) && !isNaN(old) && old > price ? Math.round((1 - price / old) * 100) : 0;
 
-  const submit = (statusOverride?: ProductFormState["status"]) => {
-    setMsg(null);
-    if (!f.name.ru.trim()) { setMsg({ ok: false, text: "Введите название товара" }); return; }
-    if (price == null || isNaN(price)) { setMsg({ ok: false, text: "Укажите цену" }); return; }
-    if (old != null && isNaN(old)) { setMsg({ ok: false, text: "Старая цена указана неверно" }); return; }
-    if (cost != null && isNaN(cost)) { setMsg({ ok: false, text: "Закупочная цена указана неверно" }); return; }
-    if (!f.categoryIds.length) { setMsg({ ok: false, text: "Выберите хотя бы одну категорию" }); return; }
+  const leaveTo = useLeaveTo();
+  const saved = useRef<ProductFormState | null>(null);
+  /** stay — the caller moves on by itself (answer to "save the changes?") */
+  const submit = (statusOverride?: ProductFormState["status"], stay?: boolean): Promise<boolean> => new Promise((done) => {
+    setMsg(null); saved.current = null;
+    const no = (text: string) => { setMsg({ ok: false, text }); done(false); };
+    if (!f.name.ru.trim()) return no("Введите название товара");
+    if (price == null || isNaN(price)) return no("Укажите цену");
+    if (old != null && isNaN(old)) return no("Старая цена указана неверно");
+    if (cost != null && isNaN(cost)) return no("Закупочная цена указана неверно");
+    if (!f.categoryIds.length) return no("Выберите хотя бы одну категорию");
     const payload: ProductPayload = { ...f, status: statusOverride ?? f.status, price, oldPrice: old, costPrice: cost, colors: f.colors, images: f.images, attributes: f.attributes, bgPreset: f.bgPreset ?? null };
     start(async () => {
-      const r = await saveProduct(payload);
-      if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
+      const r = await saveProduct(payload).catch(() => ({ ok: false as const, error: "Не получилось сохранить. Проверьте интернет и попробуйте ещё раз." }));
+      if (!r.ok) return no(r.error);
       // after publishing (or saving a new product) go back to the list, ready for the next one
-      if (!f.id || statusOverride === "PUBLISHED") { router.push(`/admin/products?done=${statusOverride === "PUBLISHED" ? "published" : "saved"}&id=${r.id}${r.warning ? "&warn=1" : ""}`); return; }
+      if (!f.id || statusOverride === "PUBLISHED") { done(true); if (!stay) leaveTo(`/admin/products?done=${statusOverride === "PUBLISHED" ? "published" : "saved"}&id=${r.id}${r.warning ? "&warn=1" : ""}`); return; }
       setMsg({ ok: true, text: "Сохранено", warn: r.warning });
-      set("slug", r.slug); if (statusOverride) set("status", statusOverride); router.refresh();
+      const next = { ...f, slug: r.slug, status: statusOverride ?? f.status };
+      saved.current = next; setF((x) => ({ ...x, slug: next.slug, status: next.status }));
+      done(true); router.refresh();
     });
-  };
+  });
+  const un = useUnsaved<ProductFormState, { publish?: boolean; here?: boolean }>(f, (a) => submit(a?.publish ? "PUBLISHED" : undefined, !a?.here), { after: (v) => saved.current ?? v });
 
   return (
     <div className="mx-auto max-w-4xl pb-28">
@@ -278,9 +286,9 @@ export default function ProductForm({ initial, categories, brands, canDelete, ca
           {msg && <span className={clsx("flex max-w-md items-center gap-1 text-sm font-medium", msg.ok ? "text-emerald-700" : "text-red-600")}>{msg.ok ? <Check className="size-4 shrink-0" /> : <X className="size-4 shrink-0" />}{msg.text}</span>}
           <span className="ml-auto flex gap-2">
             {f.id && f.status === "PUBLISHED" && <a href={`/ru/p/${f.slug}`} target="_blank" className="hidden items-center gap-1 px-2 text-sm font-semibold text-brand sm:flex"><ExternalLink className="size-4" />На сайте</a>}
-            {f.id && canDelete && <Btn type="button" variant="danger" onClick={() => { if (confirm("Удалить товар навсегда?")) start(async () => { const r = await deleteProduct(f.id!); if (r.ok) router.replace("/admin/products"); else setMsg({ ok: false, text: r.error ?? "Ошибка" }); }); }}><Trash2 className="size-4" /></Btn>}
-            <Btn type="button" variant="ghost" onClick={() => submit()} disabled={pending}>{pending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}Сохранить</Btn>
-            {f.status !== "PUBLISHED" && <Btn type="button" onClick={() => submit("PUBLISHED")} disabled={pending}>Опубликовать</Btn>}
+            {f.id && canDelete && <Btn type="button" variant="danger" onClick={() => { if (confirm("Удалить товар навсегда?")) start(async () => { const r = await deleteProduct(f.id!); if (r.ok) leaveTo("/admin/products"); else setMsg({ ok: false, text: r.error ?? "Ошибка" }); }); }}><Trash2 className="size-4" /></Btn>}
+            <Btn type="button" variant="ghost" className={saveCls(un.dirty)} data-testid="save" onClick={() => un.save({ here: true })} disabled={pending}>{pending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}Сохранить</Btn>
+            {f.status !== "PUBLISHED" && <Btn type="button" onClick={() => un.save({ publish: true, here: true })} disabled={pending}>Опубликовать</Btn>}
           </span>
         </div>
         {msg?.warn && <p className="mx-auto flex max-w-4xl items-start gap-2 px-4 pb-3 text-xs text-amber-800"><AlertTriangle className="size-4 shrink-0" />{msg.warn}</p>}

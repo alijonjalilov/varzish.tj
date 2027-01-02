@@ -40,7 +40,7 @@ export function MyOrders({ locale, t }: { locale: Locale; t: Dict }) {
         const done = o.status === "DELIVERED", off = o.status === "CANCELLED";
         return (
           <li key={o.token}>
-            <Link href={`/${locale}/order/${o.token}`} className="flex items-center gap-3 rounded-[24px] bg-white p-3.5 shadow-soft transition hover:shadow-lift active:scale-[.99]">
+            <Link href={`/${locale}/order/${o.token}`} data-over={done || off || undefined} className={clsx("flex items-center gap-3 rounded-[24px] bg-white p-3.5 transition active:scale-[.99]", done || off ? "opacity-55 hover:opacity-100" : "shadow-soft hover:shadow-lift")}>
               <span className="relative size-16 shrink-0 overflow-hidden rounded-2xl bg-sand">{o.images[0] && <Image src={o.images[0]} alt="" fill sizes="64px" className="object-contain p-1" />}</span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2"><b>№ {o.number}</b><span className={clsx("rounded-full px-2 py-0.5 text-xs font-semibold", off ? "bg-zinc-100 text-zinc-600" : done ? "bg-emerald-50 text-emerald-700" : "bg-brand-50 text-brand")}>{label(o)}</span></span>

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import ProductForm from "@/components/admin/ProductForm";
 import { PageHead } from "@/components/admin/ui";
+import { BackToList } from "../back";
 import { requirePage, can } from "@/lib/auth";
 import { loadRefs, loadProduct } from "../load";
 
@@ -11,5 +12,5 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
   if (!Number.isInteger(id)) notFound();
   const [p, { cats, brands }] = await Promise.all([loadProduct(id), loadRefs()]);
   if (!p) notFound();
-  return (<><div className="mx-auto max-w-4xl"><PageHead title={p.name.ru || "Товар"} subtitle={`ID ${p.id}${p.sku ? ` · Артикул ${p.sku}` : ""}${!can(u, "products.edit") ? " · только просмотр" : ""}`} /></div><ProductForm initial={p} categories={cats} brands={brands} canDelete={can(u, "products.delete")} canMedia={can(u, "products.media")} /></>);
+  return (<><div className="mx-auto max-w-4xl"><BackToList /><PageHead title={p.name.ru || "Товар"} subtitle={`ID ${p.id}${p.sku ? ` · Артикул ${p.sku}` : ""}${!can(u, "products.edit") ? " · только просмотр" : ""}`} /></div><ProductForm initial={p} categories={cats} brands={brands} canDelete={can(u, "products.delete")} canMedia={can(u, "products.media")} /></>);
 }

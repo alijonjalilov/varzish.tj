@@ -89,10 +89,29 @@ export async function changePassword(input: { current: string; next: string }): 
 }
 
 /** The answer is the same whether or not there is such an account. */
+async function rightCode(phone: string, code: string) {
+  const a = await db.query.accounts.findFirst({ where: eq(s.accounts.phone, phone) });
+  if (!a?.resetCodeHash || !a.resetExpiresAt || a.resetExpiresAt < new Date()) return null;
+  // the try is counted first, in one statement: parallel guesses can't slip past the limit of 5
+  const [t] = await db.update(s.accounts).set({ resetTries: sql`${s.accounts.resetTries} + 1` }).where(and(eq(s.accounts.id, a.id), lt(s.accounts.resetTries, 5))).returning({ hash: s.accounts.resetCodeHash });
+  return t?.hash && timingSafeEqual(Buffer.from(t.hash), Buffer.from(codeHash(a.id, code))) ? a : null;
+}
+
 export async function askReset(phoneRaw: string): Promise<Res> {
   const p = Phone.safeParse(phoneRaw); if (!p.success) return no("check");
   if (await limited("reset", 10, 3600_000)) return no("rate");
   await db.update(s.accounts).set({ resetAskedAt: new Date() }).where(eq(s.accounts.phone, p.data as string));
+  return { ok: true };
+}
+
+/** Step 1: is the code from the call right? Every try counts; a right one frees the counter for the next step. */
+export async function checkReset(phoneRaw: string, code: string): Promise<Res> {
+  const r = z.object({ phone: Phone, code: z.string().regex(/^\d{6}$/) }).safeParse({ phone: phoneRaw, code });
+  if (!r.success) return no("code");
+  if (await limited("resetcode", 20, 3600_000)) return no("rate");
+  const a = await rightCode(r.data.phone as string, r.data.code);
+  if (!a) return no("code");
+  await db.update(s.accounts).set({ resetTries: 0 }).where(eq(s.accounts.id, a.id));
   return { ok: true };
 }
 
@@ -102,11 +121,8 @@ export async function finishReset(input: { phone: string; code: string; password
   if (await limited("resetcode", 20, 3600_000)) return no("rate");
   const phone = r.data.phone as string;
   if (weak(r.data.password, phone)) return no("weak");
-  // the try is counted first, in one statement: parallel guesses can't slip past the limit of 5
-  const a = await db.query.accounts.findFirst({ where: eq(s.accounts.phone, phone) });
-  if (!a?.resetCodeHash || !a.resetExpiresAt || a.resetExpiresAt < new Date()) return no("code");
-  const [t] = await db.update(s.accounts).set({ resetTries: sql`${s.accounts.resetTries} + 1` }).where(and(eq(s.accounts.id, a.id), lt(s.accounts.resetTries, 5))).returning({ hash: s.accounts.resetCodeHash });
-  if (!t?.hash || !timingSafeEqual(Buffer.from(t.hash), Buffer.from(codeHash(a.id, r.data.code)))) return no("code");
+  const a = await rightCode(phone, r.data.code);
+  if (!a) return no("code");
   await db.update(s.accounts).set({ passwordHash: await hashPw(r.data.password), resetAskedAt: null, resetCodeHash: null, resetExpiresAt: null, resetTries: 0 }).where(eq(s.accounts.id, a.id));
   await db.delete(s.accountSessions).where(eq(s.accountSessions.accountId, a.id));
   await openSession(a.id);

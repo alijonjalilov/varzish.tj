@@ -10,6 +10,7 @@ import * as A from "@/app/admin/actions/manage";
 import { SportIcon, SPORT_ICON_KEYS, AdvIcon, ADV_ICON_KEYS } from "@/components/icons";
 import { Btn, Field, inputCls } from "./ui";
 import { LangTabs, Toggle } from "./ProductForm";
+import { leave, saveCls, useUnsaved } from "./unsaved";
 
 type L3 = { tg: string; ru: string; en: string };
 type Res = { ok: boolean; error?: string };
@@ -20,11 +21,12 @@ export function useAct() {
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
   const router = useRouter();
-  const run = (fn: () => Promise<Res>, onOk?: () => void) => start(async () => {
+  const run = (fn: () => Promise<Res>, onOk?: () => void) => new Promise<boolean>((done) => start(async () => {
     setErr(null); setOk(false);
-    const r = await fn();
+    const r = await fn().catch((): Res => ({ ok: false, error: "Не получилось сохранить. Проверьте интернет и попробуйте ещё раз." }));
     if (r.ok) { setOk(true); onOk?.(); router.refresh(); setTimeout(() => setOk(false), 1800); } else setErr(r.error ?? "Ошибка");
-  });
+    done(r.ok);
+  }));
   return { pending, err, ok, run, setErr };
 }
 export function Status({ err, ok }: { err: string | null; ok: boolean }) {
@@ -87,6 +89,7 @@ export type CatRow = { id?: number; slug: string; icon: string; color: string; i
 export function CategoryEditor({ initial, onDone }: { initial: CatRow; onDone?: () => void }) {
   const [c, setC] = useState(initial);
   const { pending, err, ok, run } = useAct();
+  const un = useUnsaved(c, () => run(() => A.saveCategory(c), onDone));
   return (
     <div className="space-y-4">
       <div className="grid gap-4 md:grid-cols-2">
@@ -103,7 +106,7 @@ export function CategoryEditor({ initial, onDone }: { initial: CatRow; onDone?: 
       </div>
       <Toggle on={c.isActive} onChange={(isActive) => setC({ ...c, isActive })} label="Показывать на сайте" className="max-w-xs" />
       <div className="flex items-center gap-3">
-        <Btn type="button" disabled={pending} onClick={() => run(() => A.saveCategory(c), onDone)}>{pending && <Loader2 className="size-4 animate-spin" />}Сохранить</Btn>
+        <Btn type="button" disabled={pending} className={saveCls(un.dirty)} onClick={() => un.save()}>{pending && <Loader2 className="size-4 animate-spin" />}Сохранить</Btn>
         <Status err={err} ok={ok} />
       </div>
     </div>
@@ -113,13 +116,13 @@ export function CategoryList({ rows, isOwner }: { rows: CatRow[]; isOwner: boole
   const [open, setOpen] = useState<number | "new" | null>(null);
   return (
     <div className="space-y-2">
-      <Btn type="button" onClick={() => setOpen(open === "new" ? null : "new")}><Plus className="size-4" />Новая категория</Btn>
+      <Btn type="button" onClick={() => leave(() => setOpen(open === "new" ? null : "new"))}><Plus className="size-4" />Новая категория</Btn>
       {open === "new" && <div className="rounded-2xl border border-brand/30 bg-white p-5"><CategoryEditor initial={{ slug: "", icon: "dumbbell", color: "#FF3203", imageUrl: null, isActive: true, name: { tg: "", ru: "", en: "" }, description: { tg: "", ru: "", en: "" } }} onDone={() => setOpen(null)} /></div>}
       {rows.map((c, i) => (
         <div key={c.id} className="rounded-2xl border border-zinc-200 bg-white">
           <div className="flex items-center gap-3 p-3">
             <span className="grid size-10 place-items-center rounded-xl text-white" style={{ background: c.color }}><SportIcon name={c.icon} className="size-5" /></span>
-            <button type="button" onClick={() => setOpen(open === c.id ? null : c.id!)} className="min-w-0 flex-1 text-left">
+            <button type="button" onClick={() => leave(() => setOpen(open === c.id ? null : c.id!))} className="min-w-0 flex-1 text-left">
               <span className="block font-semibold">{c.name.ru} {!c.isActive && <span className="text-xs font-normal text-amber-700">(скрыта)</span>}</span>
               <span className="text-xs text-zinc-500">{c.name.tg} · {c.name.en} · /{c.slug} · {c.count} товаров</span>
             </button>
@@ -152,11 +155,12 @@ export function BrandManager({ rows, isOwner }: { rows: { id: number; name: stri
 function BrandRow({ b, isOwner }: { b: { id: number; name: string; count: number }; isOwner: boolean }) {
   const [v, setV] = useState(b.name);
   const { pending, err, run } = useAct();
+  const un = useUnsaved(v, () => run(() => A.saveBrand({ id: b.id, name: v })));
   return (
     <div className="flex flex-wrap items-center gap-2 p-3">
       <input value={v} onChange={(e) => setV(e.target.value)} className={inputCls + " max-w-xs"} />
       <span className="text-sm text-zinc-500">{b.count} товаров</span>
-      {v !== b.name && <Btn type="button" disabled={pending} onClick={() => run(() => A.saveBrand({ id: b.id, name: v }))}>Сохранить</Btn>}
+      {un.dirty && <Btn type="button" disabled={pending} className={saveCls(true)} onClick={() => un.save()}>Сохранить</Btn>}
       {isOwner && <span className="ml-auto"><ActBtn fn={() => A.deleteBrand(b.id)} variant="danger" confirmText={`Удалить бренд «${b.name}»? У товаров бренд будет очищен.`}><Trash2 className="size-4" /></ActBtn></span>}
       {err && <span className="text-xs text-red-600">{err}</span>}
     </div>
@@ -168,19 +172,20 @@ export function ReviewActions({ id, status, reply, showOnHome }: { id: number; s
   const [open, setOpen] = useState(false);
   const [r, setR] = useState(reply ?? "");
   const a = useAct();
+  const un = useUnsaved(r, () => a.run(() => A.replyReview(id, r)), { enabled: open });
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
         {status !== "PUBLISHED" && <ActBtn fn={() => A.moderateReview(id, "publish")} variant="primary"><Check className="size-4" />Опубликовать</ActBtn>}
         {status !== "HIDDEN" && <ActBtn fn={() => A.moderateReview(id, "hide")}><EyeOff className="size-4" />Скрыть</ActBtn>}
         <ActBtn fn={() => A.moderateReview(id, showOnHome ? "unhome" : "home")}><Home className="size-4" />{showOnHome ? "Убрать с главной" : "На главную"}</ActBtn>
-        <Btn type="button" variant="ghost" onClick={() => setOpen(!open)}><Reply className="size-4" />Ответить</Btn>
+        <Btn type="button" variant="ghost" onClick={() => leave(() => setOpen(!open))}><Reply className="size-4" />Ответить</Btn>
         <ActBtn fn={() => A.moderateReview(id, "delete")} variant="danger" confirmText="Удалить отзыв навсегда?"><Trash2 className="size-4" /></ActBtn>
       </div>
       {open && (
         <div className="flex flex-col gap-2">
           <textarea value={r} onChange={(e) => setR(e.target.value)} rows={2} className={inputCls + " h-auto py-2"} placeholder="Ответ магазина (будет виден на сайте)" />
-          <div className="flex items-center gap-2"><Btn type="button" disabled={a.pending} onClick={() => a.run(() => A.replyReview(id, r))}>Сохранить ответ</Btn><Status err={a.err} ok={a.ok} /></div>
+          <div className="flex items-center gap-2"><Btn type="button" disabled={a.pending} className={saveCls(un.dirty)} onClick={() => un.save()}>Сохранить ответ</Btn><Status err={a.err} ok={a.ok} /></div>
         </div>
       )}
     </div>
@@ -191,6 +196,7 @@ export function ReviewActions({ id, status, reply, showOnHome }: { id: number; s
 export function DeliveryForm({ initial }: { initial: { dushanbeFee: number; oversizedFromFee: number; dushanbeEnabled: boolean; regionsEnabled: boolean; pickupEnabled: boolean; pickupAddress: L3; pickupHours: L3; onlinePayEnabled: boolean; alifNumber: string; dcNumber: string } }) {
   const [d, setD] = useState({ ...initial, dushanbeFeeS: String(initial.dushanbeFee / 100), oversizedS: String(initial.oversizedFromFee / 100) });
   const { pending, err, ok, run } = useAct();
+  const un = useUnsaved(d, () => run(() => A.saveDelivery({ ...d, dushanbeFee: Math.round(Number(d.dushanbeFeeS.replace(",", ".")) * 100), oversizedFromFee: Math.round(Number(d.oversizedS.replace(",", ".")) * 100) })));
   return (
     <div className="space-y-5">
       <div className="grid gap-4 md:grid-cols-2">
@@ -218,7 +224,7 @@ export function DeliveryForm({ initial }: { initial: { dushanbeFee: number; over
         {(!d.alifNumber || !d.dcNumber) && <p className="text-xs text-amber-700">Пока номер пустой, покупатель увидит: «Номер для перевода сообщим при подтверждении заказа».</p>}
       </div>
       <div className="flex items-center gap-3">
-        <Btn type="button" disabled={pending} onClick={() => run(() => A.saveDelivery({ ...d, dushanbeFee: Math.round(Number(d.dushanbeFeeS.replace(",", ".")) * 100), oversizedFromFee: Math.round(Number(d.oversizedS.replace(",", ".")) * 100) }))}>{pending && <Loader2 className="size-4 animate-spin" />}Сохранить</Btn>
+        <Btn type="button" disabled={pending} className={saveCls(un.dirty)} onClick={() => un.save()}>{pending && <Loader2 className="size-4 animate-spin" />}Сохранить</Btn>
         <Status err={err} ok={ok} />
       </div>
     </div>
@@ -230,6 +236,7 @@ type SettingsT = Parameters<typeof A.saveSettings>[0];
 export function SettingsForm({ initial }: { initial: SettingsT }) {
   const [d, setD] = useState(initial);
   const { pending, err, ok, run } = useAct();
+  const un = useUnsaved(d, () => run(() => A.saveSettings(d)));
   const L = (k: keyof SettingsT, label: string, textarea?: boolean, rows?: number) => <L3Input label={label} value={d[k] as L3} onChange={(v) => setD({ ...d, [k]: v })} textarea={textarea} rows={rows} />;
   return (
     <div className="space-y-6">
@@ -265,7 +272,7 @@ export function SettingsForm({ initial }: { initial: SettingsT }) {
         {L("seoDescription", "Описание (meta description)", true, 2)}
       </section>
       <div className="sticky bottom-0 flex items-center gap-3 border-t border-zinc-200 bg-zinc-50/90 py-3 backdrop-blur">
-        <Btn type="button" disabled={pending} onClick={() => run(() => A.saveSettings(d))}>{pending && <Loader2 className="size-4 animate-spin" />}Сохранить настройки</Btn>
+        <Btn type="button" disabled={pending} className={saveCls(un.dirty)} onClick={() => un.save()}>{pending && <Loader2 className="size-4 animate-spin" />}Сохранить настройки</Btn>
         <Status err={err} ok={ok} />
       </div>
     </div>
@@ -326,7 +333,7 @@ export function SectionsManager({ sections, categories }: { sections: Sec[]; cat
         <div key={s.id} className={clsx("rounded-2xl border bg-white", s.isVisible ? "border-zinc-200" : "border-dashed border-zinc-300 opacity-70")}>
           <div className="flex items-center gap-3 p-3">
             <span className="grid size-8 place-items-center rounded-lg bg-zinc-100 text-xs font-bold">{i + 1}</span>
-            <button type="button" onClick={() => setOpen(open === s.id ? null : s.id)} className="min-w-0 flex-1 text-left">
+            <button type="button" onClick={() => leave(() => setOpen(open === s.id ? null : s.id))} className="min-w-0 flex-1 text-left">
               <span className="block font-semibold">{TYPE_LABEL[s.type]}{s.type === "COLLECTION" && `: ${categories.find((c) => c.id === s.categoryId)?.name ?? "—"}`}</span>
               <span className="block truncate text-xs text-zinc-500">{s.t.ru.title || "заголовок по умолчанию"}{s.products.length ? ` · выбрано товаров: ${s.products.length}` : ""}</span>
             </button>
@@ -349,6 +356,7 @@ export function SectionsManager({ sections, categories }: { sections: Sec[]; cat
 function SectionEditor({ s, categories }: { s: Sec; categories: { id: number; name: string }[] }) {
   const [d, setD] = useState(s);
   const { pending, err, ok, run } = useAct();
+  const un = useUnsaved(d, () => run(() => A.saveSection({ id: d.id, isVisible: d.isVisible, categoryId: d.categoryId, t: d.t, productIds: d.products.map((p) => p.id) })));
   const T = (k: "title" | "subtitle"): L3 => ({ tg: d.t.tg[k], ru: d.t.ru[k], en: d.t.en[k] });
   const setT = (k: "title" | "subtitle", v: L3) => setD({ ...d, t: { tg: { ...d.t.tg, [k]: v.tg }, ru: { ...d.t.ru, [k]: v.ru }, en: { ...d.t.en, [k]: v.en } } });
   const [lang, setLang] = useState<keyof L3>("ru");
@@ -384,7 +392,7 @@ function SectionEditor({ s, categories }: { s: Sec; categories: { id: number; na
         </div>
       )}
       <div className="flex items-center gap-3">
-        <Btn type="button" disabled={pending} onClick={() => run(() => A.saveSection({ id: d.id, isVisible: d.isVisible, categoryId: d.categoryId, t: d.t, productIds: d.products.map((p) => p.id) }))}>{pending && <Loader2 className="size-4 animate-spin" />}Сохранить блок</Btn>
+        <Btn type="button" disabled={pending} className={saveCls(un.dirty)} onClick={() => un.save()}>{pending && <Loader2 className="size-4 animate-spin" />}Сохранить блок</Btn>
         <Status err={err} ok={ok} />
       </div>
     </div>
@@ -396,6 +404,7 @@ export type BannerT = { id?: number; imageUrl: string | null; link: string | nul
 export function BannerEditor({ initial, onDone }: { initial: BannerT; onDone?: () => void }) {
   const [b, setB] = useState(initial);
   const { pending, err, ok, run } = useAct();
+  const un = useUnsaved(b, () => run(() => A.saveBanner({ id: b.id, imageUrl: b.imageUrl, link: b.link, productId: b.product?.id ?? null, bgFrom: b.bgFrom, bgTo: b.bgTo, isPhoto: !!b.isPhoto, isActive: b.isActive, t: b.t }), onDone));
   const L = (k: "title" | "subtitle" | "buttonText"): L3 => ({ tg: b.t.tg[k], ru: b.t.ru[k], en: b.t.en[k] });
   const setL = (k: "title" | "subtitle" | "buttonText", v: L3) => setB({ ...b, t: { tg: { ...b.t.tg, [k]: v.tg }, ru: { ...b.t.ru, [k]: v.ru }, en: { ...b.t.en, [k]: v.en } } });
   return (
@@ -416,7 +425,7 @@ export function BannerEditor({ initial, onDone }: { initial: BannerT; onDone?: (
         <Toggle on={!!b.isPhoto} onChange={(isPhoto) => setB({ ...b, isPhoto })} label="Фото на весь баннер (а не вырезанный товар)" className="max-w-md" />
         <Toggle on={b.isActive} onChange={(isActive) => setB({ ...b, isActive })} label="Показывать на сайте" className="max-w-xs" />
         <div className="flex items-center gap-3">
-          <Btn type="button" disabled={pending} onClick={() => run(() => A.saveBanner({ id: b.id, imageUrl: b.imageUrl, link: b.link, productId: b.product?.id ?? null, bgFrom: b.bgFrom, bgTo: b.bgTo, isPhoto: !!b.isPhoto, isActive: b.isActive, t: b.t }), onDone)}>{pending && <Loader2 className="size-4 animate-spin" />}Сохранить баннер</Btn>
+          <Btn type="button" disabled={pending} className={saveCls(un.dirty)} onClick={() => un.save()}>{pending && <Loader2 className="size-4 animate-spin" />}Сохранить баннер</Btn>
           <Status err={err} ok={ok} />
         </div>
       </div>
@@ -437,13 +446,13 @@ export function BannerList({ rows }: { rows: BannerT[] }) {
   const empty: BannerT = { imageUrl: null, link: "/catalog", product: null, bgFrom: "#FF5A1F", bgTo: "#A82300", isActive: true, t: { tg: { title: "", subtitle: "", buttonText: "" }, ru: { title: "", subtitle: "", buttonText: "" }, en: { title: "", subtitle: "", buttonText: "" } } };
   return (
     <div className="space-y-2">
-      <Btn type="button" onClick={() => setOpen(open === "new" ? null : "new")}><Plus className="size-4" />Новый баннер</Btn>
+      <Btn type="button" onClick={() => leave(() => setOpen(open === "new" ? null : "new"))}><Plus className="size-4" />Новый баннер</Btn>
       {open === "new" && <div className="rounded-2xl border border-brand/30 bg-white p-5"><BannerEditor initial={empty} onDone={() => setOpen(null)} /></div>}
       {rows.map((b) => (
         <div key={b.id} className={clsx("rounded-2xl border bg-white", b.isActive ? "border-zinc-200" : "border-dashed border-zinc-300 opacity-70")}>
           <div className="flex items-center gap-3 p-3">
             <span className="relative grid h-14 w-20 shrink-0 place-items-center overflow-hidden rounded-xl" style={{ background: `linear-gradient(135deg, ${b.bgFrom}, ${b.bgTo})` }}>{(b.imageUrl || b.product?.image) && <Image src={(b.imageUrl || b.product?.image)!} alt="" fill sizes="80px" className="object-contain p-1" />}</span>
-            <button type="button" onClick={() => setOpen(open === b.id ? null : b.id!)} className="min-w-0 flex-1 text-left"><span className="block truncate font-semibold">{b.t.ru.title}</span><span className="block truncate text-xs text-zinc-500">{b.product ? `Товар: ${b.product.name}` : b.link}{!b.isActive && " · скрыт"}</span></button>
+            <button type="button" onClick={() => leave(() => setOpen(open === b.id ? null : b.id!))} className="min-w-0 flex-1 text-left"><span className="block truncate font-semibold">{b.t.ru.title}</span><span className="block truncate text-xs text-zinc-500">{b.product ? `Товар: ${b.product.name}` : b.link}{!b.isActive && " · скрыт"}</span></button>
             <ActBtn fn={() => A.moveBanner(b.id!, -1)} className="size-9 px-0"><ChevronUp className="size-4" /></ActBtn>
             <ActBtn fn={() => A.moveBanner(b.id!, 1)} className="size-9 px-0"><ChevronDown className="size-4" /></ActBtn>
             <ActBtn fn={() => A.deleteBanner(b.id!)} variant="danger" className="size-9 px-0" confirmText="Удалить баннер?"><Trash2 className="size-4" /></ActBtn>
@@ -488,7 +497,8 @@ function UserCard({ u, permissions, me }: { u: UserRow; permissions: readonly { 
   useEffect(() => setActive(u.isActive), [u.isActive]);
   const a = useAct();
   const worker = !u.isOwner && !u.isCourier;
-  const toggle = (p: "edit" | "perms") => setPanel((x) => (x === p ? null : p));
+  const un = useUnsaved(ed, () => a.run(() => A.updateAccount(u.id, { name: ed.name, login: ed.login, password: ed.password || undefined }), () => { setEd({ ...ed, password: "" }); setPanel(null); }), { enabled: panel === "edit", after: (v) => ({ ...v, password: "" }) });
+  const toggle = (p: "edit" | "perms") => leave(() => { if (un.dirty) setEd({ name: u.name, login: u.login, password: "" }); setPanel((x) => (x === p ? null : p)); });
   const iconBtn = (on: boolean) => clsx("flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold transition", on ? "bg-zinc-900 text-white" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900");
   return (
     <section className={clsx("rounded-2xl border bg-white", active || u.isOwner ? "border-zinc-200" : "border-dashed border-zinc-300")}>
@@ -509,7 +519,7 @@ function UserCard({ u, permissions, me }: { u: UserRow; permissions: readonly { 
           <Field label="Имя"><input value={ed.name} onChange={(e) => setEd({ ...ed, name: e.target.value })} className={inputCls} /></Field>
           <Field label="Логин"><input value={ed.login} onChange={(e) => setEd({ ...ed, login: e.target.value })} autoCapitalize="none" className={inputCls} /></Field>
           <Field label="Новый пароль" hint="Пусто — оставить прежний"><PasswordInput value={ed.password} onChange={(e) => setEd({ ...ed, password: e.target.value })} placeholder="5+ символов" className={inputCls} /></Field>
-          <div className="flex items-end gap-2 pb-6"><Btn type="button" disabled={a.pending} onClick={() => a.run(() => A.updateAccount(u.id, { name: ed.name, login: ed.login, password: ed.password || undefined }), () => { setEd({ ...ed, password: "" }); setPanel(null); })}>Сохранить</Btn></div>
+          <div className="flex items-end gap-2 pb-6"><Btn type="button" disabled={a.pending} className={saveCls(un.dirty)} onClick={() => un.save()}>Сохранить</Btn></div>
           <p className="text-xs text-zinc-400 sm:col-span-4">Последний вход: {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString("ru-RU") : "—"}</p>
           <div className="sm:col-span-4"><Status err={a.err} ok={a.ok} /></div>
         </div>
@@ -576,6 +586,8 @@ function CourierCard({ r, canPay, canLogin, som }: { r: CourierRow; canPay: bool
   const [pay, setPay] = useState("");
   const [payNote, setPayNote] = useState("");
   const s1 = useAct(); const s2 = useAct();
+  const un = useUnsaved(d, () => s1.run(() => A.saveCourier({ id: r.id, ...d, isActive: r.isActive }), () => setEdit(false)), { enabled: open && edit });
+  const unLogin = useUnsaved({ login: lg.login, password: lg.password }, () => s3.run(() => A.saveCourierLogin(r.id, lg.login, lg.password), () => setLg({ ...lg, open: false, password: "" })), { enabled: open && lg.open, after: (v) => ({ ...v, password: "" }) });
   const balance = r.earned - r.paid;
   return (
     <section className={clsx("rounded-2xl border bg-white", r.isActive ? "border-zinc-200" : "border-dashed border-zinc-300")}>
@@ -589,12 +601,12 @@ function CourierCard({ r, canPay, canLogin, som }: { r: CourierRow; canPay: bool
         {balance > 0 && <span className="hidden rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand sm:inline">к выплате {som(balance)}</span>}
         <span className="flex shrink-0 items-center gap-2 text-xs text-zinc-500"><span className="hidden md:inline">{on ? "Принимает заказы" : "Выключен"}</span>
           <Switch checked={on} label={`${r.name}: ${on ? "выключить" : "включить"}`} onChange={(v) => { setOn(v); s1.run(() => A.saveCourier({ id: r.id, name: r.name, phone: r.phone ?? "", telegram: r.telegram ?? "", note: r.note ?? "", isActive: v })); }} /></span>
-        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex shrink-0 items-center gap-1 rounded-xl px-3 py-2 text-sm font-semibold text-brand hover:bg-brand-50">
+        <button type="button" onClick={() => leave(() => setOpen(!open))} aria-expanded={open} className="flex shrink-0 items-center gap-1 rounded-xl px-3 py-2 text-sm font-semibold text-brand hover:bg-brand-50">
           {open ? "Свернуть" : "Подробнее"}<ChevronDown className={clsx("size-4 transition-transform", open && "rotate-180")} />
         </button>
       </div>
       {open && <div className="border-t border-zinc-100 px-5 pb-5">
-      <div className="flex justify-end pt-3"><button type="button" onClick={() => setEdit(!edit)} aria-expanded={edit} className={clsx("flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition", edit ? "bg-zinc-900 text-white" : "text-zinc-600 hover:bg-zinc-100")}><Pencil className="size-4" />Данные доставщика</button></div>
+      <div className="flex justify-end pt-3"><button type="button" onClick={() => leave(() => setEdit(!edit))} aria-expanded={edit} className={clsx("flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition", edit ? "bg-zinc-900 text-white" : "text-zinc-600 hover:bg-zinc-100")}><Pencil className="size-4" />Данные доставщика</button></div>
       <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
         <Stat label="В работе" value={String(r.active)} />
         <Stat label="Доставлено" value={String(r.delivered)} />
@@ -608,7 +620,7 @@ function CourierCard({ r, canPay, canLogin, som }: { r: CourierRow; canPay: bool
           <input value={d.phone} onChange={(e) => setD({ ...d, phone: e.target.value })} className={inputCls} placeholder="Телефон" />
           <input value={d.telegram} onChange={(e) => setD({ ...d, telegram: e.target.value })} className={inputCls} placeholder="Telegram" />
           <input value={d.note} onChange={(e) => setD({ ...d, note: e.target.value })} className={inputCls} placeholder="Заметка (машина, районы)" />
-          <div className="flex items-center gap-2"><Btn type="button" disabled={s1.pending} onClick={() => s1.run(() => A.saveCourier({ id: r.id, ...d, isActive: r.isActive }), () => setEdit(false))}>Сохранить</Btn><Status err={s1.err} ok={s1.ok} /></div>
+          <div className="flex items-center gap-2"><Btn type="button" disabled={s1.pending} className={saveCls(un.dirty)} onClick={() => un.save()}>Сохранить</Btn><Status err={s1.err} ok={s1.ok} /></div>
         </div>
       )}
       {canPay && balance > 0 && (
@@ -670,7 +682,7 @@ function CourierCard({ r, canPay, canLogin, som }: { r: CourierRow; canPay: bool
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <input value={lg.login} onChange={(e) => setLg({ ...lg, login: e.target.value })} placeholder="Логин" autoCapitalize="none" className={inputCls.replace("w-full ", "") + " w-44"} />
               <PasswordInput value={lg.password} onChange={(e) => setLg({ ...lg, password: e.target.value })} placeholder={r.login ? "Новый пароль (необязательно)" : "Пароль (5+ символов)"} className={inputCls.replace("w-full ", "") + " w-56"} />
-              <Btn type="button" disabled={s3.pending} onClick={() => s3.run(() => A.saveCourierLogin(r.id, lg.login, lg.password), () => setLg({ ...lg, open: false, password: "" }))}>Сохранить</Btn>
+              <Btn type="button" disabled={s3.pending} className={saveCls(unLogin.dirty)} onClick={() => unLogin.save()}>Сохранить</Btn>
               <Status err={s3.err} ok={s3.ok} />
             </div>
           )}
