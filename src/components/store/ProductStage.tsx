@@ -32,6 +32,8 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
   const [size, setSize] = useState<string | null>(() => { const all = [...new Set(p.variants.map((v) => v.size).filter(Boolean))]; return all.length === 1 ? all[0]! : null; }); // the only size needs no choosing
   const [added, setAdded] = useState(false);
   const [hint, setHint] = useState(false);
+  const [colorPicked, setColorPicked] = useState(false); // phones: the colour must be chosen, not just shown first
+  const [asked, setAsked] = useState(false);
   const touch = useRef<{ x: number; y: number } | null>(null);
 
   const color = p.colors.find((c) => c.id === colorId) ?? null;
@@ -61,7 +63,7 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
   const nextColor = p.colors.length > 1 ? p.colors[(p.colors.findIndex((c) => c.id === colorId) + 1) % p.colors.length] : null;
   const nextColorImg = nextColor ? p.images.find((i) => i.colorId === nextColor.id) ?? null : null;
 
-  const pickColor = (id: number) => { setColorId(id); setImgIdx(0); if (size && !p.variants.some((v) => (v.colorId == null || v.colorId === id) && v.size === size && v.inStock)) setSize(null); };
+  const pickColor = (id: number) => { setColorPicked(true); setColorId(id); setImgIdx(0); if (size && !p.variants.some((v) => (v.colorId == null || v.colorId === id) && v.size === size && v.inStock)) setSize(null); };
 
   // phones: arrows / swipe go through this colour's photos, then on to the next colour
   const canStep = images.length > 1 || p.colors.length > 1;
@@ -80,8 +82,22 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
     o.observe(el); return () => o.disconnect();
   }, []);
 
+  // phones: say in red what isn't chosen yet and speed the little windows up
+  const noSize = hasSizes && !size, noColor = p.colors.length > 1 && !colorPicked;
+  const missing = !asked ? null : noSize && noColor ? t.pickBoth : noSize ? t.pickSize : noColor ? t.pickColor : null;
+  const askTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(askTimer.current), []);
+  const incomplete = () => {
+    const phone = window.matchMedia("(max-width: 1023px)").matches;
+    if (!noSize && !(phone && noColor)) return false;
+    if (phone) {
+      setAsked(true); clearTimeout(askTimer.current); askTimer.current = setTimeout(() => setAsked(false), 4500);
+      if (barOn) window.scrollTo({ top: 0, behavior: "smooth" });
+    } else { setHint(true); setTimeout(() => setHint(false), 2200); }
+    return true;
+  };
   const addToCart = async (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (hasSizes && !size) { setHint(true); setTimeout(() => setHint(false), 2200); return; }
+    if (incomplete()) return;
     if (!available) return;
     const button = e.currentTarget;
     cart.add({ productId: p.id, variantId: variant?.id ?? null, colorId, src: fromCategory ?? null });
@@ -91,7 +107,7 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
   const router = useRouter();
   // Buy now: only this item goes to checkout; the cart is left alone
   const buyItNow = () => {
-    if (hasSizes && !size) { setHint(true); setTimeout(() => setHint(false), 2200); return; }
+    if (incomplete()) return;
     if (!available) return;
     buyNow.set({ productId: p.id, variantId: variant?.id ?? null, colorId, qty: 1, src: fromCategory ?? null });
     router.push(`/${locale}/checkout?now=1`);
@@ -180,7 +196,7 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
             <h1 data-ui="p-title" className="mt-1 font-display text-lg font-extrabold leading-tight text-balance">{p.name}</h1>
           </div>
           <div data-pt-fade className="order-2 min-w-0 lg:hidden">
-            <PhoneOptions p={p} t={t} dark={light && !paleOnPhone} hint={hint} sizes={sizes} size={size} sizeOk={sizeAvailable} onSize={setSize} colorId={colorId} colorOk={colorAvailable} onColor={pickColor}
+            <PhoneOptions p={p} t={t} dark={light && !paleOnPhone} missing={missing} colorPicked={colorPicked} sizes={sizes} size={size} sizeOk={sizeAvailable} onSize={setSize} colorId={colorId} colorOk={colorAvailable} onColor={pickColor}
               price={<>
                 <p data-ui="p-price" className="font-display text-xl font-bold leading-none">{formatPrice(p.price, locale)}</p>
                 {p.oldPrice && p.oldPrice > p.price && <p className="mt-1.5 text-sm font-medium opacity-70"><span className="line-through">{formatPrice(p.oldPrice, locale)}</span> −{pct}%</p>}

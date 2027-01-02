@@ -28,6 +28,7 @@ const en: Dict = {
     rating: "Rating", reviewText: "Your review", send: "Submit",
     reviewSent: "Thank you! Your review will appear after moderation.", storeReply: "Store reply",
     oversizedNote: "Oversized item — delivery price is agreed individually.",
+    pickBoth: "Choose a colour and size", pickSize: "Choose a size", pickColor: "Choose a colour",
     selectVariantFirst: "Please choose a size first", gallery: "Photos", moreInfo: "Details",
     nextColor: "Next color",
   },

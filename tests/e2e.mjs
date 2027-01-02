@@ -81,6 +81,12 @@ ok("back returns to the same place in the catalog", Math.abs((await p.evaluate((
 await p.goto(BASE + "/ru/p/demo-football-boots-strike-fg", { waitUntil: "networkidle" });
 await p.screenshot({ path: `${OUT}/m_product.png` });
 const img1 = await p.locator("section img[priority], section .anim-swap").first().getAttribute("src");
+const reel = () => p.locator('[data-testid="reel"] > span').evaluateAll((e) => e.map((x) => x.style.transform).join());
+const r0 = await reel(); await p.waitForTimeout(1900);
+ok("sizes and colours slide by until one is chosen", (await p.locator('[data-testid="reel"]').count()) === 2 && (await reel()) !== r0);
+await p.locator('section button:has-text("Купить сейчас"):visible').first().click(); await p.waitForTimeout(300);
+ok("buy without a choice: red «Выберите цвет и размер»", (await p.innerText('[data-testid="choose"]')) === "Выберите цвет и размер" && p.url().includes("/p/"));
+await p.screenshot({ path: `${OUT}/m_choose.png` });
 await p.click('[data-testid="open-colors"]'); await p.waitForTimeout(600);
 await p.click('[data-testid="options"] button[aria-label="Белый"]'); await p.waitForTimeout(800);
 const img2 = await p.locator("section .anim-swap").first().getAttribute("src");
@@ -89,10 +95,10 @@ const bg = await p.locator(".stage").first().evaluate((e) => getComputedStyle(e)
 ok("color switch changes background", /c9c7c4|201, 199, 196/i.test(bg), bg);
 ok("all sizes selectable (everything in stock)", await p.locator('button[title="Нет этого размера"]').count() === 0);
 await p.locator('section button[aria-label="В корзину"]:visible').first().click(); await p.waitForTimeout(300);
-ok("add-to-cart requires size", (await p.content()).includes("Сначала выберите размер"));
-await p.waitForTimeout(500); ok("sizes roll out by themselves when one is needed", (await p.getAttribute('[data-testid="options"]', "data-open")) === "s");
+ok("add-to-cart requires size", (await p.innerText('[data-testid="choose"]')) === "Выберите размер");
+await p.click('[data-testid="open-sizes"]'); await p.waitForTimeout(600);
 await p.click('[data-testid="options"] button[aria-label="Размер 42"]'); await p.waitForTimeout(900);
-ok("after a choice the capsule rolls back to the chosen size", (await p.getAttribute('[data-testid="options"]', "data-open")) === null && (await p.locator('[data-testid="options"] button[aria-pressed="true"]:visible').innerText()) === "42");
+ok("after a choice the capsule rolls back to the chosen size", (await p.getAttribute('[data-testid="options"]', "data-open")) === null && (await p.locator('[data-testid="options"] button[aria-pressed="true"]:visible').first().innerText()) === "42");
 await p.locator('section button[aria-label="В корзину"]:visible').first().click(); await p.waitForTimeout(200);
 ok("photo flies to the cart in the header", (await p.locator('[data-testid="fly"]').count()) === 1);
 await p.waitForTimeout(1000);
@@ -102,9 +108,9 @@ await p.evaluate(() => window.scrollTo({ top: 900, behavior: "instant" })); awai
 const bar = p.locator('[data-testid="buy-bar"]');
 ok("buy bar appears after scrolling, with «Размер 42»", (await bar.innerText()).includes("Размер 42") && (await bar.evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight + 1)));
 await p.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" })); await p.waitForTimeout(400);
-const c0 = await p.getAttribute('[data-testid="open-colors"]', "aria-label");
+const c0 = await p.locator('[data-testid="options"] button[aria-pressed="true"]:visible').last().getAttribute("aria-label");
 for (let i = 0; i < 2; i++) { await p.click('button[aria-label="→"]'); await p.waitForTimeout(300); }
-ok("phone arrows lead to the next colour", (await p.getAttribute('[data-testid="open-colors"]', "aria-label")) !== c0);
+ok("phone arrows lead to the next colour", (await p.locator('[data-testid="options"] button[aria-pressed="true"]:visible').last().getAttribute("aria-label")) !== c0);
 // single-color product: no swatches
 await p.goto(BASE + "/ru/p/demo-dumbbells-2x10", { waitUntil: "networkidle" });
 ok("no color switcher for single-color product", (await p.locator("text=Цвет:").count()) === 0);
