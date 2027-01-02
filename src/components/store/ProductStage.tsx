@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ShoppingCart, Check, ChevronLeft, ChevronRight, Truck, Play, Zap } from "lucide-react";
 import clsx from "clsx";
-import { cart, buyNow } from "@/lib/client-store";
+import { flyToCart } from "@/lib/fly-to-cart";
+import { cart, buyNow, useCart } from "@/lib/client-store";
 import { formatPrice, discountPercent } from "@/lib/format";
 import { luminance, resolveStage, textOn } from "@/lib/color";
 import { sortSizes } from "@/lib/sizes";
@@ -78,10 +79,13 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
     o.observe(el); return () => o.disconnect();
   }, []);
 
-  const addToCart = () => {
+  const inCart = useCart().filter((l) => l.productId === p.id).reduce((n, l) => n + l.qty, 0);
+  const addToCart = async (e: React.MouseEvent<HTMLButtonElement>) => {
     if (hasSizes && !size) { setHint(true); setTimeout(() => setHint(false), 2200); return; }
     if (!available) return;
+    const button = e.currentTarget;
     cart.add({ productId: p.id, variantId: variant?.id ?? null, colorId, src: fromCategory ?? null });
+    await flyToCart(photoRef.current, button);
     setAdded(true); setTimeout(() => setAdded(false), 1800);
   };
   const router = useRouter();
@@ -151,9 +155,10 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
         </button>
       )}
       <button onClick={addToCart} disabled={!available}
-        data-ui="add-cart" aria-label={t.addToCart} className={clsx("flex h-14 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[15px] font-bold transition active:scale-[.98] sm:px-5",
+        data-ui="add-cart" aria-label={t.addToCart} className={clsx("relative flex h-14 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[15px] font-bold transition active:scale-[.98] sm:px-5",
           !available ? "cursor-not-allowed bg-black/20 text-white/70" : added ? "bg-emerald-500 text-white" : "border-2 border-white/70 bg-white/10 backdrop-blur hover:bg-white/20")}>
         {added ? <><Check className="size-5" /> <span className="hidden sm:inline">{t.added}</span></> : !available ? t.outOfStock : <><ShoppingCart className="size-5" /> <span className="hidden sm:inline">{t.addToCart}</span></>}
+        {inCart > 0 && !added && <span data-testid="in-cart" className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-bold text-white lg:hidden">{inCart}</span>}
       </button>
       <FavButton id={p.id} t={t} className="size-14 shrink-0" />
     </div>
@@ -162,7 +167,7 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
   return (
     <section className="mx-auto max-w-[1400px] px-0 sm:px-4 md:px-6">
       <div ref={stageRef}
-        data-ui="pstage" className={clsx("stage stage-noise relative overflow-hidden sm:rounded-[var(--radius-panel)] shadow-lift", light ? "text-white" : "text-ink", paleOnPhone && "max-lg:text-ink")}
+        data-ui="pstage" className={clsx("stage stage-noise relative overflow-hidden sm:rounded-[var(--radius-panel)] shadow-lift max-lg:shadow-none", light ? "text-white" : "text-ink", paleOnPhone && "max-lg:text-ink")}
         style={{ ["--g-from" as string]: from, ["--g-to" as string]: to }}
       >
         <button type="button" onClick={goBack} aria-label={backLabel} title={backLabel} data-testid="pstage-back" data-pt-fade
@@ -170,17 +175,16 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
         <div className="relative grid gap-4 px-4 pb-6 pt-4 lg:min-h-[640px] lg:grid-cols-[1fr_1.2fr_0.9fr] lg:gap-4 lg:px-12 lg:pb-10 lg:pt-12">
           {/* PHONE — name on top; price, sizes, colours at the lower corner of the photo; buttons right under it */}
           <div data-pt-fade className="order-first lg:hidden">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <Flags p={{ ...p.flags, price: p.price, oldPrice: p.oldPrice }} t={t} className="[&>span]:px-2 [&>span]:py-0.5 [&>span]:text-[10px]" />
-              {p.brand && <p className="text-[10px] font-bold uppercase tracking-[.2em] opacity-75">{p.brand}</p>}
-            </div>
-            <h1 data-ui="p-title" className="mt-1.5 font-display text-lg font-extrabold leading-tight text-balance">{p.name}</h1>
+            {/* switched on in the product's settings; the discount is shown next to the price */}
+            <Flags p={{ ...p.flags, isDiscount: false, price: p.price, oldPrice: null }} t={t} className="float-right ml-3 justify-end [&>span]:px-2 [&>span]:py-0.5 [&>span]:text-[10px]" />
+            {p.brand && <p className="text-[11px] font-bold uppercase tracking-[.2em] opacity-75">{p.brand}</p>}
+            <h1 data-ui="p-title" className="mt-1 font-display text-lg font-extrabold leading-tight text-balance">{p.name}</h1>
           </div>
           <div data-pt-fade className="order-2 lg:hidden">
             <div className="flex items-end justify-between gap-4">
-              <div className="shrink-0 rounded-2xl bg-white px-4 py-2.5 shadow-lg">
-                <p data-ui="p-price" className="font-display text-2xl font-extrabold leading-none text-brand">{formatPrice(p.price, locale)}</p>
-                {p.oldPrice && p.oldPrice > p.price && <p className="mt-1 text-sm font-semibold text-muted"><span className="line-through">{formatPrice(p.oldPrice, locale)}</span> −{pct}%</p>}
+              <div className="shrink-0">
+                <p data-ui="p-price" className="font-display text-xl font-bold leading-none">{formatPrice(p.price, locale)}</p>
+                {p.oldPrice && p.oldPrice > p.price && <p className="mt-1.5 text-sm font-medium opacity-70"><span className="line-through">{formatPrice(p.oldPrice, locale)}</span> −{pct}%</p>}
               </div>
               <div className="flex min-w-0 flex-col items-end gap-2.5">
                 {hasSizes && (
@@ -240,8 +244,8 @@ export default function ProductStage({ p, locale, t, tCart, backLabel, backHref,
               )}
               <div className="pointer-events-none absolute inset-x-[18%] bottom-[2%] h-6 rounded-[50%] bg-black/30 blur-xl" />
               {canStep && ([-1, 1] as const).map((d) => (
-                <button key={d} type="button" data-pt-fade onClick={() => step(d)} aria-label={d < 0 ? "←" : "→"} className={clsx("absolute top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-ink shadow-lg active:scale-95 lg:hidden", d < 0 ? "-left-1" : "-right-1")}>
-                  {d < 0 ? <ChevronLeft className="size-5" /> : <ChevronRight className="size-5" />}
+                <button key={d} type="button" data-pt-fade onClick={() => step(d)} aria-label={d < 0 ? "←" : "→"} className={clsx("absolute top-1/2 grid h-16 w-11 -translate-y-1/2 place-items-center active:scale-90 lg:hidden", d < 0 ? "-left-3" : "-right-3")}>
+                  {d < 0 ? <ChevronLeft className="size-7" /> : <ChevronRight className="size-7" />}
                 </button>
               ))}
               {images.length > 1 && (

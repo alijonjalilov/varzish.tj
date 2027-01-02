@@ -90,7 +90,10 @@ ok("all sizes selectable (everything in stock)", await p.locator('button[title="
 await p.locator('section button[aria-label="В корзину"]:visible').first().click(); await p.waitForTimeout(300);
 ok("add-to-cart requires size", (await p.content()).includes("Сначала выберите размер"));
 await p.locator('section button:has-text("42")').first().click();
-await p.locator('section button[aria-label="В корзину"]:visible').first().click(); await p.waitForTimeout(400);
+await p.locator('section button[aria-label="В корзину"]:visible').first().click(); await p.waitForTimeout(200);
+ok("photo flies to the cart button", (await p.locator('[data-testid="fly"]').count()) === 1);
+await p.waitForTimeout(1000);
+ok("photo is gone after landing, button shows the count", (await p.locator('[data-testid="fly"]').count()) === 0);
 ok("added to cart", (await p.locator('section button[aria-label="В корзину"].bg-emerald-500:visible').count()) >= 1);
 await p.evaluate(() => window.scrollTo({ top: 900, behavior: "instant" })); await p.waitForTimeout(700);
 const bar = p.locator('[data-testid="buy-bar"]');
@@ -191,6 +194,10 @@ ok("regional order page shows pending fee", (await p.content()).includes("Уто
 
 // review submit (pending)
 await p.goto(BASE + "/ru/p/demo-tennis-racket-ace", { waitUntil: "networkidle" });
+ok("phone: description, specs and reviews are folded", (await p.locator("text=Артикул").count()) === 0 || !(await p.locator("dl").first().isVisible()));
+await p.click('[data-testid="fold-specs"]'); ok("specs unfold", await p.locator("dl").first().isVisible());
+await p.click('[data-testid="fold-description"]'); ok("only one of the two is open", !(await p.locator("dl").first().isVisible()));
+ok("review form is folded", !(await p.locator('textarea[name="text"]').isVisible())); await p.click('[data-testid="fold-reviews"]');
 await p.fill('input[name="name"]', "Тестер"); await p.fill('textarea[name="text"]', "Отличная ракетка, рекомендую!");
 await p.click('button:has-text("Отправить")'); await p.waitForTimeout(500);
 ok("review needs consent", (await p.locator("text=Поставьте галочку").count()) === 1);

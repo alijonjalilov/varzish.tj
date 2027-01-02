@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq, sql } from "drizzle-orm";
 import ProductStage, { VideoBlock } from "@/components/store/ProductStage";
+import { PhoneFolds } from "@/components/store/PhoneFolds";
 import ReviewForm from "@/components/store/ReviewForm";
 import { ProductRail, SectionHead, Stars } from "@/components/store/Sections";
 import { getProductPage, getSimilar } from "@/lib/queries";
@@ -59,28 +60,28 @@ export default async function ProductPage({ params, searchParams }: P & { search
       </nav>
       <ProductStage p={p} locale={locale} t={t.product} tCart={t.cart} fromCategory={from?.slug ?? null} backLabel={t.common.back} backHref={crumb ? `/${locale}/c/${crumb.slug}` : `/${locale}/catalog`} />
 
-      <div data-pt-fade className="mx-auto mt-3 grid max-w-[1400px] gap-3 px-4 lg:mt-14 lg:gap-6 md:px-6 lg:grid-cols-[1.3fr_1fr]">
+      <PhoneFolds className="mx-auto mt-3 grid max-w-[1400px] gap-2 px-4 md:px-6 lg:mt-14 lg:grid-cols-[1.3fr_1fr] lg:gap-6" items={[
+        ...(p.description || p.categories.length > 0 ? [{ key: "description", label: t.product.description, node: (
         <section className="rounded-[28px] bg-white p-5 shadow-soft md:p-8">
-          <h2 className="font-display text-lg lg:text-2xl font-extrabold">{t.product.description}</h2>
-          <div className="mt-4 whitespace-pre-line leading-relaxed text-ink/80">{p.description}</div>
+          <h2 className="max-lg:hidden font-display text-2xl font-extrabold">{t.product.description}</h2>
+          <div className="whitespace-pre-line leading-relaxed text-ink/80 lg:mt-4">{p.description}</div>
           {p.categories.length > 0 && (
             <div className="mt-6 flex flex-wrap gap-2">
               {p.categories.map((c) => <Link key={c.id} href={`/${locale}/c/${c.slug}`} className="rounded-full bg-sand px-3 py-1.5 text-sm hover:bg-brand-50 hover:text-brand">{c.name}</Link>)}
             </div>
           )}
-        </section>
-        {(p.attributes.length > 0 || p.brand || p.sku) && (
-          <section className="rounded-[28px] bg-white p-6 shadow-soft md:p-8">
-            <h2 className="font-display text-2xl font-extrabold">{t.product.specs}</h2>
-            <dl className="mt-4 divide-y divide-line">
+        </section>) }] : []),
+        ...((p.attributes.length > 0 || p.brand || p.sku) ? [{ key: "specs", label: t.product.specs, node: (
+          <section className="rounded-[28px] bg-white p-5 shadow-soft md:p-8">
+            <h2 className="max-lg:hidden font-display text-2xl font-extrabold">{t.product.specs}</h2>
+            <dl className="divide-y divide-line lg:mt-4">
               {p.brand && <Row k={t.product.brand} v={p.brand} />}
               {p.attributes.map((a) => <Row key={a.key} k={a.label} v={a.value} />)}
               {p.colors.length > 0 && <Row k={t.product.color} v={p.colors.map((c) => c.name).join(", ")} />}
               {p.sku && <Row k={t.product.sku} v={p.sku} />}
             </dl>
-          </section>
-        )}
-      </div>
+          </section>) }] : []),
+      ]} />
 
       {p.videos.length > 0 && (
         <section data-pt-fade className="mx-auto mt-6 max-w-[1400px] px-4 md:px-6">
@@ -89,13 +90,16 @@ export default async function ProductPage({ params, searchParams }: P & { search
         </section>
       )}
 
-      <section id="reviews" data-pt-fade className="mx-auto mt-14 grid max-w-[1400px] gap-6 px-4 md:px-6 lg:grid-cols-[1.3fr_1fr]">
+      <div id="reviews" className="scroll-mt-20">
+        <PhoneFolds initial={reviewToken ? "reviews" : null} className="mx-auto mt-2 grid max-w-[1400px] gap-2 px-4 md:px-6 lg:mt-14" items={[{ key: "reviews",
+          label: <>{t.product.reviews}{p.rating && <span className="flex items-center gap-1 text-sm font-medium opacity-70"><Stars value={p.rating} /> {p.rating} ({p.reviews.length})</span>}</>, node: (
+      <section className="grid gap-3 lg:grid-cols-[1.3fr_1fr] lg:gap-6">
         <div>
-          <div className="mb-4 flex items-center gap-4">
+          <div className="mb-4 flex items-center gap-4 max-lg:hidden">
             <h2 className="font-display text-2xl font-extrabold md:text-3xl">{t.product.reviews}</h2>
             {p.rating && <span className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 shadow-soft"><Stars value={p.rating} /> <b>{p.rating}</b> <span className="text-sm text-muted">({p.reviews.length})</span></span>}
           </div>
-          {p.reviews.length === 0 ? <p className="rounded-[24px] bg-white p-6 text-muted shadow-soft">{t.product.noReviews}</p> : (
+          {p.reviews.length === 0 ? <p className="rounded-[24px] bg-white p-5 text-muted shadow-soft">{t.product.noReviews}</p> : (
             <div className="space-y-3">
               {p.reviews.map((r) => (
                 <article key={r.id} className="rounded-[24px] bg-white p-5 shadow-soft">
@@ -109,10 +113,11 @@ export default async function ProductPage({ params, searchParams }: P & { search
           )}
         </div>
         <div className="lg:sticky lg:top-24 lg:self-start"><ReviewForm productId={p.id} t={t.product} tc={t.checkout} locale={locale} orderToken={reviewToken} /></div>
-      </section>
+      </section>) }]} />
+      </div>
 
       {similar.length > 0 && (
-        <section data-pt-fade className="mx-auto mt-16 max-w-[1400px] md:px-6">
+        <section data-pt-fade className="mx-auto mt-8 max-w-[1400px] md:px-6 lg:mt-16">
           <SectionHead title={t.product.similar} />
           <ProductRail items={similar} locale={locale} t={t.product} />
         </section>
