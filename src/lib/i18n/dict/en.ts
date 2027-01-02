@@ -25,7 +25,7 @@ const en: Dict = {
     description: "Description", specs: "Specifications", reviews: "Reviews", video: "Video", similar: "Similar products",
     oldPrice: "Old price", sizeUnavailable: "Size unavailable", quantity: "Quantity",
     bestseller: "Bestseller", new: "New", popular: "Popular", discount: "Sale",
-    noReviews: "No reviews yet. Be the first!", writeReview: "Write a review", yourName: "Your name",
+    noReviews: "No reviews yet.", buyersOnly: "Only people who bought this product can leave a review.", reviewGot: "Thank you! We already have your review.", verifiedText: "This person bought the product in our store and wrote the review after delivery.", writeReview: "Write a review", yourName: "Your name",
     rating: "Rating", reviewText: "Your review", send: "Submit",
     reviewSent: "Thank you! Your review will appear after moderation.", storeReply: "Store reply",
     oversizedNote: "Oversized item — delivery price is agreed individually.",
@@ -81,7 +81,7 @@ const en: Dict = {
     pickupReady: "Ready for pickup", pickupTaken: "Picked up", courierCalls: "The courier will call you soon.", deliverBy: "We will deliver by {when}", pickupCan: "You can pick up your order.",
     deliveryInfo: "Delivery", customer: "Recipient", live: "Status updates automatically",
     receivedQ: "Did you receive your order?", yes: "Yes, received", no: "No", receivedThanks: "Thanks for your answer!", notReceived: "Thank you — we will contact you and check everything.",
-    reviewAsk: "Leave a review — it helps other customers", leaveReview: "Write a review", verified: "Verified purchase",
+    reviewAsk: "Leave a review — it helps other customers", leaveReview: "Write a review", verified: "Verified buyer",
   },
   favorites: { title: "Favorites", empty: "No favorites yet", emptyText: "Tap the heart on a product card to save it here.", clear: "Clear" },
   footer: {

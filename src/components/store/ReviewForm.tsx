@@ -38,7 +38,7 @@ export default function ReviewForm({ productId, t, tc, locale, orderToken }: { p
         <input type="checkbox" name="consent" className={clsx("mt-0.5 size-4.5 shrink-0 accent-[var(--color-brand)]", consentBox)} />
         <span className="max-lg:leading-snug">{tc.consent}<span className="max-lg:hidden">. </span><a href={`/${locale}/info/privacy`} target="_blank" rel="noopener" className="font-semibold text-brand hover:underline max-lg:mt-0.5 max-lg:block max-lg:text-xs max-lg:font-medium max-lg:text-muted max-lg:underline">{tc.privacyLink}</a></span>
       </label>
-      {errors.length > 0 && <p className="text-sm text-red-600">{errors.includes("consent") ? tc.consentRequired : tc.required}</p>}
+      {errors.length > 0 && <p className="text-sm text-red-600">{errors.includes("consent") ? tc.consentRequired : errors.includes("buyer") ? t.buyersOnly : tc.required}</p>}
       <button disabled={pending} className="flex h-12 items-center gap-2 rounded-full bg-ink px-6 font-semibold text-white disabled:opacity-60">{pending && <Loader2 className="size-4 animate-spin" />}{t.send}</button>
     </form>
   );

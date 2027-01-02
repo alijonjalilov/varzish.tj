@@ -224,13 +224,8 @@ await p.goto(BASE + "/ru/p/demo-tennis-racket-ace", { waitUntil: "networkidle" }
 ok("phone: description, specs and reviews are folded", (await p.locator("text=Артикул").count()) === 0 || !(await p.locator("dl").first().isVisible()));
 await p.click('[data-testid="fold-specs"]'); ok("specs unfold", await p.locator("dl").first().isVisible());
 await p.click('[data-testid="fold-description"]'); ok("only one of the two is open", !(await p.locator("dl").first().isVisible()));
-ok("review form is folded", !(await p.locator('textarea[name="text"]').isVisible())); await p.click('[data-testid="fold-reviews"]');
-await p.fill('input[name="name"]', "Тестер"); await p.fill('textarea[name="text"]', "Отличная ракетка, рекомендую!");
-await p.click('button:has-text("Отправить")'); await p.waitForTimeout(500);
-ok("review needs consent", (await p.locator("text=Поставьте галочку").count()) === 1);
-await p.check('form input[name="consent"]');
-await p.click('button:has-text("Отправить")'); await p.waitForTimeout(800);
-ok("review submitted for moderation", (await p.content()).includes("после проверки"));
+ok("reviews are folded", !(await p.locator('[data-testid="buyers-only"]').isVisible())); await p.click('[data-testid="fold-reviews"]');
+ok("reviews: no form for a passer-by, only the note", (await p.locator('textarea[name="text"]').count()) === 0 && (await p.innerText('[data-testid="buyers-only"]')).includes("Отзывы оставляют только те, кто купил"));
 // buy now: only this item, cart untouched
 await p.goto(BASE + "/ru/p/demo-treadmill-run-x", { waitUntil: "networkidle" });
 await p.locator('section button:has-text("Купить сейчас"):visible').first().click();
@@ -404,6 +399,17 @@ await cust.waitForSelector("text=Вы получили заказ?", { timeout: 
 ok("customer page updated without reload (received question)", (await cust.locator("text=Вы получили заказ?").count()) === 1);
 await cust.click('button:has-text("Да, получил")'); await cust.waitForTimeout(1200);
 ok("review prompt after answer", (await cust.locator('a:has-text("Оставить отзыв")').count()) >= 1);
+ok("delivered: one green block, no stages", (await cust.locator('[data-testid="order-delivered"]').count()) === 1 && (await cust.locator('[data-testid="order-stages"]').count()) === 0);
+await cust.screenshot({ path: `${OUT}/delivered.png` });
+// review: only from the delivered order, once
+await cust.locator('a:has-text("Оставить отзыв")').first().click(); await cust.waitForURL(/\/p\/.*review=/); await cust.waitForSelector('textarea[name="text"]:visible');
+await cust.fill('input[name="name"]', "Тестер"); await cust.fill('textarea[name="text"]', "Отличная дорожка, рекомендую!");
+await cust.click('button:has-text("Отправить")'); await cust.waitForTimeout(500);
+ok("review needs consent", (await cust.locator("text=Поставьте галочку").count()) === 1);
+await cust.check('form input[name="consent"]'); await cust.click('button:has-text("Отправить")'); await cust.waitForTimeout(900);
+ok("review submitted for moderation", (await cust.content()).includes("после проверки"));
+const reviewUrl = cust.url(); await cust.reload({ waitUntil: "networkidle" });
+ok("second review from the same order is refused", (await cust.locator('textarea[name="text"]').count()) === 0 && (await cust.innerText('[data-testid="buyers-only"]')).includes("уже у нас"));
 await cust.screenshot({ path: `${OUT}/m_order_delivered.png`, fullPage: true });
 await a.reload({ waitUntil: "networkidle" });
 ok("admin sees customer's answer", (await a.content()).includes("получил заказ"));
@@ -427,6 +433,10 @@ await a.goto(BASE + "/admin/reviews", { waitUntil: "networkidle" });
 await a.locator('article:has-text("Тестер") button:has-text("Опубликовать")').first().click(); await a.waitForTimeout(1200);
 await a.goto(BASE + "/admin/reviews?status=PUBLISHED", { waitUntil: "networkidle" });
 ok("review published via moderation", (await a.locator('article:has-text("Тестер")').count()) >= 1);
+const seen = await newPage(actx); await seen.goto(reviewUrl.split("?")[0] + "#reviews", { waitUntil: "networkidle" }); await seen.waitForTimeout(400);
+await seen.locator('[data-testid="verified"]:visible').first().click();
+ok("green tick explains the verified buyer", (await seen.locator("text=Этот человек купил товар в нашем магазине").count()) === 1);
+await seen.screenshot({ path: `${OUT}/verified.png` }); await seen.close();
 // bulk delete orders
 await a.goto(BASE + "/admin/orders", { waitUntil: "networkidle" });
 await a.locator('tbody tr:has-text("Тест Покупатель") input[data-bulk]').first().check();

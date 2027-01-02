@@ -3,7 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
 import { OrderBanner, OrderLive, ReceivedPrompt } from "@/components/store/OrderLive";
-import { Check, Clock, Truck, Store, MapPin } from "lucide-react";
+import { Check, CheckCircle2, Clock, Truck, Store, MapPin } from "lucide-react";
 import clsx from "clsx";
 import { db, schema as s } from "@/db";
 import { fmt, getDict, isLocale, pick, type Locale } from "@/lib/i18n";
@@ -17,12 +17,14 @@ const TAGS: Record<Locale, string> = { ru: "ru-RU", en: "en-GB", tg: "tg-TJ" };
 const TG_MONTHS = ["январ", "феврал", "март", "апрел", "май", "июн", "июл", "август", "сентябр", "октябр", "ноябр", "декабр"];
 
 /** «18:00, 3 января» — Tajikistan time */
-function when(d: Date, locale: Locale) {
+function when(d: Date, locale: Locale, order?: "day") {
   const o = { timeZone: "Asia/Dushanbe" } as const;
   const time = d.toLocaleTimeString("ru-RU", { ...o, hour: "2-digit", minute: "2-digit" });
   const [day, month] = d.toLocaleDateString("ru-RU", { ...o, day: "numeric", month: "numeric" }).split(".").map(Number);
-  return `${time}, ${locale === "tg" ? `${day} ${TG_MONTHS[month - 1]}` : d.toLocaleDateString(TAGS[locale], { ...o, day: "numeric", month: "long" })}`;
+  const date = locale === "tg" ? `${day} ${TG_MONTHS[month - 1]}` : d.toLocaleDateString(TAGS[locale], { ...o, day: "numeric", month: "long" });
+  return order === "day" ? `${date}, ${time}` : `${time}, ${date}`;
 }
+const dayTime = (d: Date, locale: Locale) => when(d, locale, "day");
 
 export default async function OrderPage({ params, searchParams }: { params: Promise<{ locale: string; token: string }>; searchParams: Promise<{ new?: string }> }) {
   const { locale: l, token } = await params;
@@ -53,10 +55,18 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     <div data-plain className="mx-auto max-w-3xl px-4 pb-10 pt-1 md:px-6 lg:pt-4">
       <OrderBanner token={token} isNew={isNew} cancelled={cancelled} number={`${t.order.number} ${o.number}`} thanks={t.order.thanks} text={`${t.order.created} ${t.order.saveLink}`} />
 
+      {o.status === "DELIVERED" ? (
+        <section className={card} data-testid="order-delivered">
+          <h2 data-testid="order-status" className="flex items-center gap-2 font-display text-[28px] font-extrabold leading-none text-emerald-700">{label(o.status)}<CheckCircle2 className="anim-pop size-7" /></h2>
+          <span aria-hidden className="anim-fill mt-4 block h-1.5 rounded-full bg-emerald-600" />
+          <p className="mt-2.5 text-sm text-muted">{dayTime(o.deliveredAt ?? o.updatedAt, locale)}</p>
+          {live && <span className="sr-only"><OrderLive token={token} version={version} label={t.order.live} /></span>}
+        </section>
+      ) : (
       <section className={card}>
         <h2 className="flex items-center gap-2 font-display text-lg font-bold">
           {live && <OrderLive token={token} version={version} label={t.order.live} />}
-          <span>{t.order.status}: <span data-testid="order-status" className={clsx("inline-block", cancelled ? "text-red-600" : "text-brand", live && !cancelled && o.status !== "DELIVERED" && "anim-beat")}>{label(o.status)}</span></span>
+          <span>{t.order.status}: <span data-testid="order-status" className={clsx("inline-block", cancelled ? "text-red-600" : "text-brand", live && !cancelled && "anim-beat")}>{label(o.status)}</span></span>
         </h2>
         {!cancelled && (
           <ol className="mt-3 grid grid-cols-3 gap-1.5" data-testid="order-stages">
@@ -75,6 +85,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           </div>
         )}
       </section>
+      )}
 
       {o.status === "DELIVERED" && (
         <ReceivedPrompt token={token} answered={o.customerReceived} locale={locale} t={t.order}

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db, schema as s } from "@/db";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { normalizePhone } from "@/lib/format";
+import { reviewOrder } from "@/lib/review-access";
 import { ipFrom } from "@/lib/ip";
 import { hit } from "@/lib/ratelimit";
 
@@ -200,14 +201,11 @@ export async function submitReview(input: z.input<typeof ReviewSchema>) {
   if (await limited("review", 5, 60 * 60_000)) return { ok: false as const, fields: ["rate"] };
   const p = await db.query.products.findFirst({ where: and(eq(s.products.id, r.data.productId), eq(s.products.status, "PUBLISHED")) });
   if (!p) return { ok: false as const, fields: ["productId"] };
-  // "Verified purchase" only if the token belongs to a delivered order that contains this product
-  let orderId: number | null = null;
-  if (r.data.orderToken) {
-    const o = await db.query.orders.findFirst({ where: and(eq(s.orders.publicToken, r.data.orderToken), eq(s.orders.status, "DELIVERED")), with: { items: true } });
-    if (o && o.items.some((i) => i.productId === p.id)) orderId = o.id;
-  }
+  // only buyers: checked here too, not just by hiding the form
+  const order = r.data.orderToken ? await reviewOrder(r.data.orderToken, p.id) : null;
+  if (!order || order.sent) return { ok: false as const, fields: ["buyer"] };
   // Reviews are never auto-published: they wait for moderation.
-  await db.insert(s.reviews).values({ productId: p.id, name: r.data.name, rating: r.data.rating, text: r.data.text, status: "PENDING", orderId, consentAt: new Date() });
+  await db.insert(s.reviews).values({ productId: p.id, name: r.data.name, rating: r.data.rating, text: r.data.text, status: "PENDING", orderId: order.id, consentAt: new Date() });
   return { ok: true as const };
 }
 

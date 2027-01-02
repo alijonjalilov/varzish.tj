@@ -1,4 +1,5 @@
-import { BadgeCheck } from "lucide-react";
+import { CheckCircle2, Lock } from "lucide-react";
+import { VerifiedBadge } from "@/components/store/VerifiedBadge";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,6 +9,7 @@ import { PhoneFolds } from "@/components/store/PhoneFolds";
 import ReviewForm from "@/components/store/ReviewForm";
 import { ProductRail, SectionHead, Stars } from "@/components/store/Sections";
 import { getProductPage, getSimilar } from "@/lib/queries";
+import { reviewAccess } from "@/lib/review-access";
 import { getDict, isLocale, locales, type Locale } from "@/lib/i18n";
 import { db, schema as s } from "@/db";
 
@@ -38,6 +40,8 @@ export default async function ProductPage({ params, searchParams }: P & { search
   const p = await getProductPage(slug, locale);
   if (!p) notFound();
   const t = getDict(locale);
+  // the form is shown only to someone who came from the page of a delivered order with this product
+  const reviewState = reviewToken ? await reviewAccess(reviewToken, p.id) : "buyers";
   const similar = await getSimilar(p.id, p.categories.map((c) => c.id), locale);
   db.update(s.products).set({ viewCount: sql`${s.products.viewCount} + 1` }).where(eq(s.products.id, p.id)).catch(() => {});
 
@@ -103,16 +107,20 @@ export default async function ProductPage({ params, searchParams }: P & { search
             <div className="space-y-3">
               {p.reviews.map((r) => (
                 <article key={r.id} className="rounded-[24px] bg-white p-5 shadow-soft">
-                  <div className="flex items-center justify-between gap-2"><span><b>{r.name}</b>{r.verified && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700"><BadgeCheck className="size-3.5" />{t.order.verified}</span>}</span><Stars value={r.rating} /></div>
+                  <div className="flex items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-1.5"><b className="truncate">{r.name}</b>{r.verified && <VerifiedBadge title={t.order.verified} text={t.product.verifiedText} />}</span><Stars value={r.rating} /></div>
+                  <p className="mt-0.5 text-[13px] text-muted">{new Date(r.createdAt).toLocaleDateString(locale === "en" ? "en-GB" : "ru-RU")}</p>
                   <p className="mt-2 whitespace-pre-line text-ink/80">{r.text}</p>
                   {r.reply && <p className="mt-3 rounded-2xl bg-sand p-3 text-sm"><b className="text-brand">{t.product.storeReply}:</b> {r.reply}</p>}
-                  <p className="mt-2 text-xs text-muted">{new Date(r.createdAt).toLocaleDateString(locale === "en" ? "en-GB" : "ru-RU")}</p>
                 </article>
               ))}
             </div>
           )}
         </div>
-        <div className="lg:sticky lg:top-24 lg:self-start"><ReviewForm productId={p.id} t={t.product} tc={t.checkout} locale={locale} orderToken={reviewToken} /></div>
+        <div className="lg:sticky lg:top-24 lg:self-start">{reviewState === "open" ? <ReviewForm productId={p.id} t={t.product} tc={t.checkout} locale={locale} orderToken={reviewToken} /> : (
+          <p data-testid="buyers-only" className="flex items-start gap-2.5 rounded-[24px] bg-white p-5 text-sm leading-snug text-muted shadow-soft">
+            {reviewState === "sent" ? <><CheckCircle2 className="size-5 shrink-0 text-emerald-600" />{t.product.reviewGot}</> : <><Lock className="size-5 shrink-0" />{t.product.buyersOnly}</>}
+          </p>
+        )}</div>
       </section>) }]} />
       </div>
 

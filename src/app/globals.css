@@ -98,3 +98,9 @@ html[data-pt="page"] [data-pt-fade] { animation: pt-in .32s var(--ease-out-expo)
 /* the live order status: a barely visible heartbeat */
 @keyframes beat { 0%, 40%, 100% { transform: scale(1); } 12% { transform: scale(1.035); } 22% { transform: scale(1); } 30% { transform: scale(1.02); } }
 .anim-beat { animation: beat 1.8s ease-in-out infinite; transform-origin: left center; }
+
+/* «Delivered»: the three stage lines join into one green line, then the tick pops */
+@keyframes fill-up { from { transform: scaleX(.66); opacity: .5; } }
+@keyframes pop { from { transform: scale(0); } 70% { transform: scale(1.15); } }
+.anim-fill { transform-origin: left; animation: fill-up .9s var(--ease-out-expo) both; }
+.anim-pop { animation: pop .45s .45s ease-out both; }
