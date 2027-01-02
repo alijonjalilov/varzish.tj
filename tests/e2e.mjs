@@ -122,6 +122,7 @@ await p.locator('section button[aria-label="В корзину"]:visible').first(
 // everything on the site is in stock: no stock filter, no "В наличии" label, no "Популярное"
 await p.goto(BASE + "/ru/catalog", { waitUntil: "networkidle" });
 const cat = await p.locator("body").innerText();
+ok("catalog cards have a white background", (await p.locator('[data-ui="card-img"]').first().evaluate((e) => getComputedStyle(e).backgroundColor)) === "rgb(255, 255, 255)");
 ok("no stock filter / no «Популярное» in catalog", !cat.includes("Только в наличии") && !cat.includes("Популярное"));
 // favorites
 await p.locator('button[aria-label="В избранное"]:visible').first().click();
@@ -523,3 +524,4 @@ ok("product JSON-LD + canonical + hreflang", html.includes('"@type":"Product"') 
 console.log(results.join("\n"));
 console.log("Page errors:", errs.length ? errs.slice(0, 5) : "none");
 await browser.close();
+process.exit(errs.length || results.some((r) => r.startsWith("FAIL")) ? 1 : 0);

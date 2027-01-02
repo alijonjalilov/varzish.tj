@@ -25,7 +25,7 @@
 /* product cards: flat light plate, thin border — calm "catalogue" look */
 [data-theme="shop"] [data-ui="shop-grid"] a.group { box-shadow: none; border: 1px solid #ECE7E1; border-radius: 20px; }
 [data-theme="shop"] [data-ui="shop-grid"] a.group:hover { box-shadow: 0 14px 30px -18px rgb(20 17 16 / .35); }
-[data-theme="shop"] [data-ui="card-img"] { aspect-ratio: 1 / 1; background: #F4F1ED; border-radius: 14px; }
+[data-theme="shop"] [data-ui="card-img"] { aspect-ratio: 1 / 1; background: #fff; border-radius: 14px; }
 
 @media (max-width: 1023px) {
   [data-theme="shop"] body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }

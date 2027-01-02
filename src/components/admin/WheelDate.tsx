@@ -23,7 +23,9 @@ function Wheel({ label, items, index, onIndex, className }: { label: string; ite
       onScroll={(e) => {
         mine.current = true; clearTimeout(timer.current);
         const el = e.currentTarget;
-        timer.current = setTimeout(() => { mine.current = false; const i = Math.max(0, Math.min(items.length - 1, Math.round(el.scrollTop / ROW))); if (i !== index) onIndex(i); }, 110);
+        // written at once, not after the spin: a quick «Готово» must not lose the last turn
+        const i = Math.max(0, Math.min(items.length - 1, Math.round(el.scrollTop / ROW))); if (i !== index) onIndex(i);
+        timer.current = setTimeout(() => { mine.current = false; }, 160);
       }}
       className={clsx("no-scrollbar relative h-[200px] snap-y snap-mandatory overflow-y-auto overscroll-contain rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-zinc-900", className)}>
       <div style={{ height: ROW * 2 }} />
@@ -48,9 +50,15 @@ export function WheelDate({ value, onChange }: { value: string; onChange: (v: st
   }, [open]);
 
   const d = value ? new Date(value) : null;
-  const write = (y: number, m: number, day: number, h: number, min: number) => onChange(`${y}-${two(m + 1)}-${two(Math.min(day, daysIn(y, m)))}T${two(h)}:${two(min)}`);
+  // columns can move at the same moment, so each changes only its own part of the latest date
+  const now = useRef({ y: 0, m: 0, day: 1, h: 18, min: 0 });
+  useEffect(() => { if (value) { const v = new Date(value); const day = v.getDate(); now.current = { y: v.getFullYear(), m: v.getMonth(), day: day === Math.min(now.current.day, daysIn(v.getFullYear(), v.getMonth())) ? now.current.day : day, h: v.getHours(), min: v.getMinutes() }; } }, [value]);
+  const put = (part: Partial<typeof now.current>) => {
+    const n = (now.current = { ...now.current, ...part });
+    onChange(`${n.y}-${two(n.m + 1)}-${two(Math.min(n.day, daysIn(n.y, n.m)))}T${two(n.h)}:${two(n.min)}`);
+  };
   const start = () => {
-    if (!d) { const n = new Date(); if (n.getHours() >= 16) n.setDate(n.getDate() + 1); write(n.getFullYear(), n.getMonth(), n.getDate(), 18, 0); }
+    if (!d) { const n = new Date(); if (n.getHours() >= 16) n.setDate(n.getDate() + 1); put({ y: n.getFullYear(), m: n.getMonth(), day: n.getDate(), h: 18, min: 0 }); }
     setOpen(!open);
   };
   const thisYear = new Date().getFullYear();
@@ -73,11 +81,11 @@ export function WheelDate({ value, onChange }: { value: string; onChange: (v: st
         <div data-testid="wheels" className="mt-2 rounded-2xl border border-zinc-200 bg-white p-3">
           <div className="relative grid grid-cols-[1fr_1.9fr_1.2fr_1fr_1fr] gap-1">
             <div aria-hidden className="pointer-events-none absolute inset-x-0 top-20 h-10 rounded-xl bg-zinc-100" />
-            <Wheel label="День" items={Array.from({ length: daysIn(d.getFullYear(), d.getMonth()) }, (_, i) => String(i + 1))} index={d.getDate() - 1} onIndex={(i) => write(d.getFullYear(), d.getMonth(), i + 1, d.getHours(), d.getMinutes())} />
-            <Wheel label="Месяц" items={MONTHS} index={d.getMonth()} onIndex={(i) => write(d.getFullYear(), i, d.getDate(), d.getHours(), d.getMinutes())} />
-            <Wheel label="Год" items={years.map(String)} index={years.indexOf(d.getFullYear())} onIndex={(i) => write(years[i], d.getMonth(), d.getDate(), d.getHours(), d.getMinutes())} />
-            <Wheel label="Часы" items={Array.from({ length: 24 }, (_, i) => two(i))} index={d.getHours()} onIndex={(i) => write(d.getFullYear(), d.getMonth(), d.getDate(), i, d.getMinutes())} />
-            <Wheel label="Минуты" items={mins.map(two)} index={Math.floor(d.getMinutes() / 5)} onIndex={(i) => write(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), mins[i])} />
+            <Wheel label="День" items={Array.from({ length: daysIn(d.getFullYear(), d.getMonth()) }, (_, i) => String(i + 1))} index={d.getDate() - 1} onIndex={(i) => put({ day: i + 1 })} />
+            <Wheel label="Месяц" items={MONTHS} index={d.getMonth()} onIndex={(i) => put({ m: i })} />
+            <Wheel label="Год" items={years.map(String)} index={years.indexOf(d.getFullYear())} onIndex={(i) => put({ y: years[i] })} />
+            <Wheel label="Часы" items={Array.from({ length: 24 }, (_, i) => two(i))} index={d.getHours()} onIndex={(i) => put({ h: i })} />
+            <Wheel label="Минуты" items={mins.map(two)} index={Math.floor(d.getMinutes() / 5)} onIndex={(i) => put({ min: mins[i] })} />
           </div>
           <button type="button" onClick={() => setOpen(false)} className="mt-3 h-11 w-full rounded-xl bg-zinc-900 text-sm font-semibold text-white">Готово</button>
         </div>

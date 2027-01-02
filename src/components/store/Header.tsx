@@ -1,4 +1,5 @@
 "use client";
+import { SearchWords } from "./SearchWords";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -96,7 +97,7 @@ export default function Header({ locale, t, categories, visual }: Props) {
 
           <div data-ui="hdr-right" className="ml-auto flex items-center gap-1 lg:ml-0">
             {/* wide search field: grows in place when clicked (no window in the middle) */}
-            <InlineSearch locale={locale} t={t.search} visual={visual} placeholder={t.nav.searchTab + "…"} />
+            <InlineSearch locale={locale} t={t.search} visual={visual} />
             <button onClick={() => setSearchOpen(true)} data-ui="hdr-search" className="grid size-10 place-items-center rounded-full hover:bg-black/5 sm:hidden" aria-label={t.search.button}>
               <Search className="size-5" />
             </button>
@@ -238,7 +239,7 @@ function useSuggest(q: string, locale: Locale) {
   return { data, loading };
 }
 
-function InlineSearch({ locale, t, visual, placeholder }: { locale: Locale; t: Dict["search"]; visual?: boolean; placeholder: string }) {
+function InlineSearch({ locale, t, visual }: { locale: Locale; t: Dict["search"]; visual?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const [q, setQ] = useState("");
@@ -276,8 +277,10 @@ function InlineSearch({ locale, t, visual, placeholder }: { locale: Locale; t: D
     <div ref={ref} data-ui="inline-search" className="relative mr-1 hidden sm:block">
       <form onSubmit={go} className={clsx("flex h-10 items-center gap-2 rounded-full border bg-white pl-3.5 pr-1.5 transition-all duration-300", focus ? "w-[230px] border-ink/40 lg:w-[150px] xl:w-[340px]" : "w-[170px] border-line hover:border-ink/30 lg:w-[128px] xl:w-[210px]")}>
         <Search className="size-4 shrink-0 text-muted" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setFocus(true)} placeholder={placeholder} aria-label={t.placeholder}
-          className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted" />
+        <span className="relative flex h-full min-w-0 flex-1 items-center overflow-hidden text-sm">
+          {!q && <SearchWords text={t.live} />}
+          <input value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setFocus(true)} aria-label={t.placeholder} className="relative w-full bg-transparent outline-none" />
+        </span>
         {loading && <Loader2 className="size-4 shrink-0 animate-spin text-muted" />}
         {visual && focus && (
           <label className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-sand" title={t.photoButton} aria-label={t.photoButton}>
@@ -367,7 +370,7 @@ function SearchOverlay({ open, onClose, locale, t, visual }: { open: boolean; on
         <div className="overflow-hidden bg-white shadow-lift sm:rounded-[28px]">
           <form onSubmit={submit} className="flex items-center gap-3 border-b border-line px-5">
             <Search className="size-5 text-muted" />
-            <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.placeholder} className="h-16 flex-1 bg-transparent text-lg outline-none" aria-label={t.placeholder} />
+            <span className="relative min-w-0 flex-1 overflow-hidden text-lg">{!q && <SearchWords text={t.live} />}<input ref={input} value={q} onChange={(e) => setQ(e.target.value)} className="relative h-16 w-full bg-transparent outline-none" aria-label={t.placeholder} /></span>
             {loading && <Loader2 className="size-5 animate-spin text-muted" />}
             {visual && (
               <label className="grid size-10 cursor-pointer place-items-center rounded-full bg-sand hover:bg-brand-50" title={t.photoButton} aria-label={t.photoButton}>

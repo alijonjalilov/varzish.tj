@@ -13,6 +13,7 @@ const en: Dict = {
     categories: "Categories",
   },
   search: {
+    live: { prefix: "Search:", words: ["boots", "ball", "gloves", "dumbbells", "bicycle", "treadmill"] },
     placeholder: "Search: boots, ball, dumbbells…", button: "Search", resultsFor: "Results for",
     noResults: "Nothing found", tryAnother: "Try another query or browse the catalog.",
     suggestions: "Suggestions", byPhoto: "Similar to your photo:", photoButton: "Search by photo", photoSearching: "Looking for similar products…", photoError: "Couldn’t recognise the photo. Try another photo or search by name.", products: "Products", categories: "Categories", brands: "Brands", showAll: "Show all results",

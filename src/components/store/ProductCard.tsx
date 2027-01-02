@@ -47,7 +47,7 @@ export default function ProductCard({ p, locale, t, view = "grid", priority, fro
   if (view === "list") {
     return (
       <Link href={href} onClick={onClick} className="group flex gap-4 rounded-[24px] bg-white p-3 shadow-soft transition hover:-translate-y-0.5 hover:shadow-lift sm:gap-6 sm:p-4">
-        <div data-pt-card={p.slug} className="relative aspect-square w-32 shrink-0 overflow-hidden rounded-2xl bg-sand sm:w-48">
+        <div data-pt-card={p.slug} className="relative aspect-square w-32 shrink-0 overflow-hidden rounded-2xl bg-white sm:w-48">
           {p.image && <Image src={p.image} alt={p.name} fill sizes="200px" className="object-contain p-3 transition duration-500 group-hover:scale-105" />}
           <FavButton id={p.id} t={t} className="absolute right-2 top-2 size-9" />
         </div>
@@ -66,7 +66,7 @@ export default function ProductCard({ p, locale, t, view = "grid", priority, fro
   }
   return (
     <Link href={href} onClick={onClick} className="group relative flex flex-col rounded-[26px] bg-white p-2.5 shadow-soft transition duration-300 hover:-translate-y-1 hover:shadow-lift">
-      <div data-ui="card-img" data-pt-card={p.slug} className="relative aspect-[4/5] overflow-hidden rounded-[20px] bg-gradient-to-b from-sand to-[#ebe6e0]">
+      <div data-ui="card-img" data-pt-card={p.slug} className="relative aspect-[4/5] overflow-hidden rounded-[20px] bg-white">
         {p.image ? (
           <>
             <Image src={p.image} alt={p.name} fill priority={priority} sizes="(max-width:640px) 50vw, (max-width:1024px) 33vw, 25vw"
