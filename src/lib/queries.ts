@@ -319,6 +319,28 @@ export async function getProductPage(slug: string, locale: Locale, opts: { inclu
 }
 export type ProductPageDTO = NonNullable<Awaited<ReturnType<typeof getProductPage>>>;
 
+/** «Order again»: the goods of a finished order as they are sold today, with the same colour and size chosen where they still exist. */
+export async function getReorder(items: { productId: number | null; colorName: string | null; size: string | null; quantity: number }[], locale: Locale) {
+  const ids = [...new Set(items.map((i) => i.productId).filter((x): x is number => x != null))];
+  if (!ids.length) return [];
+  const rows = await db.query.products.findMany({
+    where: and(inArray(s.products.id, ids), eq(s.products.status, "PUBLISHED")),
+    with: { translations: true, variants: true, colors: { orderBy: (c, { asc }) => [asc(c.sortOrder), asc(c.id)] }, images: { orderBy: (i, { asc }) => [asc(i.sortOrder), asc(i.id)] } },
+  });
+  return items.flatMap((it, n) => {
+    const p = rows.find((r) => r.id === it.productId); if (!p) return [];
+    const L = (c: (typeof p.colors)[number]) => ({ tg: c.nameTg, ru: c.nameRu, en: c.nameEn })[locale] || c.nameRu;
+    return [{
+      key: n, productId: p.id, slug: p.slug, name: (p.translations.find((t) => t.locale === locale) ?? p.translations[0])?.name ?? "", price: p.price, inStock: p.inStock, qty: it.quantity,
+      image: p.images[0]?.url ?? null, colors: p.colors.map((c) => ({ id: c.id, name: L(c), hex: c.hex, image: p.images.find((i) => i.colorId === c.id)?.url ?? null })),
+      variants: p.variants.map((v) => ({ id: v.id, colorId: v.colorId, size: v.size, inStock: v.inStock })),
+      // the order keeps names, not ids: variants are made anew when a product is edited
+      colorId: p.colors.find((c) => it.colorName && [c.nameTg, c.nameRu, c.nameEn].includes(it.colorName))?.id ?? (p.colors.length === 1 ? p.colors[0].id : null), size: it.size,
+    }];
+  });
+}
+export type ReorderItem = Awaited<ReturnType<typeof getReorder>>[number];
+
 export async function getSimilar(productId: number, categoryIds: number[], locale: Locale, limit = 8) {
   if (!categoryIds.length) return [];
   const rows = await baseCardQuery(locale)

@@ -77,6 +77,7 @@ const en: Dict = {
     consent: "I agree to the processing of my personal data", consentRequired: "Please tick the box to place the order", privacyLink: "Privacy policy",
   },
   order: {
+    again: "Order again", againGo: "Checkout",
     thanks: "Thank you for your order!", number: "Order #", created: "We have received your order and will contact you shortly to confirm it.",
     status: "Status", items: "Items", saveLink: "Bookmark this page to check your order status later.",
     statuses: { NEW: "New", CONFIRMED: "Confirmed", PREPARING: "Preparing", SHIPPED: "On the way", DELIVERED: "Delivered", CANCELLED: "Cancelled" },

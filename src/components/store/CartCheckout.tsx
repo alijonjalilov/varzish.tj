@@ -262,7 +262,7 @@ export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Lo
   const summary = (
     <>
         <h2 className="mb-4 font-display text-xl font-bold max-lg:sr-only">{tc.summary}</h2>
-        {isNow && <p className="mb-3 hidden rounded-xl bg-brand-50 px-3 py-2 text-xs font-medium text-brand lg:block">{tc.buyNowNote}</p>}
+        {isNow && raw.length === 1 && <p className="mb-3 hidden rounded-xl bg-brand-50 px-3 py-2 text-xs font-medium text-brand lg:block">{tc.buyNowNote}</p>}
         <div className="max-h-72 space-y-3 overflow-y-auto">
           {lines.map((l) => (
             <div key={`${l.productId}-${l.variantId}-${l.colorId}`} className="flex gap-3">

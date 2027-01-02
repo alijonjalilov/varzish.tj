@@ -97,6 +97,8 @@ export const favorites = {
 const BUY_NOW = "vz_buynow_v1";
 export const buyNow = {
   set(line: CartLine) { try { sessionStorage.setItem(BUY_NOW, JSON.stringify([line])); } catch { /* private mode */ } },
+  /** several at once: «order again» */
+  setAll(lines: CartLine[]) { try { sessionStorage.setItem(BUY_NOW, JSON.stringify(lines)); } catch { /* private mode */ } },
   get(): CartLine[] | null { try { const v = JSON.parse(sessionStorage.getItem(BUY_NOW) ?? "null"); return Array.isArray(v) && v.length ? v : null; } catch { return null; } },
   clear() { try { sessionStorage.removeItem(BUY_NOW); } catch { /* ignore */ } },
 };

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
 import { PayComment, PayDetails } from "@/components/store/PayDetails";
 import { pickupPlace } from "@/lib/town";
+import { Reorder } from "@/components/store/Reorder";
 import { BackButton } from "@/components/store/BackButton";
 import { OrderBanner, OrderLive, ReceivedPrompt } from "@/components/store/OrderLive";
 import { Check, CheckCircle2, Clock, Store, Truck } from "lucide-react";
@@ -11,7 +12,7 @@ import clsx from "clsx";
 import { db, schema as s } from "@/db";
 import { fmt, getDict, isLocale, pick, type Locale } from "@/lib/i18n";
 import { formatPrice } from "@/lib/format";
-import { getDelivery } from "@/lib/queries";
+import { getDelivery, getReorder } from "@/lib/queries";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 const STAGES = ["NEW", "CONFIRMED", "SHIPPED"] as const;
@@ -52,6 +53,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const slugs = o.status === "DELIVERED" && pids.length
     ? new Map((await db.select({ id: s.products.id, slug: s.products.slug }).from(s.products).where(inArray(s.products.id, pids))).map((r) => [r.id, r.slug]))
     : new Map<number, string>();
+  const again = ["DELIVERED", "CANCELLED"].includes(o.status) ? await getReorder(o.items, locale) : [];
   const card = "mt-3 rounded-[24px] bg-white p-4 shadow-soft sm:p-6 lg:mt-5 lg:rounded-[28px]";
   return (
     <div data-plain className="mx-auto max-w-3xl px-4 pb-10 pt-1 md:px-6 lg:pt-4">
@@ -139,6 +141,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <p className="mt-0.5 break-words font-medium">{pickup ? [place.city, place.district, pick(d.pickupAddress as Record<string, string>, locale) || t.checkout.pickupTbd].filter(Boolean).join(", ") : [o.city, o.address].filter(Boolean).join(", ")}</p>
         </div>
       </section>
+      {again.length > 0 && <Reorder items={again} locale={locale} t={t.order} p={t.product} close={t.checkout.mapClose} />}
     </div>
   );
 }

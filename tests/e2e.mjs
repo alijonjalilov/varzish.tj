@@ -590,6 +590,13 @@ await cust.waitForSelector('a:has-text("Оставить отзыв")', { timeou
 ok("the number was said: no «did you get it?», page updated by itself", (await cust.locator("text=Вы получили заказ?").count()) === 0);
 ok("review prompt after answer", (await cust.locator('a:has-text("Оставить отзыв")').count()) >= 1);
 ok("delivered: one green block, no stages", (await cust.locator('[data-testid="order-delivered"]').count()) === 1 && (await cust.locator('[data-testid="order-stages"]').count()) === 0);
+{
+  const c2 = await newPage(cust.context()); await c2.goto(cust.url(), { waitUntil: "networkidle" });
+  await c2.click('[data-testid="reorder"]'); await c2.waitForTimeout(400); await c2.screenshot({ path: `${OUT}/m_reorder.png` });
+  const add = c2.locator('[data-testid="again-item"] button[aria-label^="+"]').first(); await add.click();
+  ok("order again: filled in as last time, the number can change", (await c2.locator('[data-testid="again-qty"]').first().innerText()) === "2");
+  await c2.click('[data-testid="reorder-go"]'); await c2.waitForURL(/checkout\?now=1/, { timeout: 15000 }); await c2.waitForTimeout(1200); ok("order again: leads to the checkout", (await c2.locator('[data-testid="checkout-steps"]').count()) === 1); await c2.close();
+}
 await cust.screenshot({ path: `${OUT}/delivered.png` });
 // review: only from the delivered order, once
 await cust.locator('a:has-text("Оставить отзыв")').first().click(); await cust.waitForURL(/\/p\/.*review=/); await cust.waitForSelector('textarea[name="text"]:visible');
