@@ -134,6 +134,13 @@
       "when": 1798899295175,
       "tag": "0018_courier_notices",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798900684997,
+      "tag": "0019_pickup_place",
+      "breakpoints": true
     }
   ]
 }

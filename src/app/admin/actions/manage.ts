@@ -167,7 +167,7 @@ export async function replyReview(id: number, reply: string): Promise<R> {
 /* ============================== Delivery ============================== */
 const DeliveryIn = z.object({
   dushanbeFee: z.number().int().min(0), oversizedFromFee: z.number().int().min(0),
-  dushanbeEnabled: z.boolean(), regionsEnabled: z.boolean(), pickupEnabled: z.boolean(), pickupAddress: L3, pickupHours: L3,
+  dushanbeEnabled: z.boolean(), regionsEnabled: z.boolean(), pickupEnabled: z.boolean(), pickupCity: z.string().trim().min(2, "Напишите город самовывоза").max(80), pickupDistrict: z.string().trim().max(80), pickupAddress: L3, pickupHours: L3,
   onlinePayEnabled: z.boolean(), payNumber: z.string().trim().max(40),
   payQr: z.string().max(500).refine((u) => u.startsWith("/media/") || (!!process.env.R2_PUBLIC_URL && u.startsWith(process.env.R2_PUBLIC_URL))).nullable(),
 });

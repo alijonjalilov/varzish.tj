@@ -10,6 +10,7 @@ import * as A from "@/app/admin/actions/manage";
 import { SportIcon, SPORT_ICON_KEYS, AdvIcon, ADV_ICON_KEYS } from "@/components/icons";
 import { Btn, Field, inputCls } from "./ui";
 import { LangTabs, Toggle } from "./ProductForm";
+import { DUSHANBE_DISTRICTS } from "@/lib/town";
 import { leave, saveCls, useUnsaved } from "./unsaved";
 
 type L3 = { tg: string; ru: string; en: string };
@@ -194,7 +195,7 @@ export function ReviewActions({ id, status, reply, showOnHome }: { id: number; s
 }
 
 /* ---------------------------------- Delivery ---------------------------------- */
-export function DeliveryForm({ initial }: { initial: { dushanbeFee: number; oversizedFromFee: number; dushanbeEnabled: boolean; regionsEnabled: boolean; pickupEnabled: boolean; pickupAddress: L3; pickupHours: L3; onlinePayEnabled: boolean; payNumber: string; payQr: string | null } }) {
+export function DeliveryForm({ initial }: { initial: { dushanbeFee: number; oversizedFromFee: number; dushanbeEnabled: boolean; regionsEnabled: boolean; pickupEnabled: boolean; pickupCity: string; pickupDistrict: string; pickupAddress: L3; pickupHours: L3; onlinePayEnabled: boolean; payNumber: string; payQr: string | null } }) {
   const [d, setD] = useState({ ...initial, dushanbeFeeS: String(initial.dushanbeFee / 100), oversizedS: String(initial.oversizedFromFee / 100) });
   const { pending, err, ok, run } = useAct();
   const un = useUnsaved(d, () => run(() => A.saveDelivery({ ...d, dushanbeFee: Math.round(Number(d.dushanbeFeeS.replace(",", ".")) * 100), oversizedFromFee: Math.round(Number(d.oversizedS.replace(",", ".")) * 100) })));
@@ -212,6 +213,10 @@ export function DeliveryForm({ initial }: { initial: { dushanbeFee: number; over
       </div>
       <div className="space-y-3 rounded-2xl border border-zinc-200 p-4">
         <Toggle on={d.pickupEnabled} onChange={(v) => setD({ ...d, pickupEnabled: v })} label="Самовывоз (бесплатно)" className="max-w-md" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Город" hint="Покупатель увидит его крупно"><input name="pickupCity" value={d.pickupCity} onChange={(e) => setD({ ...d, pickupCity: e.target.value })} className={inputCls} /></Field>
+          <Field label="Район"><select name="pickupDistrict" value={d.pickupDistrict} onChange={(e) => setD({ ...d, pickupDistrict: e.target.value })} className={inputCls}><option value="">Не выбран</option>{DUSHANBE_DISTRICTS.map(([ru]) => <option key={ru} value={ru}>{ru}</option>)}</select></Field>
+        </div>
         <L3Input label="Адрес пункта самовывоза" value={d.pickupAddress} onChange={(pickupAddress) => setD({ ...d, pickupAddress })} />
         <L3Input label="Часы работы пункта" value={d.pickupHours} onChange={(pickupHours) => setD({ ...d, pickupHours })} />
         {!d.pickupAddress.ru && <p className="text-xs text-amber-700">Пока адрес пустой, покупатели увидят: «Адрес уточнит менеджер после подтверждения».</p>}

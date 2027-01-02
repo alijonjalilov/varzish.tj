@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { AlertCircle, Minus, Plus, Trash2, ShoppingCart, ArrowLeft, ArrowRight, CarTaxiFront, DoorOpen, Loader2, Truck, Store, AlertTriangle, Wallet, CheckCircle2, Smartphone, Check, MessageSquarePlus } from "lucide-react";
+import { AlertCircle, Minus, Plus, Trash2, ShoppingCart, ArrowLeft, ArrowRight, CarTaxiFront, Clock, MapPin, DoorOpen, Loader2, Truck, Store, AlertTriangle, Wallet, CheckCircle2, Smartphone, Check, MessageSquarePlus } from "lucide-react";
 import clsx from "clsx";
 import { cart, useCart, buyNow, type CartLine } from "@/lib/client-store";
 import { getCartLines, placeOrder, type ResolvedLine } from "@/app/actions/store";
@@ -177,7 +177,7 @@ export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Lo
   const door = isDushanbe(settled);
   const methods = ([
     (d?.dushanbeEnabled || d?.regionsEnabled) && { k: "DELIVERY" as const, I: Truck, title: tc.methodDelivery, text: oversized ? fmt(tc.oversizedText, { fee: formatPrice(d!.oversizedFromFee, locale) }) : null, price: oversized ? tc.feePending : formatPrice(d!.dushanbeFee, locale) },
-    d?.pickupEnabled && { k: "PICKUP" as const, I: Store, title: tc.methodPickup, text: d.pickupAddress ? `${d.pickupAddress}${d.pickupHours ? " · " + d.pickupHours : ""}` : tc.pickupTbd, price: tc.free },
+    d?.pickupEnabled && { k: "PICKUP" as const, I: Store, title: tc.methodPickup, text: null, price: tc.free },
   ].filter(Boolean)) as { k: Method; I: typeof Truck; title: string; text: string | null; price: string }[];
 
   /** what exactly is wrong with a field, in words; null — it's fine */
@@ -314,11 +314,22 @@ export function CheckoutForm({ locale, t, now = false, me = null }: { locale: Lo
           <h2 className="mb-4 font-display text-xl font-bold">{tc.method}</h2>
           <div className="grid gap-2 lg:gap-2.5">
             {methods.map((m) => (
-              <button type="button" key={m.k} onClick={() => setMethod(m.k)} className={clsx("flex items-center gap-4 rounded-2xl border-2 p-2.5 text-left transition max-lg:gap-3 max-lg:pr-3.5", method === m.k ? "border-brand bg-brand-50" : "border-line hover:border-ink/20")}>
+              <div key={m.k} className={clsx("rounded-2xl border-2 transition", method === m.k ? "border-brand bg-brand-50" : "border-line hover:border-ink/20")}>
+              <button type="button" aria-pressed={method === m.k} onClick={() => setMethod(m.k)} className="flex w-full items-center gap-4 p-2.5 text-left max-lg:gap-3 max-lg:pr-3.5">
                 <span className={clsx("grid size-11 shrink-0 place-items-center rounded-xl", method === m.k ? "bg-brand text-white" : "bg-sand")}><m.I className="size-5" /></span>
                 <span className="flex-1"><span className="block font-semibold max-lg:text-[15px] max-lg:leading-tight">{m.title}</span>{m.text && <span className={clsx("mt-0.5 block text-sm text-muted max-lg:text-xs", method !== m.k && "hidden")}>{m.text}</span>}</span>
                 <span className="shrink-0 font-semibold">{m.price}</span>
               </button>
+              {/* town and district first and large: people in other towns must not take it for a shop near them */}
+              {m.k === "PICKUP" && method === "PICKUP" && d && (
+                <div data-testid="pickup-place" className="anim-fold-in mx-2.5 mb-2.5 rounded-xl bg-white p-4">
+                  <p className="font-display text-2xl font-extrabold leading-tight">{d.pickupPlace.city}</p>
+                  {d.pickupPlace.district && <p className="mt-0.5 text-[17px] font-bold">{d.pickupPlace.district}</p>}
+                  <p className="mt-3 flex items-start gap-2.5 text-[15px] leading-snug text-ink/80"><MapPin className="size-5 shrink-0 text-brand" />{d.pickupAddress || tc.pickupTbd}</p>
+                  {d.pickupHours && <p className="mt-2 flex items-start gap-2.5 text-[15px] leading-snug text-ink/80"><Clock className="size-5 shrink-0 text-brand" />{d.pickupHours}</p>}
+                </div>
+              )}
+              </div>
             ))}
           </div>
           {method !== "PICKUP" && <div className="mt-5 grid gap-4 sm:grid-cols-2">

@@ -1,0 +1,2 @@
+ALTER TABLE "delivery_settings" ADD COLUMN "pickup_city" varchar(80) DEFAULT 'Душанбе' NOT NULL;--> statement-breakpoint
+ALTER TABLE "delivery_settings" ADD COLUMN "pickup_district" varchar(80) DEFAULT '' NOT NULL;

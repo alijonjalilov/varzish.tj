@@ -42,6 +42,7 @@ export default async function Check() {
     { ok: !!(st.socials?.instagram || st.socials?.telegram), good: "Есть ссылка на соцсети", bad: "Нет ссылки на Instagram или Telegram", href: set, act: "Добавить" },
     { ok: !d.onlinePayEnabled || !!(d.payNumber || d.payQr), good: d.onlinePayEnabled ? "Для онлайн-оплаты есть номер или QR-код" : "Онлайн-оплата выключена", bad: "Онлайн-оплата включена, но номера для перевода нет", href: "/admin/delivery", act: "Добавить" },
     { ok: !d.pickupEnabled || !!text(d.pickupAddress), good: d.pickupEnabled ? "Адрес самовывоза указан" : "Самовывоз выключен", bad: "Самовывоз включён, но адреса нет", href: "/admin/delivery", act: "Указать" },
+    { ok: !d.pickupEnabled || !!d.pickupDistrict, good: d.pickupEnabled ? "Район самовывоза указан" : "Самовывоз выключен, район не нужен", bad: "Не выбран район самовывоза", href: "/admin/delivery", act: "Выбрать" },
     { ok: !!text(st.returns), good: "Правила возврата написаны", bad: "Нет правил возврата товара", href: set, act: "Написать" },
     { ok: !!text(st.seller), good: "Сведения о продавце указаны", bad: "Нет сведений о продавце (ИП, ИНН)", href: set, act: "Указать" },
     { ok: products.length > 0, good: `На сайте ${many(products.length, "товар", "товаров")}`, bad: "На сайте нет ни одного товара", href: "/admin/products/new", act: "Добавить" },

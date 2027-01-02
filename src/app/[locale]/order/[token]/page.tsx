@@ -3,6 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
 import { PayDetails } from "@/components/store/PayDetails";
+import { pickupPlace } from "@/lib/town";
 import { BackButton } from "@/components/store/BackButton";
 import { OrderBanner, OrderLive, ReceivedPrompt } from "@/components/store/OrderLive";
 import { Check, CheckCircle2, Clock, Truck, Store, MapPin } from "lucide-react";
@@ -38,6 +39,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const isNew = (await searchParams).new === "1";
   const d = await getDelivery();
   const pickup = o.deliveryMethod === "PICKUP";
+  const place = pickupPlace(d.pickupCity, d.pickupDistrict, locale);
   const methodLabel = { DUSHANBE: t.checkout.methodDelivery, REGIONS: fmt(t.checkout.taxiNote, { city: o.city }), PICKUP: t.checkout.methodPickup }[o.deliveryMethod];
   const MI = { DUSHANBE: Truck, REGIONS: MapPin, PICKUP: Store }[o.deliveryMethod];
   const fee = o.deliveryFeeStatus === "PENDING" ? null : o.deliveryFee ?? 0;
@@ -126,6 +128,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <h2 className="text-base font-semibold">{o.name}</h2>
           <p>{[o.phone, o.phone2].filter(Boolean).join(", ")}</p>
           <p className="mt-1.5 text-muted">{methodLabel}</p>
+          {pickup && <p className="mt-0.5 text-lg font-bold leading-snug text-ink">{[place.city, place.district].filter(Boolean).join(", ")}</p>}
           <p className="break-words">{pickup ? pick(d.pickupAddress as Record<string, string>, locale) || t.checkout.pickupTbd : [o.city, o.address].filter(Boolean).join(", ")}</p>
         </div>
       </section>

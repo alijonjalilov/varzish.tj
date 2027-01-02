@@ -167,6 +167,7 @@ ok("fixed: the error goes away by itself and a tick appears", (await p.locator('
 await next();
 ok("Dushanbe fee 20 TJS shown", /20\s*смн/.test(await p.locator("main form").innerText()));
 await p.click('button:has-text("Самовывоз")'); await p.waitForTimeout(200);
+ok("pickup: town first and large", (await p.innerText('[data-testid="pickup-place"]')).startsWith("Душанбе")); await p.screenshot({ path: `${OUT}/m_pickup.png` });
 ok("pickup: no city/address fields", (await p.locator('input[name="city"], input[name="address"]').count()) === 0);
 await next();
 ok("pickup: summary says 'Самовывоз' not 'Бесплатно'", (await p.locator("aside.h-fit").innerText()).includes("Самовывоз"));

@@ -42,3 +42,11 @@ export function fixTown(text: string, l: Locale): string {
   if (r.area && parts.length === 1) { const c = INSIDE.find(([, adj]) => plain(adj) === r.rest); if (c) return `${c[0]}, ${c[1]} район`; }
   return t;
 }
+
+/** Town and district of the pick-up point in the customer's language: shown large, so nobody from another town picks it by mistake. */
+export function pickupPlace(city: string, district: string, l: Locale): { city: string; district: string } {
+  const c = city.trim() || "Душанбе", i = DUSHANBE_DISTRICTS.findIndex(([ru]) => ru === district.trim());
+  const name = (ru: string, tg: string) => (l === "ru" ? `район ${ru}` : l === "tg" ? `ноҳияи ${tg}` : `${latin(tg)} district`);
+  const d = district.trim();
+  return { city: l === "en" ? (isDushanbe(c) ? "Dushanbe" : latin(c)) : c, district: i >= 0 ? name(DUSHANBE_DISTRICTS[i][0], DUSHANBE_DISTRICTS[i][1]) : d ? name(d, d) : "" };
+}

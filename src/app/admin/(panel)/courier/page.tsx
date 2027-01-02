@@ -5,6 +5,7 @@ import clsx from "clsx";
 import { db, schema as s } from "@/db";
 import { requireCourierPage } from "@/lib/auth";
 import { courierFeed, courierLedger, unseenNotices } from "@/lib/couriers";
+import { pickupPlace } from "@/lib/town";
 import { getDelivery } from "@/lib/queries";
 import { logoutAction } from "@/app/admin/actions/auth";
 import Logo from "@/components/Logo";
@@ -44,7 +45,8 @@ export default async function CourierHome({ searchParams }: { searchParams: Prom
   const count = (k: string) => active.filter((o) => dayOf(o) === k).length + done.filter((o) => o.status === "DELIVERED" && doneDay(o) === k).length;
   const monday = shift(day, -((noon(day).getUTCDay() + 6) % 7)), week = Array.from({ length: 7 }, (_, i) => shift(monday, i));
   const nearest = active.map(dayOf).filter((k) => k > day).sort()[0];
-  const shop = ((del.pickupAddress as Record<string, string>)?.ru ?? "").trim();
+  const shopAt = ((del.pickupAddress as Record<string, string>)?.ru ?? "").trim(), at = pickupPlace(del.pickupCity, del.pickupDistrict, "ru");
+  const shop = shopAt && [at.city, at.district, shopAt].filter(Boolean).join(", ");
   const dayHref = (k: string) => (k === today ? "/admin/courier" : `/admin/courier?day=${k}`);
   const orderHref = (id: number | null) => { const o = id ? active.find((x) => x.id === id) : undefined; return o ? `${dayHref(dayOf(o))}#o${o.id}` : id && done.some((x) => x.id === id) ? "/admin/courier?tab=history" : null; };
   const past = tab === "changes" ? await db.select().from(s.courierNotices).where(and(eq(s.courierNotices.courierId, me.courierId), sql`${s.courierNotices.seenAt} is not null`, gt(s.courierNotices.createdAt, new Date(since)))).orderBy(desc(s.courierNotices.id)).limit(60) : [];

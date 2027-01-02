@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getSettings, getDelivery } from "@/lib/queries";
 import { getDict, isLocale, pick, locales, type Locale } from "@/lib/i18n";
+import { pickupPlace } from "@/lib/town";
 import { ContactsPage } from "@/components/store/ContactsPage";
 import { CookieChoice } from "@/components/store/Visits";
 
@@ -24,6 +25,7 @@ export default async function InfoPage({ params }: { params: Promise<{ locale: s
   const t = getDict(locale);
   const [s, d] = await Promise.all([getSettings(), getDelivery()]);
   const key = { delivery: "deliveryInfo", about: "about", privacy: "privacy", terms: "terms", returns: "returns", contacts: "about" }[page as Page] as "deliveryInfo";
+  const place = pickupPlace(d.pickupCity, d.pickupDistrict, locale);
   const pickupAddr = pick(d.pickupAddress as Record<string, string>, locale);
   return (
     <div className="mx-auto max-w-4xl px-4 pb-10 pt-4 md:px-6">
@@ -32,7 +34,7 @@ export default async function InfoPage({ params }: { params: Promise<{ locale: s
         <article className="space-y-4 rounded-[28px] bg-white p-6 text-[15px] leading-relaxed shadow-soft md:p-10">
           {pick(s[key], locale).split("\n").filter(Boolean).map((para, i) => <p key={i}>{para}</p>)}
           {page === "privacy" && <CookieChoice t={t.cookies} />}
-          {page === "delivery" && pickupAddr && <p className="rounded-2xl bg-sand p-4"><b>{t.checkout.pickupAddress}:</b> {pickupAddr}</p>}
+          {page === "delivery" && pickupAddr && <p className="rounded-2xl bg-sand p-4">{t.checkout.pickupAddress}: <b>{[place.city, place.district].filter(Boolean).join(", ")}</b>, {pickupAddr}</p>}
         </article>
       )}
     </div>

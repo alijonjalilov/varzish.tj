@@ -1,5 +1,5 @@
 "use server";
-import { fixTown, isDushanbe } from "@/lib/town";
+import { fixTown, isDushanbe, pickupPlace } from "@/lib/town";
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { randomBytes, randomInt } from "crypto";
 import { headers } from "next/headers";
@@ -77,7 +77,7 @@ export async function getCartLines(input: LineIn[], locale: string) {
       delivery: {
         dushanbeFee: d?.dushanbeFee ?? 2000, oversizedFromFee: d?.oversizedFromFee ?? 5000,
         dushanbeEnabled: d?.dushanbeEnabled ?? true, regionsEnabled: d?.regionsEnabled ?? true, pickupEnabled: d?.pickupEnabled ?? true,
-        pickupAddress: pickup?.[loc] || "", pickupHours: (d?.pickupHours as Record<string, string> | undefined)?.[loc] || "",
+        pickupPlace: pickupPlace(d?.pickupCity ?? "", d?.pickupDistrict ?? "", loc), pickupAddress: pickup?.[loc] || "", pickupHours: (d?.pickupHours as Record<string, string> | undefined)?.[loc] || "",
         onlinePayEnabled: d?.onlinePayEnabled ?? true, payNumber: d?.payNumber ?? "", payQr: d?.payQr ?? null,
       },
     };

@@ -441,6 +441,9 @@ export const deliverySettings = pgTable("delivery_settings", {
   regionsEnabled: boolean("regions_enabled").notNull().default(true),
   pickupEnabled: boolean("pickup_enabled").notNull().default(true),
   /** {tg,ru,en} */
+  /** Russian; the customer's language is made in src/lib/town.ts (pickupPlace) */
+  pickupCity: varchar("pickup_city", { length: 80 }).notNull().default("Душанбе"),
+  pickupDistrict: varchar("pickup_district", { length: 80 }).notNull().default(""),
   pickupAddress: jsonb("pickup_address").notNull().default({}),
   pickupHours: jsonb("pickup_hours").notNull().default({}),
   /** online transfer: one phone number and/or a QR code for any bank app (empty = "we'll send it after confirmation") */
