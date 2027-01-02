@@ -1,4 +1,7 @@
 "use server";
+import bcrypt from "bcryptjs";
+import { wipeHistory } from "@/lib/history";
+import { hit } from "@/lib/ratelimit";
 import { SCENES } from "@/lib/closed-scenes";
 import { normalizePhone } from "@/lib/format";
 import { courierCash, forCourier, tellCourier, whenText } from "@/lib/couriers";
@@ -642,6 +645,19 @@ export async function setClosed(closed: boolean, msg?: { key: string } | { title
     }
     await db.insert(s.storeSettings).values({ key: "closed", value: v }).onConflictDoUpdate({ target: s.storeSettings.key, set: { value: v } });
     await audit(u.id, v ? "site.close" : "site.open", "settings", "closed");
+    revalidatePath("/", "layout"); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/** «Очистить историю» on the Dashboard: cannot be undone, so the owner types his password once more. */
+export async function clearHistory(password: string): Promise<R> {
+  try {
+    const u = await requireAction("owner"), pw = z.string().min(1, "Введите пароль").max(200).parse(password);
+    if (hit(`wipe:${u.id}`, 5, 15 * 60_000)) return { ok: false, error: "Слишком много попыток. Попробуйте через 15 минут." };
+    const me = await db.query.users.findFirst({ where: eq(s.users.id, u.id) });
+    if (!me || !(await bcrypt.compare(pw, me.passwordHash))) return { ok: false, error: "Пароль неверный" };
+    const orders = await wipeHistory();
+    await audit(u.id, "history.clear", "orders", undefined, { orders });
     revalidatePath("/", "layout"); return { ok: true };
   } catch (e) { return fail(e); }
 }

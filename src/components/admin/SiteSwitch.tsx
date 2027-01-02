@@ -14,7 +14,7 @@ import { useAct } from "./editors";
 
 export type SiteState = { closed: boolean; msg: ClosedMsg | null; scene: SceneKey; insta: string | null };
 
-/** A small lock in the corner: green and open, or red and closed. Tap — what customers read, how it looks, and the button itself. */
+/** The lock on the Dashboard: green and open, or red and closed. Tap — what customers read, how it looks, and the button itself. */
 export function SiteLock({ closed, msg, scene, insta }: SiteState) {
   const [open, setOpen] = useState(false);
   const sp = useSearchParams(), path = usePathname(), router = useRouter();
@@ -24,7 +24,7 @@ export function SiteLock({ closed, msg, scene, insta }: SiteState) {
   const label = closed ? "Сайт закрыт для покупателей" : "Сайт открыт";
   return (
     <>
-      <button type="button" data-testid="site-lock" data-closed={closed || undefined} onClick={() => setOpen(true)} aria-label={label} title={label} className={clsx("grid size-9 place-items-center rounded-full text-white transition active:scale-95", closed ? "bg-red-600 hover:bg-red-700" : "bg-emerald-600 hover:bg-emerald-700")}>{closed ? <Lock className="size-4" /> : <LockOpen className="size-4" />}</button>
+      <button type="button" data-testid="site-lock" data-closed={closed || undefined} onClick={() => setOpen(true)} aria-label={label} title={label} className={clsx("flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white transition active:scale-95", closed ? "bg-red-600 hover:bg-red-700" : "bg-emerald-600 hover:bg-emerald-700")}>{closed ? <Lock className="size-4" /> : <LockOpen className="size-4" />}{closed ? "Сайт закрыт" : "Сайт открыт"}</button>
       {open && createPortal(<Sheet closed={closed} msg={msg} scene={scene} insta={insta} close={() => setOpen(false)} />, document.body)}
     </>
   );

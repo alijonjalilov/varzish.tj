@@ -9,12 +9,11 @@ import {
 } from "lucide-react";
 import { logoutAction } from "@/app/admin/actions/auth";
 import Logo from "@/components/Logo";
-import { SiteLock, type SiteState } from "./SiteSwitch";
 
 const ICONS = { LayoutDashboard, Package, PlusCircle, FolderTree, Tags, ClipboardList, Users, MessageSquare, Flame, Sparkles, TrendingUp, Percent, Home, ImageIcon, Truck, Settings, ShieldCheck, ScrollText, KeyRound, Layers, Wallet, Palette, Smartphone, Activity, ListChecks };
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; group: string; badge?: number };
 
-export default function Sidebar({ items, user, site }: { /** for the owner: the lock in the corner */ site?: SiteState; items: NavItem[]; user: { name: string; email: string; isOwner: boolean; isCourier?: boolean } }) {
+export default function Sidebar({ items, user }: { items: NavItem[]; user: { name: string; email: string; isOwner: boolean; isCourier?: boolean } }) {
   const [open, setOpen] = useState(false); // collapsed by default, remembered per browser
   const [ready, setReady] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
@@ -49,9 +48,10 @@ export default function Sidebar({ items, user, site }: { /** for the owner: the 
         {!open && <Link href="/admin" className="hidden sm:block"><Logo locale="ru" size={26} /></Link>}
         {current && <span className="truncate text-sm text-zinc-500">· {current.label}</span>}
         <span className="ml-auto flex items-center gap-1">
-          {!user.isCourier && <Link href="/admin/products/new" className="hidden h-9 items-center gap-1.5 rounded-xl bg-brand px-3 text-sm font-semibold text-white hover:bg-brand-600 sm:flex"><PlusCircle className="size-4" />Товар</Link>}
           <Link href="/ru" target="_blank" className="grid size-9 place-items-center rounded-xl text-zinc-500 hover:bg-zinc-100" title="Открыть сайт"><ExternalLink className="size-4" /></Link>
-          {site && <SiteLock {...site} />}
+          <form action={logoutAction} className="grid" onSubmit={(e) => { if (!confirm("Вы точно хотите выйти из панели управления?")) e.preventDefault(); }}>
+            <button data-testid="logout" aria-label="Выйти" title="Выйти" className="grid size-9 place-items-center rounded-full text-red-600 transition hover:bg-red-50"><LogOut className="size-[18px]" /></button>
+          </form>
         </span>
       </header>
 
@@ -90,9 +90,6 @@ export default function Sidebar({ items, user, site }: { /** for the owner: the 
             <span className="grid size-9 place-items-center rounded-full bg-zinc-900 text-sm font-bold text-white">{user.name.slice(0, 1).toUpperCase()}</span>
             <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{user.name}</span><span className="block truncate text-xs text-zinc-500">{user.isOwner ? "Владелец" : user.isCourier ? "Доставщик" : "Сотрудник"}</span></span>
           </div>
-          <form action={logoutAction} className="mt-2" onSubmit={(e) => { if (!confirm("Вы точно хотите выйти из панели управления?")) e.preventDefault(); }}>
-            <button className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-600 hover:text-white"><LogOut className="size-4" />Выйти</button>
-          </form>
         </div>
       </aside>
     </>

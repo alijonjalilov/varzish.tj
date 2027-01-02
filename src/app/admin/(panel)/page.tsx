@@ -1,3 +1,10 @@
+import { Suspense } from "react";
+import { getSettings } from "@/lib/queries";
+import { historySize } from "@/lib/history";
+import { sceneKey } from "@/lib/closed-scenes";
+import { instagramLink } from "@/lib/links";
+import { SiteLock } from "@/components/admin/SiteSwitch";
+import { ClearHistory } from "@/components/admin/ClearHistory";
 import Link from "next/link";
 import Image from "next/image";
 import { sql, desc, eq, and, ne } from "drizzle-orm";
@@ -52,10 +59,11 @@ export default async function Dashboard() {
       left join ${s.orders} o on date_trunc('month', o.created_at at time zone ${TZ}) = g.d and o.status <> 'CANCELLED'
       group by g.d order by g.d`),
   ]);
+  const st = u.isOwner ? await getSettings() : null, old = u.isOwner ? await historySize() : null;
   const maxCat = Math.max(1, ...topCats.map((c) => c.qty));
   return (
     <>
-      <PageHead title="Dashboard" subtitle={new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long", timeZone: TZ })} />
+      <PageHead title="Dashboard" subtitle={new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long", timeZone: TZ })} actions={st && <Suspense><SiteLock closed={st.closed} msg={st.closedMsg} scene={sceneKey(st.closedScene)} insta={instagramLink(st.socials)} /></Suspense>} />
       <div className="grid gap-4 sm:grid-cols-3">
         <Kpi I={ShoppingBag} label="Заказов сегодня" value={String(stats.today)} />
         <Kpi I={CalendarDays} label="Заказов за месяц" value={String(stats.month)} />
@@ -92,6 +100,7 @@ export default async function Dashboard() {
           ))}</div>}
         </Card>
       </div>
+      {old && <ClearHistory size={old} />}
     </>
   );
 }

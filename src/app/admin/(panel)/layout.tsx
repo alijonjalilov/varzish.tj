@@ -1,6 +1,3 @@
-import { sceneKey } from "@/lib/closed-scenes";
-import { instagramLink } from "@/lib/links";
-import { getSettings } from "@/lib/queries";
 import { UnsavedGuard } from "@/components/admin/unsaved";
 import { Suspense } from "react";
 import { eq, sql } from "drizzle-orm";
@@ -31,7 +28,6 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     { href: "/admin/reviews", label: "Отзывы", icon: "MessageSquare", group: "Продажи", perm: "reviews.manage", badge: pending },
     { href: "/admin/finance", label: "Финансы", icon: "Wallet", group: "Продажи", perm: "finance.view" },
     { href: "/admin/products", label: "Товары", icon: "Package", group: "Каталог", perm: "products.view" },
-    { href: "/admin/products/new", label: "Добавить товар", icon: "PlusCircle", group: "Каталог", perm: "products.create" },
     { href: "/admin/categories", label: "Категории", icon: "FolderTree", group: "Каталог", perm: "categories.manage" },
     { href: "/admin/brands", label: "Бренды", icon: "Tags", group: "Каталог", perm: "categories.manage" },
     { href: "/admin/products?flag=bestseller", label: "Хиты продаж", icon: "Flame", group: "Подборки", perm: "products.view" },
@@ -49,11 +45,10 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     { href: "/admin/audit", label: "Журнал действий", icon: "ScrollText", group: "Сотрудники", perm: "owner" },
   ];
   const items = all.filter((i) => !i.perm || can(u, i.perm)).map(({ perm: _p, ...i }) => i);
-  const st = u.isOwner ? await getSettings() : null;
   return (
     <div className="min-h-screen">
       <UnsavedGuard />
-      <Suspense><Sidebar items={items} user={{ name: u.name, email: u.login, isOwner: u.isOwner }} site={st ? { closed: st.closed, msg: st.closedMsg, scene: sceneKey(st.closedScene), insta: instagramLink(st.socials) } : undefined} /></Suspense>
+      <Suspense><Sidebar items={items} user={{ name: u.name, email: u.login, isOwner: u.isOwner }} /></Suspense>
       <main className="px-4 py-6 transition-[margin] lg:px-8 lg:py-8" style={{ marginLeft: "var(--admin-nav, 0px)" }}><div className="mx-auto max-w-[1280px]">{children}</div></main>
     </div>
   );

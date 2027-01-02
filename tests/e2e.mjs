@@ -791,6 +791,7 @@ await a.locator('section:has-text("staff@varzish.tj") button:has-text("Прав�
 await a.locator('label:has-text("Удаление и архивирование товаров") input').last().click(); await a.waitForTimeout(1500);
 const r4 = await direct("deleteProduct", [Number(newId)]);
 ok("after owner grants permission, staff can delete", r4.status === 200 && !r4.text.includes("запрещено"));
+await st.goto(BASE + "/admin", { waitUntil: "networkidle" }); ok("staff see neither the lock nor the clearing", (await st.locator('[data-testid="clear-history"], [data-testid="site-lock"]').count()) === 0);
 await sctx.close();
 
 // CSRF: cross-origin POST to API refused
@@ -810,6 +811,17 @@ const robots = await (await fetch(BASE + "/robots.txt")).text();
 ok("robots disallows /admin", robots.includes("Disallow: /admin"));
 const html = await (await fetch(BASE + "/ru/p/demo-football-boots-strike-fg")).text();
 ok("product JSON-LD + canonical + hreflang", html.includes('"@type":"Product"') && html.includes('rel="canonical"') && html.includes('hrefLang="tg"'));
+
+// header of the panel; then the history is cleared (the very last thing: nothing is left after it)
+{
+  const q = (x) => execFileSync("psql", [process.env.DATABASE_URL, "-qAtc", x]).toString().trim(), goods = q("select count(*) from products"), team = q("select count(*) from users"), riders = q("select count(*) from couriers");
+  await a.goto(BASE + "/admin/orders", { waitUntil: "networkidle" }); ok("panel header: a way out without words, no lock and no «Товар»", (await a.locator('header [data-testid="logout"]').count()) === 1 && (await a.innerText('header [data-testid="logout"]')) === "" && (await a.locator('[data-testid="site-lock"]').count()) === 0 && (await a.locator('header a[href="/admin/products/new"]').count()) === 0);
+  await a.goto(BASE + "/admin", { waitUntil: "networkidle" }); await a.click('[data-testid="clear-history"]'); await a.fill('input[name="wipe-password"]', "wrong-one"); await a.waitForTimeout(400); await a.screenshot({ path: `${OUT}/a_clear.png` }); await a.click('[data-testid="clear-sheet"] button:has-text("Удалить навсегда")');
+  await a.waitForSelector('[data-testid="clear-sheet"] [role="alert"]'); ok("clear history: a wrong password deletes nothing", Number(q("select count(*) from orders")) > 0);
+  await a.fill('input[name="wipe-password"]', process.env.TEST_OWNER_PASSWORD); await a.click('[data-testid="clear-sheet"] button:has-text("Удалить навсегда")'); await a.waitForSelector('[data-testid="history-empty"]', { timeout: 15000 });
+  ok("clear history: orders, customers, reviews and money are gone", q("select (select count(*) from orders)+(select count(*) from order_items)+(select count(*) from customers)+(select count(*) from accounts)+(select count(*) from reviews)+(select count(*) from courier_payouts)") === "0");
+  ok("clear history: goods, staff and couriers stay", q("select count(*) from products") === goods && q("select count(*) from users") === team && q("select count(*) from couriers") === riders && (await a.goto(BASE + "/admin/finance")).status() === 200);
+}
 
 console.log(results.join("\n"));
 console.log("Page errors:", errs.length ? errs.slice(0, 5) : "none");
